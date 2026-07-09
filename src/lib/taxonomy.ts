@@ -89,7 +89,7 @@ export type LocationCategory = (typeof LOCATION_CATEGORIES)[number];
 // `obra-de-teatro`, which is the dominant category for these venues — tune here
 // if a finer split is ever needed.
 const EVENT_KEYWORDS: [RegExp, EventCategory][] = [
-  [/concier|recital|sonata|m[úu]sica|musical|sinf[óo]nic|orquesta|c[áa]mara|\bjazz\b|\brock\b|\bpop\b|coral/i, 'concierto'],
+  [/concier|recital|sonata|m[úu]sica|musical|sinf[óo]nic|orquesta|c[áa]mara|\bjazz\b|\brock\b|\bpop\b|coral|tribut[eo]|candlelight|\bgira\b|\btour\b|en\s+vivo\b|\blive\b/i, 'concierto'],
   [/festival/i, 'festival'],
   [/exposici[óo]n|exhibici[óo]n|muestra|galer[íi]a|artes?\s*visuales|pintura|fotograf/i, 'exposicion'],
   [/charla|conferencia|seminario|conversatorio|coloquio|lectura|ponencia|clase\s*magistral|lanzamiento\s+de\s+libro|presentaci[óo]n\s+de\s+libro|ideas?\s+y\s+pensamiento|convocatoria|\btalk\b|keynote/i, 'charla'],
@@ -103,7 +103,7 @@ const EVENT_KEYWORDS: [RegExp, EventCategory][] = [
   // is why tech events landed in `otros` (or, with the old unanchored /ai/,
   // anywhere a word merely contained "ai").
   [/tecnolog|\btech\b|technolog|inform[áa]tic|digital|inteligencia\s+artificial|\bia\s+generativa\b|machine\s+learning|deep\s+learning|\bdata\s+science\b|big\s+data|software|hardware|programaci[óo]n|\bcoding\b|\bdev(?:ops|eloper)?\b|hackathon|blockchain|cripto|crypto|ciberseguridad|cybersecurity|\bcyber\b|videojuegos?|\bgaming\b|realidad\s+(?:virtual|aumentada)|rob[óo]tica|\bno[\s-]?code\b|science\s*&\s*technology/i, 'tecnologia'],
-  [/\bfood\b|drink|wine|vino|queso|pizzeria|gastronom|degustaci[óo]n|restaurante|cocina/i, 'gastronomia'],
+  [/\bfood\b|drink|wine|vino|queso|pizzeria|gastron[oó]m|degustaci[óo]n|restaurante|cocina/i, 'gastronomia'],
   [/workshop|\bclass\b|training|curso|certificaci[óo]n|taller|bootcamp|masterclass/i, 'curso-taller'],
   [/health|wellness|medical|mind\s+and\s+body|salud|bienestar|yoga|meditaci[óo]n/i, 'salud-y-bienestar'],
   [/sport|deport|marathon|marat[óo]n|running|f[úu]tbol|\bformula\s*1\b|\bf1\b|\brace\b/i, 'deportes'],
