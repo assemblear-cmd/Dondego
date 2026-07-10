@@ -232,6 +232,7 @@ internal data class AuthUiState(
     val loading: Boolean = false,
     val error: String? = null,
     val done: Boolean = false,
+    val registered: Boolean = false,
 )
 
 internal class AuthViewModel(
