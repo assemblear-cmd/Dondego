@@ -1,7 +1,7 @@
-import clsx from 'clsx';
 import Link from 'next/link';
 import { Container } from '@/components/ui';
-import { CoverPlaceholder } from '@/components/ui/CoverPlaceholder';
+import { Tile } from '@/components/shows/Tile';
+import { TILE_GRID_CLASS, isHeroTile, tileSpan } from '@/components/shows/tileLayout';
 import { getLocale } from '@/i18n/getLocale';
 import { eventCategoryLabel, getHomeNav } from '@/i18n/homeNav';
 import type { ListedShow } from '@/lib/data/shows';
@@ -17,19 +17,6 @@ const EVENT_CATEGORY_EMOJI: Record<string, string> = {
   'evento-interactivo': '🕹️',
   otros: '🎟️',
 };
-
-// Span pattern that gives the masonry its afisha-like rhythm: one hero tile, a
-// couple of wide tiles, the rest square. Seven tiles fill a 4-column desktop
-// grid exactly, so the homepage does not end with an empty right-hand gutter.
-const SPANS = [
-  'sm:col-span-2 sm:row-span-2',
-  '',
-  '',
-  'sm:col-span-2',
-  '',
-  '',
-  'sm:col-span-2',
-];
 
 type MosaicTile =
   | { kind: 'show'; category: EventCategory; show: ListedShow }
@@ -97,9 +84,9 @@ export function Mosaic({
 
   return (
     <section className="pb-3 pt-6" aria-labelledby="home-featured-title">
-      <Container>
+      <Container size="wide">
         <div className="mb-4 flex items-center justify-between gap-4 max-[360px]:flex-col max-[360px]:items-start max-[360px]:gap-2">
-          <h2 id="home-featured-title" className="text-lg font-extrabold text-ink sm:text-xl">
+          <h2 id="home-featured-title" className="font-serif text-xl font-bold text-ink sm:text-2xl">
             {nav.featuredTitle}
           </h2>
           <Link
@@ -110,82 +97,48 @@ export function Mosaic({
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:auto-rows-[180px] sm:grid-flow-dense lg:grid-cols-4">
+        <div className={TILE_GRID_CLASS}>
           {tiles.map((tile, i) => {
+            const span = tileSpan(i);
+            const prominent = isHeroTile(i);
             const promo = promotedByPosition.get(i + 1);
+
             if (promo) {
               return (
-                <a
+                <Tile
                   key={`promo-${promo.position}`}
                   href={`/events/${promo.eventId}`}
-                  className={clsx(
-                    'group relative min-h-[10.75rem] overflow-hidden rounded-lg bg-surface no-underline sm:aspect-auto',
-                    i === 0 && 'col-span-2',
-                    SPANS[i % SPANS.length]
-                  )}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={promo.coverImage}
-                    alt=""
-                    loading="lazy"
-                    className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
-                  <div className="absolute inset-x-0 bottom-0 p-3">
-                    <span className="mb-1 inline-block rounded bg-coral px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+                  className={span}
+                  prominent={prominent}
+                  title={promo.title}
+                  tooltip={promo.venue}
+                  imageUrl={promo.coverImage}
+                  seed={promo.eventId}
+                  eyebrow={
+                    <span className="mb-1.5 inline-block bg-coral px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
                       Promoted
                     </span>
-                    <h3 className="line-clamp-2 text-sm font-bold leading-tight text-white sm:text-base">
-                      {promo.title}
-                    </h3>
-                    <p className="mt-0.5 line-clamp-1 text-xs text-white/80">{promo.venue}</p>
-                  </div>
-                </a>
+                  }
+                />
               );
             }
+
             const cat = tile.category;
-            const isShow = tile.kind === 'show';
-            const show = isShow ? tile.show : null;
-            const key = tile.kind === 'show' ? tile.show.id : cat;
-            const external = !!show?.sourceUrl;
-            const title = show?.title ?? eventCategoryLabel(locale, cat);
-            const venue = show?.theater?.name;
+            const show = tile.kind === 'show' ? tile.show : null;
+
             return (
-              <a
-                key={key}
+              <Tile
+                key={tile.kind === 'show' ? tile.show.id : cat}
                 href={show?.sourceUrl ?? '/teatros'}
-                {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                className={clsx(
-                  'group relative min-h-[10.75rem] overflow-hidden rounded-lg bg-surface no-underline sm:aspect-auto',
-                  i === 0 && 'col-span-2',
-                  SPANS[i % SPANS.length]
-                )}
-              >
-                {show?.imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={show.imageUrl}
-                    alt=""
-                    loading="lazy"
-                    className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                  />
-                ) : (
-                  <CoverPlaceholder seed={show?.id ?? cat} glyph={EVENT_CATEGORY_EMOJI[cat]} />
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
-                <div className="absolute inset-x-0 bottom-0 p-3">
-                  <span className="mb-1 inline-block rounded bg-white/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white backdrop-blur-sm">
-                    {eventCategoryLabel(locale, cat)}
-                  </span>
-                  <h3 className="line-clamp-2 text-sm font-bold leading-tight text-white sm:text-base">
-                    {title}
-                  </h3>
-                  {venue && (
-                    <p className="mt-0.5 line-clamp-1 text-xs text-white/80">{venue}</p>
-                  )}
-                </div>
-              </a>
+                external={!!show?.sourceUrl}
+                className={span}
+                prominent={prominent}
+                title={show?.title ?? eventCategoryLabel(locale, cat)}
+                tooltip={[eventCategoryLabel(locale, cat), show?.theater?.name].filter(Boolean).join(' · ')}
+                imageUrl={show?.imageUrl}
+                seed={show?.id ?? cat}
+                glyph={EVENT_CATEGORY_EMOJI[cat]}
+              />
             );
           })}
         </div>

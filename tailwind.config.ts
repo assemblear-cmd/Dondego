@@ -39,6 +39,9 @@ const config: Config = {
           'Arial',
           'sans-serif',
         ],
+        // Editorial face of the poster mosaic: tile titles, listing headings
+        // and the date strip.
+        serif: ['PT Serif', 'Georgia', 'Times New Roman', 'serif'],
       },
       boxShadow: {
         card: '0 1px 3px rgba(30,10,60,0.08), 0 4px 12px rgba(30,10,60,0.06)',

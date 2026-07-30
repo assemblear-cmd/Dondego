@@ -72,13 +72,13 @@ export default async function WeekendPage({ searchParams }: WeekendPageProps) {
   return (
     <main className="min-h-screen bg-surface">
       <div className="border-b border-ink/5 bg-card py-7">
-        <Container>
+        <Container size="wide">
           <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
             <div>
               <p className="text-sm font-bold uppercase tracking-wide text-coral">
                 {dayLabel(weekend.start, locale)} - {dayLabel(weekend.end, locale)}
               </p>
-              <h1 className="mt-2 text-3xl font-extrabold leading-tight text-ink sm:text-4xl">
+              <h1 className="mt-2 font-serif text-3xl font-bold leading-tight text-ink sm:text-4xl">
                 {t.title}
               </h1>
               <p className="mt-2 text-sm text-muted">
@@ -123,7 +123,7 @@ export default async function WeekendPage({ searchParams }: WeekendPageProps) {
         </Container>
       </div>
 
-      <Container className="py-8">
+      <Container size="wide" className="py-6">
         {shows.length === 0 ? (
           <div className="rounded-lg border border-dashed border-ink/15 bg-card/60 px-4 py-12 text-center">
             <p className="text-lg font-semibold text-ink">{t.emptyTitle}</p>
