@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { TILE_CYCLE, isHeroTile, tileSpan } from '@/components/shows/tileLayout';
+import { planTiles } from '@/components/shows/tileLayout';
 
 // The mosaic relies on `grid-flow-row-dense`: tiles of mixed footprints are
-// packed into the first slot that fits. That only looks right if the span
-// pattern actually tiles each breakpoint's column count — a bad span leaves
-// visible white holes in the grid. These tests replay CSS grid's dense
-// placement over the real class strings to catch that.
+// packed into the first slot that fits. That only looks right if the planned
+// spans actually tile each breakpoint's column count for the exact number of
+// events on the page — otherwise the last block ends ragged and leaves white
+// holes on the right. These tests replay CSS grid's dense placement over the
+// real class strings to guard that, for every plausible tile count.
 
 const BREAKPOINTS = [
   { prefix: '', columns: 2 },
@@ -13,26 +14,26 @@ const BREAKPOINTS = [
   { prefix: 'lg:', columns: 9 },
 ] as const;
 
-function spanAt(index: number, prefix: string): { cols: number; rows: number } {
-  const tokens = tileSpan(index).split(/\s+/);
+function spanAt(className: string, prefix: string): { cols: number; rows: number } {
+  const tokens = className.split(/\s+/);
   const read = (axis: 'col' | 'row') => {
     const token = tokens.find((t) => t.startsWith(`${prefix}${axis}-span-`));
-    if (!token) throw new Error(`missing ${prefix}${axis}-span on tile ${index}`);
+    if (!token) throw new Error(`missing ${prefix}${axis}-span in "${className}"`);
     return Number(token.slice(`${prefix}${axis}-span-`.length));
   };
   return { cols: read('col'), rows: read('row') };
 }
 
 /** Dense row-flow placement: first free rectangle, scanning top-left first. */
-function packDense(count: number, columns: number, prefix: string): boolean[][] {
+function packDense(classNames: string[], columns: number, prefix: string): boolean[][] {
   const grid: boolean[][] = [];
   const cellFree = (row: number, col: number) => !(grid[row]?.[col] ?? false);
   const ensureRow = (row: number) => {
     while (grid.length <= row) grid.push(new Array<boolean>(columns).fill(false));
   };
 
-  for (let i = 0; i < count; i += 1) {
-    const { cols, rows } = spanAt(i, prefix);
+  for (const className of classNames) {
+    const { cols, rows } = spanAt(className, prefix);
     for (let row = 0; ; row += 1) {
       ensureRow(row + rows - 1);
       let placed = false;
@@ -61,40 +62,51 @@ function packDense(count: number, columns: number, prefix: string): boolean[][] 
 }
 
 describe('poster mosaic layout', () => {
-  it('exposes one span entry per position in the cycle', () => {
-    const spans = new Set(Array.from({ length: TILE_CYCLE }, (_, i) => tileSpan(i)));
-    expect(spans.size).toBeGreaterThan(1);
-    // The pattern repeats, so tile N and tile N + cycle look the same.
-    expect(tileSpan(0)).toBe(tileSpan(TILE_CYCLE));
-    expect(tileSpan(3)).toBe(tileSpan(TILE_CYCLE + 3));
+  it('plans one placement per tile', () => {
+    expect(planTiles(0)).toEqual([]);
+    expect(planTiles(1)).toHaveLength(1);
+    expect(planTiles(37)).toHaveLength(37);
   });
 
-  it('opens every block with a hero tile and nothing else', () => {
-    expect(isHeroTile(0)).toBe(true);
-    expect(isHeroTile(TILE_CYCLE)).toBe(true);
-    for (let i = 1; i < TILE_CYCLE; i += 1) expect(isHeroTile(i)).toBe(false);
+  it('opens a full block with a hero and closes without one', () => {
+    const block = planTiles(10);
+    expect(block[0].prominent).toBe(true);
+    expect(block.slice(1).every((tile) => !tile.prominent)).toBe(true);
+
+    // A short page is all closing bands, so nothing is blown up to hero size.
+    expect(planTiles(3).some((tile) => tile.prominent)).toBe(false);
+
+    // …except the eight-tile close, which is the block minus its banners and
+    // keeps the hero. That is the homepage mosaic's size.
+    expect(planTiles(8)[0].prominent).toBe(true);
+  });
+
+  it('starts every tenth tile as a new hero', () => {
+    const plan = planTiles(30);
+    expect(plan.map((tile, i) => (tile.prominent ? i : -1)).filter((i) => i >= 0)).toEqual([
+      0, 10, 20,
+    ]);
   });
 
   for (const { prefix, columns } of BREAKPOINTS) {
     const label = prefix || 'base';
 
-    it(`never spans wider than the ${label} grid (${columns} columns)`, () => {
-      for (let i = 0; i < TILE_CYCLE; i += 1) {
-        expect(spanAt(i, prefix).cols).toBeLessThanOrEqual(columns);
-      }
-    });
+    it(`fills the ${label} grid (${columns} columns) solid for any tile count`, () => {
+      for (let count = 1; count <= 40; count += 1) {
+        const classNames = planTiles(count).map((tile) => tile.className);
 
-    it(`packs without holes at ${label}`, () => {
-      const grid = packDense(TILE_CYCLE * 3, columns, prefix);
-
-      for (let col = 0; col < columns; col += 1) {
-        const rows = grid.map((row) => row[col]);
-        const lastFilled = rows.lastIndexOf(true);
-        // Every cell above the column's last tile must be covered; a `false`
-        // in between is a hole dense flow could not backfill.
-        for (let row = 0; row < lastFilled; row += 1) {
-          expect(`${label} r${row} c${col}: ${rows[row]}`).toBe(`${label} r${row} c${col}: true`);
+        for (const className of classNames) {
+          expect(spanAt(className, prefix).cols).toBeLessThanOrEqual(columns);
         }
+
+        const grid = packDense(classNames, columns, prefix);
+        const filled = grid.flat().filter(Boolean).length;
+
+        // Every cell of every row is covered: no hole inside the mosaic, and
+        // no ragged tail at the bottom right.
+        expect(`${label} n=${count}: ${filled}/${grid.length * columns}`).toBe(
+          `${label} n=${count}: ${grid.length * columns}/${grid.length * columns}`
+        );
       }
     });
   }
@@ -102,12 +114,19 @@ describe('poster mosaic layout', () => {
   it('reproduces the reference block on the 9-column grid', () => {
     // 4x4 hero, 3x3, two stacked 2x2, a 3x3, three 2x2 and two wide banners —
     // exactly 81 cells, so one block fills a 9x9 region.
-    const area = Array.from({ length: TILE_CYCLE }, (_, i) => {
-      const { cols, rows } = spanAt(i, 'lg:');
-      return cols * rows;
-    }).reduce((sum, n) => sum + n, 0);
-
-    expect(area).toBe(81);
-    expect(packDense(TILE_CYCLE, 9, 'lg:')).toHaveLength(9);
+    const classNames = planTiles(10).map((tile) => tile.className);
+    expect(classNames.map((c) => spanAt(c, 'lg:'))).toEqual([
+      { cols: 4, rows: 4 },
+      { cols: 3, rows: 3 },
+      { cols: 2, rows: 2 },
+      { cols: 2, rows: 2 },
+      { cols: 3, rows: 3 },
+      { cols: 2, rows: 2 },
+      { cols: 2, rows: 2 },
+      { cols: 2, rows: 2 },
+      { cols: 4, rows: 3 },
+      { cols: 5, rows: 3 },
+    ]);
+    expect(packDense(classNames, 9, 'lg:')).toHaveLength(9);
   });
 });

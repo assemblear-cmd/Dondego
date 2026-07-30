@@ -3,7 +3,7 @@ import { isEventCategory } from '@/lib/data/shows';
 import { formatListingPrice, formatTime } from '@/lib/format';
 import type { EventCategory } from '@/lib/taxonomy';
 import { Tile } from './Tile';
-import { TILE_GRID_CLASS, isHeroTile, tileSpan } from './tileLayout';
+import { TILE_GRID_CLASS, planTiles } from './tileLayout';
 
 const DISPLAY_TZ = 'America/Santiago';
 const LOCALE_TAGS: Record<string, string> = { es: 'es-CL', en: 'en-US' };
@@ -76,6 +76,8 @@ function primaryCategory(show: TileShow): EventCategory {
 }
 
 export function ShowTileGrid({ activeCategory, freeLabel, locale, shows, tbaLabel }: ShowTileGridProps) {
+  const placements = planTiles(shows.length);
+
   return (
     <div className={TILE_GRID_CLASS}>
       {shows.map((show, index) => {
@@ -90,8 +92,8 @@ export function ShowTileGrid({ activeCategory, freeLabel, locale, shows, tbaLabe
             key={show.id}
             href={href}
             external={href.startsWith('http')}
-            className={tileSpan(index)}
-            prominent={isHeroTile(index)}
+            className={placements[index].className}
+            prominent={placements[index].prominent}
             title={show.title}
             // One short muted token after the title, where the reference puts
             // its age rating: the price when we know it, otherwise the time.
