@@ -4,10 +4,10 @@ import { getLocale } from '@/i18n/getLocale';
 import { eventCategoryLabel, getHomeNav } from '@/i18n/homeNav';
 import { getEventCategoryCounts } from '@/lib/data/categoryCounts';
 
-// Two stacked navigation strips at the very top of the homepage (afisha-style).
-// The primary (dark) strip is data-driven: only aggregator categories that
-// actually have upcoming events, ordered left-to-right by event count. The
-// secondary strip keeps its curated topic links.
+// The navigation strip at the very top of the homepage (afisha-style),
+// data-driven: only aggregator categories that actually have upcoming events,
+// ordered left-to-right by event count. The curated topic links that used to
+// sit in a second strip below it now live only in the mobile menu.
 export async function TopCategoryNav() {
   const locale = getLocale();
   const nav = getHomeNav(locale);
@@ -34,42 +34,6 @@ export async function TopCategoryNav() {
           </Container>
         </div>
       )}
-
-      {/* Light strip — topics + right-aligned actions */}
-      <div className="hidden border-t border-[#E7E2EF] bg-white sm:block">
-        <Container>
-          <nav aria-label={nav.secondaryAria} className="flex items-center overflow-x-auto py-2.5 text-[#1E0A3C]">
-            <div className="-mx-3 flex items-center">
-              {nav.secondary.map((it) => (
-                <Link
-                  key={it.label}
-                  href={it.href}
-                  className="whitespace-nowrap border-l border-[#D8D0E5] px-3 text-[#39364F] no-underline first:border-l-0 hover:text-coral"
-                >
-                  {it.label}
-                </Link>
-              ))}
-              <span className="flex items-center gap-1 whitespace-nowrap border-l border-[#D8D0E5] px-3 text-[#39364F]">
-                {nav.moreLabel}
-                <span aria-hidden>▾</span>
-              </span>
-            </div>
-            {nav.secondaryRight.length > 0 && (
-              <div className="ml-auto flex items-center pl-3">
-                {nav.secondaryRight.map((it) => (
-                  <Link
-                    key={it.label}
-                    href={it.href}
-                    className="whitespace-nowrap border-l border-[#D8D0E5] px-3 text-[#39364F] no-underline hover:text-coral"
-                  >
-                    {it.label}
-                  </Link>
-                ))}
-              </div>
-            )}
-          </nav>
-        </Container>
-      </div>
     </div>
   );
 }

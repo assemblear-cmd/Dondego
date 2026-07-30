@@ -1,7 +1,6 @@
-import Link from 'next/link';
 import { Container } from '@/components/ui';
 import { Tile } from '@/components/shows/Tile';
-import { TILE_GRID_CLASS, isHeroTile, tileSpan } from '@/components/shows/tileLayout';
+import { TILE_GRID_CLASS, planTiles } from '@/components/shows/tileLayout';
 import { getLocale } from '@/i18n/getLocale';
 import { eventCategoryLabel, getHomeNav } from '@/i18n/homeNav';
 import type { ListedShow } from '@/lib/data/shows';
@@ -22,8 +21,13 @@ type MosaicTile =
   | { kind: 'show'; category: EventCategory; show: ListedShow }
   | { kind: 'category'; category: EventCategory };
 
+// One slot per featured category, plus one backfilled event: eight tiles is
+// the shortest mosaic the 9-column grid can close while still opening with the
+// hero. Paid placements only cover positions 1..7 (see HomepageTile).
+const MOSAIC_SLOTS = FEATURED_EVENT_CATEGORIES.length + 1;
+
 function buildCategoryMosaic(items: ListedShow[]): MosaicTile[] {
-  const slots = FEATURED_EVENT_CATEGORIES.length;
+  const slots = MOSAIC_SLOTS;
 
   const counts = new Map<EventCategory, number>();
   for (const item of items) {
@@ -80,27 +84,17 @@ export function Mosaic({
   const nav = getHomeNav(locale);
   const tiles = buildCategoryMosaic(items);
   const promotedByPosition = new Map(promoted.map((tile) => [tile.position, tile]));
+  const placements = planTiles(tiles.length);
   if (tiles.length === 0) return null;
 
   return (
-    <section className="pb-3 pt-6" aria-labelledby="home-featured-title">
+    // No section heading: the reference layout runs the mosaic straight under
+    // the date strip.
+    <section className="pb-3 pt-4" aria-label={nav.featuredTitle}>
       <Container size="wide">
-        <div className="mb-4 flex items-center justify-between gap-4 max-[360px]:flex-col max-[360px]:items-start max-[360px]:gap-2">
-          <h2 id="home-featured-title" className="font-serif text-xl font-bold text-ink sm:text-2xl">
-            {nav.featuredTitle}
-          </h2>
-          <Link
-            href="/teatros"
-            className="shrink-0 text-sm font-semibold text-coral no-underline hover:underline"
-          >
-            {nav.featuredCta} →
-          </Link>
-        </div>
-
         <div className={TILE_GRID_CLASS}>
           {tiles.map((tile, i) => {
-            const span = tileSpan(i);
-            const prominent = isHeroTile(i);
+            const { className: span, prominent } = placements[i];
             const promo = promotedByPosition.get(i + 1);
 
             if (promo) {
