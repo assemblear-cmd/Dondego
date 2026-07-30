@@ -9,8 +9,11 @@ export type DayChip = {
   isWeekend: boolean;
 };
 
-// Horizontal 7-day picker. The days are precomputed on the server so
-// SSR and hydration agree. Each day opens the date-specific listings page.
+// Horizontal 7-day picker in the reference's editorial style: hairline-divided
+// columns, a bold serif day number, the month under it and the weekday in
+// italics — red on weekends. The selected day is marked by underlining its
+// number rather than by a filled chip. Days are precomputed on the server so
+// SSR and hydration agree.
 export function DateStrip({
   days,
   ariaLabel,
@@ -24,7 +27,7 @@ export function DateStrip({
     <div
       role="group"
       aria-label={ariaLabel}
-      className="flex items-stretch gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="flex items-stretch divide-x divide-ink/15 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {days.map((d, i) => {
         const active = selectedIso ? d.iso === selectedIso : i === 0;
@@ -33,28 +36,23 @@ export function DateStrip({
             key={d.iso}
             href={`/calendario/${d.iso}`}
             aria-current={active ? 'date' : undefined}
-            className={clsx(
-              'flex min-w-[3.25rem] flex-col items-center rounded-lg px-3 py-1.5 leading-tight no-underline transition',
-              active
-                ? 'bg-coral text-white'
-                : 'text-[#1E0A3C] hover:bg-surface dark:text-white dark:hover:bg-white/10'
-            )}
+            className="group flex min-w-[3rem] flex-col items-center px-2.5 leading-none text-ink no-underline transition hover:text-coral sm:px-3.5"
           >
-            <span className={clsx('text-lg font-extrabold', !active && d.isWeekend && 'text-coral')}>
-              {d.day}
-            </span>
             <span
               className={clsx(
-                'text-[10px] uppercase',
-                active ? 'text-white/80' : 'text-[#6F7287] dark:text-white/65'
+                'font-serif text-xl font-bold leading-none sm:text-[1.4rem]',
+                active && 'underline decoration-2 underline-offset-[5px]'
               )}
             >
+              {d.day}
+            </span>
+            <span className="mt-1.5 text-[11px] leading-none text-muted group-hover:text-coral">
               {d.month}
             </span>
             <span
               className={clsx(
-                'text-[10px] uppercase',
-                active ? 'text-white/80' : d.isWeekend ? 'text-coral' : 'text-[#6F7287] dark:text-white/65'
+                'mt-1 font-serif text-[11px] italic leading-none group-hover:text-coral',
+                d.isWeekend ? 'text-coral' : 'text-muted'
               )}
             >
               {d.weekday}

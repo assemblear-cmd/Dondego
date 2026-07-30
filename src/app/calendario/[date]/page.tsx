@@ -107,11 +107,11 @@ export default async function DatePage({ params, searchParams }: DatePageProps) 
   return (
     <main className="min-h-screen bg-surface dark:bg-canvas">
       <div className="border-b border-[#1E0A3C]/10 bg-white py-7 text-[#1E0A3C] dark:border-white/10 dark:bg-card dark:text-white">
-        <Container>
+        <Container size="wide">
           <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
             <div>
               <p className="text-sm font-bold uppercase tracking-wide text-coral">{t.eyebrow}</p>
-              <h1 className="mt-2 text-3xl font-extrabold leading-tight text-[#1E0A3C] sm:text-4xl dark:text-white">
+              <h1 className="mt-2 font-serif text-3xl font-bold leading-tight text-[#1E0A3C] sm:text-4xl dark:text-white">
                 {title}
               </h1>
               <p className="mt-2 text-sm text-[#6F7287] dark:text-white/70">
@@ -164,7 +164,7 @@ export default async function DatePage({ params, searchParams }: DatePageProps) 
         </Container>
       </div>
 
-      <Container className="py-8">
+      <Container size="wide" className="py-6">
         {shows.length === 0 ? (
           <div className="rounded-lg border border-dashed border-[#1E0A3C]/15 bg-white/70 px-4 py-12 text-center dark:border-white/15 dark:bg-card">
             <p className="text-lg font-semibold text-[#1E0A3C] dark:text-white">{t.emptyTitle}</p>
