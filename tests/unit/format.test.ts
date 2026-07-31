@@ -64,12 +64,14 @@ describe('dollarsToCents', () => {
 });
 
 describe('formatListingPrice', () => {
-  it('formats scraped CLP values stored as pesos times 100', () => {
-    expect(formatListingPrice(900000, 'CLP', 'Gratis')).toBe('9.000 CLP');
+  it('reads CLP as whole pesos, the currency minor unit', () => {
+    expect(formatListingPrice(9000, 'CLP', 'Gratis')).toBe('9.000 CLP');
   });
 
-  it('formats organizer CLP values stored as whole pesos', () => {
-    expect(formatListingPrice(9000, 'CLP', 'Gratis')).toBe('9.000 CLP');
+  it('does not second-guess a large CLP price', () => {
+    // Values stored as pesos * 100 are repaired in the database
+    // (npm run db:fix-clp-prices), never rescaled by magnitude on read.
+    expect(formatListingPrice(900000, 'CLP', 'Gratis')).toBe('900.000 CLP');
   });
 
   it('uses raw source price text when no parsed price is available', () => {

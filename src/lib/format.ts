@@ -1,3 +1,5 @@
+import { minorUnitsToAmount } from '@/lib/money';
+
 export function formatPrice(cents: number): string {
   if (cents <= 0) return 'Free';
   return new Intl.NumberFormat('en-US', {
@@ -14,12 +16,6 @@ export function dollarsToCents(d: number): number {
   return Math.round(d * 100);
 }
 
-function clpListingAmount(value: number): number {
-  // Scraped Show rows historically store CLP as pesos * 100, while organizer
-  // TicketType rows store CLP as whole pesos. Accept both in listings.
-  return value >= 100000 ? Math.round(value / 100) : value;
-}
-
 export function formatListingPrice(
   priceCents: number | null,
   currency = 'CLP',
@@ -29,15 +25,18 @@ export function formatListingPrice(
   if (priceCents == null) return priceText?.trim() ?? '';
   if (priceCents <= 0) return freeLabel;
 
+  // Prices are stored in minor units — whole pesos for CLP, cents for USD —
+  // so the amount comes straight from the shared money helper. No magnitude
+  // guessing: rows written under the old pesos * 100 convention are corrected
+  // in the database by `npm run db:fix-clp-prices`.
   const upper = currency.toUpperCase();
+  const amount = minorUnitsToAmount(priceCents, upper);
+
   if (upper === 'CLP') {
-    return `${new Intl.NumberFormat('es-CL').format(clpListingAmount(priceCents))} ${upper}`;
+    return `${new Intl.NumberFormat('es-CL').format(amount)} ${upper}`;
   }
 
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: upper,
-  }).format(priceCents / 100);
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency: upper }).format(amount);
 }
 
 // This is a Santiago-only listings app, so dates render in America/Santiago

@@ -292,12 +292,12 @@ export function CreateEventForm() {
                 />
               </Field>
 
-              <Field label="Price ($)" htmlFor={`tt-price-${index}`}>
+              <Field label="Price (CLP)" htmlFor={`tt-price-${index}`}>
                 <Input
                   id={`tt-price-${index}`}
                   type="number"
                   min="0"
-                  step="0.01"
+                  step="1"
                   value={row.price}
                   onChange={(e) => updateTicket(index, 'price', e.target.value)}
                   placeholder="0"

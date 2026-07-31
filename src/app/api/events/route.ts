@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { createEventSchema } from '@/lib/validations';
-import { dollarsToCents } from '@/lib/format';
+import { toMinorUnits } from '@/lib/money';
 
 export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl;
@@ -109,7 +109,9 @@ export async function POST(req: NextRequest) {
       ticketTypes: {
         create: data.ticketTypes.map((tt) => ({
           name: tt.name,
-          priceCents: dollarsToCents(tt.price),
+          // Prices arrive as the amount the organizer typed; TicketType.currency
+          // defaults to CLP, whose minor unit is the peso — so no cents here.
+          priceCents: toMinorUnits(tt.price, 'CLP'),
           quantity: tt.quantity,
         })),
       },

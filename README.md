@@ -113,6 +113,24 @@ Order (buyerName, buyerEmail, totalCents, status, eventId, userId?)
 
 `sold` on `TicketType` is incremented inside the checkout transaction; remaining availability is `quantity - sold`.
 
+### Money
+
+Every stored amount is an integer in the currency's **minor unit**. CLP is
+zero-decimal, so one minor unit is one peso: a 12.000 CLP ticket is
+`priceCents: 12000`, not `1200000`. USD demo rows keep cents. `src/lib/money.ts`
+owns the rule — `toMinorUnits()` on the way in, `formatMoney()` /
+`formatTicketPrice()` on the way out — and nothing rescales by magnitude on
+read.
+
+Rows written before that (the seeded Santiago repertoire and everything the
+scrapers stored) hold CLP as pesos × 100 and render a hundred times too high.
+Repair them once, after deploying the fixed writers:
+
+```bash
+npm run db:fix-clp-prices             # dry run: lists every row it would change
+npm run db:fix-clp-prices -- --apply
+```
+
 ## Project structure
 
 ```
@@ -177,6 +195,8 @@ npm run dev               # http://localhost:3000
 | `npm run setup` | Push schema + seed the database |
 | `npm run db:seed` | Re‑seed only |
 | `npm run db:reset` | Wipe + recreate + re‑seed |
+| `npm run db:scrape` | Refresh shows from every active source (what the daily cron runs) |
+| `npm run db:fix-clp-prices` | One‑shot repair of CLP prices stored as pesos × 100 (add `-- --apply`) |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | Next.js ESLint |
 | `npm test` | Vitest unit tests |
