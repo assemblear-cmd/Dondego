@@ -3,6 +3,11 @@ import { prisma } from '@/lib/prisma';
 
 export const DEFAULT_EVENT_CLEANUP_RETENTION_DAYS = 0;
 export const UNDATED_SHOW_RETENTION_DAYS = 30;
+/**
+ * A show the scraper stops returning is dead at the source. Give it a few
+ * scrape cycles of grace — the daily cron means a week is seven chances.
+ */
+export const VANISHED_SHOW_DAYS = 7;
 
 export type EventCleanupOptions = {
   dryRun?: boolean;
@@ -17,6 +22,8 @@ export type EventCleanupResult = {
   shows: {
     matched: number;
     deleted: number;
+    vanishedMatched: number;
+    vanished: number;
   };
   organizerEvents: {
     completed: number;
@@ -45,6 +52,20 @@ function staleShowWhere(cutoff: Date, undatedCutoff: Date): Prisma.ShowWhereInpu
   };
 }
 
+/**
+ * Shows a successful scrape has stopped returning: gone from the source, so
+ * they must leave the site even though their date is still ahead. The theater
+ * condition is the safety catch — a venue whose site is down keeps its
+ * repertoire instead of having it silently retired.
+ */
+export function vanishedShowWhere(cutoff: Date): Prisma.ShowWhereInput {
+  return {
+    isActive: true,
+    lastSeenAt: { lt: cutoff },
+    theater: { lastScrapeOk: true, lastScrapedAt: { gte: cutoff } },
+  };
+}
+
 function completableOrganizerEventWhere(now: Date): Prisma.EventWhereInput {
   return {
     endsAt: { lt: now },
@@ -61,10 +82,12 @@ export async function runEventCleanup(options: EventCleanupOptions = {}): Promis
   const undatedCutoff = cleanupCutoff(now, Math.max(retentionDays, UNDATED_SHOW_RETENTION_DAYS));
   const dryRun = options.dryRun ?? false;
   const showWhere = staleShowWhere(cutoff, undatedCutoff);
+  const vanishedWhere = vanishedShowWhere(cleanupCutoff(now, VANISHED_SHOW_DAYS));
   const completeWhere = completableOrganizerEventWhere(now);
 
-  const [matchedShows, completedMatched] = await Promise.all([
+  const [matchedShows, vanishedMatched, completedMatched] = await Promise.all([
     prisma.show.count({ where: showWhere }),
+    prisma.show.count({ where: vanishedWhere }),
     prisma.event.count({ where: completeWhere }),
   ]);
 
@@ -73,7 +96,7 @@ export async function runEventCleanup(options: EventCleanupOptions = {}): Promis
       cutoff: cutoff.toISOString(),
       dryRun,
       retentionDays,
-      shows: { matched: matchedShows, deleted: 0 },
+      shows: { matched: matchedShows, deleted: 0, vanishedMatched, vanished: 0 },
       organizerEvents: {
         completed: 0,
         completedMatched,
@@ -81,8 +104,11 @@ export async function runEventCleanup(options: EventCleanupOptions = {}): Promis
     };
   }
 
-  const [deletedShows, completedEvents] = await prisma.$transaction([
+  const [deletedShows, vanishedShows, completedEvents] = await prisma.$transaction([
     prisma.show.deleteMany({ where: showWhere }),
+    // Retired, not deleted: the row is the record that the source once listed
+    // it, and re-appearing at the source flips it back on via the upsert.
+    prisma.show.updateMany({ where: vanishedWhere, data: { isActive: false } }),
     prisma.event.updateMany({
       where: completeWhere,
       data: {
@@ -100,6 +126,8 @@ export async function runEventCleanup(options: EventCleanupOptions = {}): Promis
     shows: {
       matched: matchedShows,
       deleted: deletedShows.count,
+      vanishedMatched,
+      vanished: vanishedShows.count,
     },
     organizerEvents: {
       completed: completedEvents.count,

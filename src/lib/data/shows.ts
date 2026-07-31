@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { showsInRangeWhere, upcomingShowWhere } from '@/lib/data/showFilters';
 import { EVENT_CATEGORIES, normalizeEventCategories, type EventCategory } from '@/lib/taxonomy';
 import { dateKeyRange, weekendDateRange } from '@/lib/weekend';
 
@@ -205,14 +206,7 @@ export async function getUpcomingShows() {
 
   const [shows, organizerEvents] = await Promise.all([
     prisma.show.findMany({
-      where: {
-        isActive: true,
-        OR: [
-          { startsAt: null, endsAt: null },
-          { startsAt: { gte: now } },
-          { endsAt: { gte: now } },
-        ],
-      },
+      where: upcomingShowWhere(now),
       select: {
         id: true,
         title: true,
@@ -264,11 +258,7 @@ export async function getCalendarShows(category?: EventCategory) {
 
   const [shows, organizerEvents] = await Promise.all([
     prisma.show.findMany({
-      where: {
-        isActive: true,
-        startsAt: { gte: now, lt: horizon },
-        ...categoryWhere(category),
-      },
+      where: { ...showsInRangeWhere(now, horizon), ...categoryWhere(category) },
       select: {
         id: true,
         title: true,
@@ -308,11 +298,7 @@ export async function getWeekendShows(category?: EventCategory) {
   const [shows, organizerEvents] = await Promise.all([
     prisma.show.findMany({
       where: {
-        isActive: true,
-        startsAt: {
-          gte: weekend.start > now ? weekend.start : now,
-          lt: weekend.endExclusive,
-        },
+        ...showsInRangeWhere(weekend.start > now ? weekend.start : now, weekend.endExclusive),
         ...categoryWhere(category),
       },
       select: {
@@ -357,14 +343,7 @@ export async function getShowsForDate(dateKey: string, category?: EventCategory)
 
   const [shows, organizerEvents] = await Promise.all([
     prisma.show.findMany({
-      where: {
-        isActive: true,
-        startsAt: {
-          gte: range.start,
-          lt: range.endExclusive,
-        },
-        ...categoryWhere(category),
-      },
+      where: { ...showsInRangeWhere(range.start, range.endExclusive), ...categoryWhere(category) },
       select: {
         id: true,
         title: true,
@@ -419,14 +398,7 @@ export async function getTheatersWithShows() {
       city: true,
       categories: true,
       shows: {
-        where: {
-          isActive: true,
-          OR: [
-            { startsAt: null, endsAt: null },
-            { startsAt: { gte: now } },
-            { endsAt: { gte: now } },
-          ],
-        },
+        where: upcomingShowWhere(now),
         select: {
           id: true,
           title: true,

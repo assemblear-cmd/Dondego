@@ -113,6 +113,23 @@ Order (buyerName, buyerEmail, totalCents, status, eventId, userId?)
 
 `sold` on `TicketType` is incremented inside the checkout transaction; remaining availability is `quantity - sold`.
 
+### What the site lists
+
+A scraped show reaches a listing only if it is live at its source
+(`isActive`), links back to that source (`sourceUrl`), and is still to come —
+or, for undated repertoire entries, was re-confirmed by a scrape in the last
+week. The rule lives once in `src/lib/data/showFilters.ts` and is shared by
+every listing query and by the category counts, so a category never promises
+events its page will not show.
+
+Two daily crons keep that true (`vercel.json`): the scrape at 06:00 UTC
+refreshes every source and raises an alert for the ones that are failing,
+stale, never scraped or listing nothing; the cleanup at 06:30 UTC deletes past
+shows, completes finished organizer events, and retires shows a *successful*
+scrape stopped returning (a venue whose own site is down keeps its
+repertoire). Source health is visible at `/admin/sources` and from
+`npm run db:sources-health`.
+
 ### Money
 
 Every stored amount is an integer in the currency's **minor unit**. CLP is
@@ -196,6 +213,7 @@ npm run dev               # http://localhost:3000
 | `npm run db:seed` | Re‑seed only |
 | `npm run db:reset` | Wipe + recreate + re‑seed |
 | `npm run db:scrape` | Refresh shows from every active source (what the daily cron runs) |
+| `npm run db:sources-health` | Per‑source scrape health; exits 1 when a source needs attention |
 | `npm run db:fix-clp-prices` | One‑shot repair of CLP prices stored as pesos × 100 (add `-- --apply`) |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | Next.js ESLint |

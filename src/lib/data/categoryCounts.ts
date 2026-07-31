@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { upcomingShowWhere } from '@/lib/data/showFilters';
 import { EVENT_CATEGORIES, type EventCategory } from '@/lib/taxonomy';
 
 export type CategoryCount = { category: EventCategory; count: number };
@@ -28,7 +29,9 @@ export async function getEventCategoryCounts(): Promise<CategoryCount[]> {
 
   const [shows, events] = await Promise.all([
     prisma.show.findMany({
-      where: { isActive: true, OR: [{ startsAt: { gte: now } }, { startsAt: null }] },
+      // Same rule the listings use, so a category never counts events the
+      // pages behind it will not show.
+      where: upcomingShowWhere(now),
       select: { categories: true },
     }),
     prisma.event.findMany({
