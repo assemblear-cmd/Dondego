@@ -1,17 +1,18 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { combineDateAndTime, splitDateTimeInput } from '@/lib/date-time-input';
-import { Button, Field, Input, Select, Textarea } from '@/components/ui';
+import { Button, DateTimePicker, Field, Input, Select, Textarea } from '@/components/ui';
 import { CoverImageUploader } from '@/components/events/CoverImageUploader';
+import { defaultLocale, type Locale } from '@/i18n/config';
+import { eventCategoryLabel } from '@/i18n/homeNav';
+import { EVENT_CATEGORIES } from '@/lib/taxonomy';
 
 export type EventFormValues = {
   title: string;
   shortDescription: string;
   description: string;
   category: string;
-  venue: string;
   address: string;
   city: string;
   startsAt: string;
@@ -28,7 +29,6 @@ const EMPTY: EventFormValues = {
   shortDescription: '',
   description: '',
   category: 'otros',
-  venue: '',
   address: '',
   city: 'Santiago',
   startsAt: '',
@@ -40,45 +40,33 @@ const EMPTY: EventFormValues = {
   contactPhone: '',
 };
 
-const CATEGORIES = [
-  'concierto',
-  'festival',
-  'exposicion',
-  'charla',
-  'obra-de-teatro',
-  'evento-interactivo',
-  'comedia',
-  'fiesta-y-vida-nocturna',
-  'networking',
-  'negocios',
-  'tecnologia',
-  'gastronomia',
-  'curso-taller',
-  'salud-y-bienestar',
-  'deportes',
-  'familia',
-  'cine',
-  'beneficencia',
-  'religion-espiritualidad',
-  'otros',
-];
-
-type EventFormProps =
+type EventFormProps = { locale?: Locale } & (
   | { mode: 'create'; eventId?: undefined; initial?: undefined }
-  | { mode: 'edit'; eventId: string; initial: EventFormValues };
+  | { mode: 'edit'; eventId: string; initial: EventFormValues }
+);
 
 export function EventForm(props: EventFormProps) {
+  const locale = props.locale ?? defaultLocale;
   const router = useRouter();
   const [values, setValues] = useState<EventFormValues>(props.initial ?? EMPTY);
-  const initialStart = splitDateTimeInput(values.startsAt);
-  const initialEnd = splitDateTimeInput(values.endsAt);
-  const [startDate, setStartDate] = useState(initialStart.date);
-  const [startTime, setStartTime] = useState(initialStart.time);
-  const [endDate, setEndDate] = useState(initialEnd.date);
-  const [endTime, setEndTime] = useState(initialEnd.time);
   const [busy, setBusy] = useState(false);
   const [coverUploading, setCoverUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // The stored value stays the canonical Spanish slug; only the label is
+  // localized. Sorted by that label so the list reads alphabetically in
+  // whichever language is active, with "Other" pinned to the bottom.
+  const categoryOptions = useMemo(
+    () =>
+      EVENT_CATEGORIES.map((slug) => ({ slug, label: eventCategoryLabel(locale, slug) })).sort(
+        (a, b) => {
+          if (a.slug === 'otros') return 1;
+          if (b.slug === 'otros') return -1;
+          return a.label.localeCompare(b.label, locale);
+        }
+      ),
+    [locale]
+  );
 
   function set<K extends keyof EventFormValues>(key: K, value: EventFormValues[K]) {
     setValues((prev) => ({ ...prev, [key]: value }));
@@ -86,13 +74,15 @@ export function EventForm(props: EventFormProps) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    // The pickers hold a combined `YYYY-MM-DDTHH:mm`, but a button cannot be
+    // `required`, so the empty case is checked here.
+    if (!values.startsAt || !values.endsAt) {
+      setError('Pick a start and an end date.');
+      return;
+    }
     setBusy(true);
     setError(null);
-    const payload = {
-      ...values,
-      startsAt: combineDateAndTime(startDate, startTime),
-      endsAt: combineDateAndTime(endDate, endTime),
-    };
+    const payload = values;
 
     try {
       const res = await fetch(
@@ -144,9 +134,9 @@ export function EventForm(props: EventFormProps) {
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Category">
           <Select value={values.category} onChange={(e) => set('category', e.target.value)}>
-            {CATEGORIES.map((category) => (
-              <option key={category} value={category}>
-                {category}
+            {categoryOptions.map(({ slug, label }) => (
+              <option key={slug} value={slug}>
+                {label}
               </option>
             ))}
           </Select>
@@ -162,36 +152,31 @@ export function EventForm(props: EventFormProps) {
         </Field>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Venue name">
-          <Input value={values.venue} onChange={(e) => set('venue', e.target.value)} required />
+      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_14rem]">
+        <Field label="Address">
+          <Input value={values.address} onChange={(e) => set('address', e.target.value)} required />
         </Field>
         <Field label="City">
           <Input value={values.city} onChange={(e) => set('city', e.target.value)} required />
         </Field>
       </div>
 
-      <Field label="Address">
-        <Input value={values.address} onChange={(e) => set('address', e.target.value)} required />
-      </Field>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_11rem]">
-          <Field label="Start date">
-            <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} required />
-          </Field>
-          <Field label="Start time">
-            <Input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} required />
-          </Field>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_11rem]">
-          <Field label="End date">
-            <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} required />
-          </Field>
-          <Field label="End time">
-            <Input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} required />
-          </Field>
-        </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <DateTimePicker
+          label="Starts"
+          value={values.startsAt}
+          onChange={(next) => set('startsAt', next)}
+          locale={locale}
+          disabled={busy}
+        />
+        <DateTimePicker
+          label="Ends"
+          value={values.endsAt}
+          onChange={(next) => set('endsAt', next)}
+          locale={locale}
+          minDate={values.startsAt.slice(0, 10) || undefined}
+          disabled={busy}
+        />
       </div>
 
       <CoverImageUploader

@@ -1,4 +1,5 @@
 import { EventForm } from '@/components/organizer/EventForm';
+import { getLocale } from '@/i18n/getLocale';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,7 +11,7 @@ export default function NewOrganizerEventPage() {
         Your event is saved as a draft first. Submit it for moderation when it&apos;s ready — it
         goes live on DondeGO after admin approval.
       </p>
-      <EventForm mode="create" />
+      <EventForm mode="create" locale={getLocale()} />
     </div>
   );
 }

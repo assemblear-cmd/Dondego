@@ -11,6 +11,7 @@ import { Card } from '@/components/ui';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
 import { SubmitEventButton } from '@/components/organizer/SubmitEventButton';
 import { EventForm } from '@/components/organizer/EventForm';
+import { getLocale } from '@/i18n/getLocale';
 
 export const dynamic = 'force-dynamic';
 
@@ -145,13 +146,13 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
           <h2 className="mb-3 text-lg font-bold text-ink">Edit event</h2>
           <EventForm
             mode="edit"
+            locale={getLocale()}
             eventId={event.id}
             initial={{
               title: event.title,
               shortDescription: event.shortDescription ?? '',
               description: event.description,
               category: event.category,
-              venue: event.venue,
               address: event.address,
               city: event.city,
               startsAt: event.startsAt.toISOString().slice(0, 16),
