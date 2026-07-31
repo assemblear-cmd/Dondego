@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
         shortDescription: data.shortDescription || null,
         description: data.description,
         category: data.category,
-        venue: data.venue,
+        venue: data.venue?.trim() || data.address,
         address: data.address,
         city: data.city || 'Santiago',
         startsAt,

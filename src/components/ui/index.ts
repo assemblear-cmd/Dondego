@@ -12,6 +12,8 @@ export { Label } from './Label';
 export type { LabelProps } from './Label';
 export { Field } from './Field';
 export type { FieldProps } from './Field';
+export { DateTimePicker } from './DateTimePicker';
+export type { DateTimePickerProps } from './DateTimePicker';
 export { CoverPlaceholder } from './CoverPlaceholder';
 export type { CoverPlaceholderProps } from './CoverPlaceholder';
 export { Badge } from './Badge';

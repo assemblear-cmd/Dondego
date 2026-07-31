@@ -10,7 +10,9 @@ export const organizerEventSchema = z.object({
   shortDescription: z.string().max(280).optional().or(z.literal('')),
   description: z.string().min(10),
   category: z.string().min(1),
-  venue: z.string().min(1),
+  // Dropped from the organizer form; the address doubles as the venue name.
+  // Still accepted so older clients and the admin tooling keep working.
+  venue: z.string().min(1).optional(),
   address: z.string().min(1),
   city: z.string().min(1).default('Santiago'),
   startsAt: z.string().min(1),

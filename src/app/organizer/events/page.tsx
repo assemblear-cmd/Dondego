@@ -4,6 +4,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { formatDateTime } from '@/lib/format';
 import { Card, LinkButton } from '@/components/ui';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
+import { EventPosterThumb } from '@/components/organizer/EventPosterThumb';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,7 +40,10 @@ export default async function OrganizerEventsPage() {
             const capacity = event.ticketTypes.reduce((sum, tt) => sum + tt.quantity, 0);
             return (
               <Card key={event.id} className="p-5">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+                  <Link href={`/organizer/events/${event.id}`} className="shrink-0 no-underline">
+                    <EventPosterThumb eventId={event.id} coverImage={event.coverImage} />
+                  </Link>
                   <div className="min-w-0 flex-1">
                     <Link
                       href={`/organizer/events/${event.id}`}
