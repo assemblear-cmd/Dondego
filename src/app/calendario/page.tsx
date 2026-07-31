@@ -1,9 +1,11 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { Badge, Container } from '@/components/ui';
+import { EventCategoryStrip } from '@/components/events/EventCategoryStrip';
 import { getDictionary } from '@/i18n/config';
 import { getLocale } from '@/i18n/getLocale';
 import { eventCategoryLabel } from '@/i18n/homeNav';
+import { rankCategoryCounts } from '@/lib/data/categoryCounts';
 import { getCalendarShows, isEventCategory, type CalendarShow } from '@/lib/data/shows';
 import { formatListingPrice, formatTime } from '@/lib/format';
 import { EVENT_CATEGORIES, type EventCategory } from '@/lib/taxonomy';
@@ -123,7 +125,7 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
 
   return (
     <main className="min-h-screen bg-surface">
-      <div className="border-b border-ink/5 bg-white py-6">
+      <div className="bg-white py-6">
         <Container>
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
@@ -137,38 +139,22 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
               {t.byVenue} →
             </Link>
           </div>
-
-          <nav aria-label={t.categoriesAria} className="mt-5 flex gap-2 overflow-x-auto pb-1">
-            <Link
-              href="/calendario"
-              aria-current={!activeCategory ? 'page' : undefined}
-              className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold no-underline ${
-                !activeCategory ? 'bg-coral text-white' : 'bg-surface text-ink hover:text-coral'
-              }`}
-            >
-              {t.allCategories}
-            </Link>
-            {EVENT_CATEGORIES.filter((category) => (counts.get(category) ?? 0) > 0)
-              .sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0))
-              .map((category) => {
-              const count = counts.get(category) ?? 0;
-              const active = activeCategory === category;
-              return (
-                <Link
-                  key={category}
-                  href={`/calendario?category=${category}`}
-                  aria-current={active ? 'page' : undefined}
-                  className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold no-underline ${
-                    active ? 'bg-coral text-white' : 'bg-surface text-ink hover:text-coral'
-                  }`}
-                >
-                  {eventCategoryLabel(locale, category)} <span className="opacity-70">{count}</span>
-                </Link>
-              );
-            })}
-          </nav>
         </Container>
       </div>
+
+      <EventCategoryStrip
+        ariaLabel={t.categoriesAria}
+        activeKey={activeCategory ?? 'all'}
+        items={[
+          { key: 'all', label: t.allCategories, href: '/calendario' },
+          ...rankCategoryCounts(counts).map(({ category, count }) => ({
+            key: category,
+            label: eventCategoryLabel(locale, category),
+            href: `/calendario?category=${category}`,
+            count,
+          })),
+        ]}
+      />
 
       <Container className="py-8">
         {days.length === 0 ? (

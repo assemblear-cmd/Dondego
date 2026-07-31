@@ -8,6 +8,16 @@ function isEventCategory(value: string): value is EventCategory {
 }
 
 /**
+ * Categories that have at least one event, busiest first (ties keep the
+ * canonical taxonomy order) — the order the category strip renders in.
+ */
+export function rankCategoryCounts(counts: Map<EventCategory, number>): CategoryCount[] {
+  return EVENT_CATEGORIES.filter((category) => (counts.get(category) ?? 0) > 0)
+    .map((category) => ({ category, count: counts.get(category)! }))
+    .sort((a, b) => b.count - a.count);
+}
+
+/**
  * Site-wide upcoming-event counts per aggregator category: active scraped
  * shows plus published organizer events. Only categories with at least one
  * event are returned, busiest first (ties keep the canonical taxonomy order),
@@ -39,7 +49,5 @@ export async function getEventCategoryCounts(): Promise<CategoryCount[]> {
     add(isEventCategory(event.category) ? event.category : 'otros');
   }
 
-  return EVENT_CATEGORIES.filter((category) => (counts.get(category) ?? 0) > 0)
-    .map((category) => ({ category, count: counts.get(category)! }))
-    .sort((a, b) => b.count - a.count);
+  return rankCategoryCounts(counts);
 }
