@@ -130,6 +130,19 @@ scrape stopped returning (a venue whose own site is down keeps its
 repertoire). Source health is visible at `/admin/sources` and from
 `npm run db:sources-health`.
 
+### Sitemap & robots
+
+`/sitemap.xml` is generated per request from the database (`src/app/sitemap.ts`,
+URL set in `src/lib/seo.ts`): the public routes, the next 31 calendar day pages,
+and every published upcoming event. Newly published events appear without a
+redeploy, and the build never needs the database. `/robots.txt` allows the
+public site, disallows the signed-in areas and points at the sitemap.
+
+Submit `https://dondego.cl/sitemap.xml` in Google Search Console. Set
+`NEXT_PUBLIC_SITE_URL` in production so the URLs are canonical, and do not add
+a static `public/sitemap.xml` — a file there would shadow the generated route
+and go stale.
+
 ### Money
 
 Every stored amount is an integer in the currency's **minor unit**. CLP is
