@@ -9,8 +9,10 @@ import { formatDateTime } from '@/lib/format';
 import { eventFinance } from '@/lib/finance/ledger';
 import { formatMoney } from '@/lib/money';
 import { Card, TitlePoster } from '@/components/ui';
+import { eventHasHistory } from '@/lib/organizer/event-deletion';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
 import { SubmitEventButton } from '@/components/organizer/SubmitEventButton';
+import { DeleteEventButton } from '@/components/organizer/DeleteEventButton';
 import { EventForm } from '@/components/organizer/EventForm';
 import { getLocale } from '@/i18n/getLocale';
 
@@ -33,6 +35,7 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
   if (!event || (!isAdmin(user) && event.organizerId !== user.id)) notFound();
 
   const finance = await eventFinance(event.id);
+  const deletable = !(await eventHasHistory(event.id));
   const editable = isEventEditable(event.status);
   const sold = event.ticketTypes.reduce((sum, tt) => sum + tt.sold, 0);
   const archived = ['ARCHIVED', 'CANCELLED', 'COMPLETED'].includes(event.status);
@@ -174,6 +177,23 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
           Editing is locked after the event is sent to moderation.
         </Card>
       )}
+
+      <Card className="p-4">
+        <p className="text-sm font-semibold text-ink">Delete event</p>
+        {deletable ? (
+          <>
+            <p className="mb-3 mt-1 text-sm text-muted">
+              Removes the event and its ticket types for good. This cannot be undone.
+            </p>
+            <DeleteEventButton eventId={event.id} title={event.title} />
+          </>
+        ) : (
+          <p className="mt-1 text-sm text-muted">
+            This event has tickets, orders or paid promotion attached, so its record is kept.
+            Cancel or archive it instead of deleting.
+          </p>
+        )}
+      </Card>
     </div>
   );
 }

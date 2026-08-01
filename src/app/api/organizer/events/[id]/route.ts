@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { ApiError, errorHandler } from '@/lib/api-error';
 import { requireOrganizer, requireEventOwnership } from '@/lib/authz';
 import { organizerEventSchema } from '@/lib/organizer/validation';
+import { eventHasHistory } from '@/lib/organizer/event-deletion';
 import { isEventEditable } from '@/lib/event-status';
 
 // Organizer edits are only allowed while the event is DRAFT or REJECTED;
@@ -55,6 +57,40 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     });
 
     return NextResponse.json({ event: { id: updated.id, status: updated.status } });
+  } catch (error) {
+    return errorHandler(error);
+  }
+}
+
+// Only events with no history can be deleted — see `eventHasHistory` for what
+// counts and why. Everything else is archived or cancelled instead.
+export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+  try {
+    const user = await requireOrganizer();
+    const event = await requireEventOwnership(params.id, user);
+
+    if (await eventHasHistory(event.id)) {
+      throw new ApiError(
+        400,
+        'This event has tickets, orders or paid promotion attached and cannot be deleted. Cancel or archive it instead.'
+      );
+    }
+
+    try {
+      await prisma.event.delete({ where: { id: event.id } });
+    } catch (error) {
+      // A sale can land between the counts above and this delete; the foreign
+      // key is the real guard, so translate its error instead of 500-ing.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
+        throw new ApiError(
+          400,
+          'This event picked up activity while you were deleting it. Reload the page and archive it instead.'
+        );
+      }
+      throw error;
+    }
+
+    return NextResponse.json({ ok: true });
   } catch (error) {
     return errorHandler(error);
   }
