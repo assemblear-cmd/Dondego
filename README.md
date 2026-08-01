@@ -177,6 +177,9 @@ npm run dev               # http://localhost:3000
 | `npm run setup` | Push schema + seed the database |
 | `npm run db:seed` | Re‑seed only |
 | `npm run db:reset` | Wipe + recreate + re‑seed |
+| `npm run db:scrape` | Pull every active source's repertoire into `Show` |
+| `npm run db:cleanup-events` | Delete listings that are over or have no direct event link (`--dry-run` to preview) |
+| `npm run db:audit-weekend` | Read‑only diff: what the sources list this weekend vs. what is stored |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | Next.js ESLint |
 | `npm test` | Vitest unit tests |

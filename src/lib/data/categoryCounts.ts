@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { listableShowWhere } from '@/lib/data/showQuery';
 import { EVENT_CATEGORIES, type EventCategory } from '@/lib/taxonomy';
 
 export type CategoryCount = { category: EventCategory; count: number };
@@ -18,7 +19,7 @@ export async function getEventCategoryCounts(): Promise<CategoryCount[]> {
 
   const [shows, events] = await Promise.all([
     prisma.show.findMany({
-      where: { isActive: true, OR: [{ startsAt: { gte: now } }, { startsAt: null }] },
+      where: { ...listableShowWhere(), OR: [{ startsAt: { gte: now } }, { startsAt: null }] },
       select: { categories: true },
     }),
     prisma.event.findMany({

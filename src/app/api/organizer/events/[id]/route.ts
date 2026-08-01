@@ -32,7 +32,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     const updated = await prisma.event.update({
       where: { id: event.id },
       data: {
-        ...(data.title !== undefined && { title: data.title }),
+        ...(data.title !== undefined && data.title !== '' && { title: data.title }),
         ...(data.shortDescription !== undefined && {
           shortDescription: data.shortDescription || null,
         }),
@@ -40,15 +40,16 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
         ...(data.category !== undefined && { category: data.category }),
         ...(data.venue !== undefined && { venue: data.venue }),
         ...(data.address !== undefined && { address: data.address }),
-        ...(data.city !== undefined && { city: data.city }),
+        ...(data.city !== undefined && data.city !== '' && { city: data.city }),
         startsAt,
         endsAt,
-        ...(data.coverImage !== undefined && data.coverImage !== '' && {
-          coverImage: data.coverImage,
-        }),
+        // An empty value clears the poster back to the black title card, so
+        // "remove the image" is a thing the organizer can actually do.
+        ...(data.coverImage !== undefined && { coverImage: data.coverImage }),
         ...(data.eventType !== undefined && { isFree: data.eventType === 'free' }),
-        ...(data.contactName !== undefined && { contactName: data.contactName }),
-        ...(data.contactEmail !== undefined && { contactEmail: data.contactEmail }),
+        ...(data.rules !== undefined && { rules: data.rules || null }),
+        ...(data.contactName !== undefined && { contactName: data.contactName || null }),
+        ...(data.contactEmail !== undefined && { contactEmail: data.contactEmail || null }),
         ...(data.contactPhone !== undefined && { contactPhone: data.contactPhone || null }),
       },
     });

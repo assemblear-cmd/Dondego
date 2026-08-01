@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import type { TicketType } from '@prisma/client';
-import { CoverPlaceholder } from '@/components/ui';
+import { CoverPlaceholder, TitlePoster } from '@/components/ui';
 import type { Locale } from '@/i18n/config';
 import { categoryEmoji, categoryLabel } from '@/lib/categories';
+import { eventLocationLine } from '@/lib/event-display';
 import { formatTime } from '@/lib/format';
 import { formatTicketPrice } from '@/lib/money';
 import type { Event } from '@/types';
@@ -119,7 +120,11 @@ export function EventFeed({
                     </span>
 
                     <span className="relative aspect-[4/3] w-24 shrink-0 overflow-hidden bg-neutral-900 sm:w-32">
-                      <CoverPlaceholder seed={event.id} glyph={categoryEmoji(event.category)} />
+                      {event.coverImage ? (
+                        <CoverPlaceholder seed={event.id} glyph={categoryEmoji(event.category)} />
+                      ) : (
+                        <TitlePoster title={event.title} />
+                      )}
                       {event.coverImage && (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -142,7 +147,7 @@ export function EventFeed({
                         {event.title}
                       </span>
                       <span className="mt-1 block truncate text-sm text-muted">
-                        {event.venue} · {event.city}
+                        {eventLocationLine(event)}
                       </span>
                       <span className="mt-1 block text-sm font-semibold text-ink sm:hidden">
                         {free ? <span className="text-success">{freeLabel}</span> : priceLabel}

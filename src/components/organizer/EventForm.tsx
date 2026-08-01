@@ -2,10 +2,11 @@
 
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Button, DateTimePicker, Field, Input, Select, Textarea } from '@/components/ui';
+import { Button, DateTimePicker, Disclosure, Field, Input, Select, Textarea } from '@/components/ui';
 import { CoverImageUploader } from '@/components/events/CoverImageUploader';
 import { defaultLocale, type Locale } from '@/i18n/config';
 import { eventCategoryLabel } from '@/i18n/homeNav';
+import { defaultScheduleFormValues } from '@/lib/organizer/defaults';
 import { EVENT_CATEGORIES } from '@/lib/taxonomy';
 
 export type EventFormValues = {
@@ -19,37 +20,59 @@ export type EventFormValues = {
   endsAt: string;
   eventType: 'paid' | 'free';
   coverImage: string;
+  rules: string;
   contactName: string;
   contactEmail: string;
   contactPhone: string;
 };
 
-const EMPTY: EventFormValues = {
-  title: '',
-  shortDescription: '',
-  description: '',
-  category: 'otros',
-  address: '',
-  city: 'Santiago',
-  startsAt: '',
-  endsAt: '',
-  eventType: 'paid',
-  coverImage: '',
-  contactName: '',
-  contactEmail: '',
-  contactPhone: '',
+export type EventFormTicket = {
+  name: string;
+  price: string;
+  quantity: string;
 };
+
+const EMPTY_TICKET: EventFormTicket = { name: '', price: '', quantity: '' };
+
+function emptyValues(): EventFormValues {
+  const schedule = defaultScheduleFormValues();
+  return {
+    title: '',
+    shortDescription: '',
+    description: '',
+    category: 'otros',
+    address: '',
+    city: 'Santiago',
+    // Prefilled rather than blank: the event still needs a slot on the
+    // calendar, and showing the default is how the organizer gets to disagree
+    // with it.
+    startsAt: schedule.startsAt,
+    endsAt: schedule.endsAt,
+    eventType: 'free',
+    coverImage: '',
+    rules: '',
+    contactName: '',
+    contactEmail: '',
+    contactPhone: '',
+  };
+}
 
 type EventFormProps = { locale?: Locale } & (
   | { mode: 'create'; eventId?: undefined; initial?: undefined }
   | { mode: 'edit'; eventId: string; initial: EventFormValues }
 );
 
+/**
+ * Name in, event out. The title and the publish button are the whole required
+ * path; description, schedule, tickets, picture and rules sit in collapsed
+ * blocks the organizer opens only if they have something to put there.
+ */
 export function EventForm(props: EventFormProps) {
   const locale = props.locale ?? defaultLocale;
   const router = useRouter();
-  const [values, setValues] = useState<EventFormValues>(props.initial ?? EMPTY);
-  const [busy, setBusy] = useState(false);
+  const [values, setValues] = useState<EventFormValues>(props.initial ?? emptyValues);
+  const [ticket, setTicket] = useState<EventFormTicket>(EMPTY_TICKET);
+  const [busy, setBusy] = useState<null | 'draft' | 'publish'>(null);
   const [coverUploading, setCoverUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -72,17 +95,33 @@ export function EventForm(props: EventFormProps) {
     setValues((prev) => ({ ...prev, [key]: value }));
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    // The pickers hold a combined `YYYY-MM-DDTHH:mm`, but a button cannot be
-    // `required`, so the empty case is checked here.
+  const paid = values.eventType === 'paid';
+
+  async function save(publish: boolean) {
+    if (!values.title.trim()) {
+      setError('Give the event a name.');
+      return;
+    }
     if (!values.startsAt || !values.endsAt) {
       setError('Pick a start and an end date.');
       return;
     }
-    setBusy(true);
+    if (paid && !ticket.price && props.mode === 'create') {
+      setError('A paid event needs a ticket price — open the Tickets block.');
+      return;
+    }
+
+    setBusy(publish ? 'publish' : 'draft');
     setError(null);
-    const payload = values;
+
+    const ticketPayload =
+      props.mode === 'create' && (ticket.name || ticket.price || ticket.quantity)
+        ? {
+            name: ticket.name || undefined,
+            price: ticket.price ? Number(ticket.price) : 0,
+            quantity: ticket.quantity ? Number(ticket.quantity) : undefined,
+          }
+        : undefined;
 
     try {
       const res = await fetch(
@@ -90,48 +129,67 @@ export function EventForm(props: EventFormProps) {
         {
           method: props.mode === 'create' ? 'POST' : 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
+          body: JSON.stringify(
+            props.mode === 'create' ? { ...values, ticket: ticketPayload, publish } : values
+          ),
         }
       );
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? 'Could not save the event.');
+
       if (props.mode === 'create') {
         router.push(`/organizer/events/${data.event.id}`);
       } else {
         router.refresh();
+        setBusy(null);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save the event.');
-    } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
+  const hasContact = Boolean(values.contactName || values.contactEmail || values.contactPhone);
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <Field label="Title">
-        <Input value={values.title} onChange={(e) => set('title', e.target.value)} required minLength={3} />
-      </Field>
-
-      <Field label="Short description (optional)">
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void save(props.mode === 'create');
+      }}
+      className="space-y-4"
+    >
+      <Field label="Name of the event">
         <Input
-          value={values.shortDescription}
-          onChange={(e) => set('shortDescription', e.target.value)}
-          maxLength={280}
-        />
-      </Field>
-
-      <Field label="Full description">
-        <Textarea
-          value={values.description}
-          onChange={(e) => set('description', e.target.value)}
-          rows={5}
+          value={values.title}
+          onChange={(e) => set('title', e.target.value)}
+          autoFocus={props.mode === 'create'}
+          placeholder="e.g. Noche de jazz en Bellavista"
           required
-          minLength={10}
         />
       </Field>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <Disclosure
+        title="Description"
+        summary={values.description ? 'Filled in' : 'Optional'}
+        defaultOpen={Boolean(values.description || values.shortDescription)}
+      >
+        <Field label="Short description">
+          <Input
+            value={values.shortDescription}
+            onChange={(e) => set('shortDescription', e.target.value)}
+            maxLength={280}
+            placeholder="One line for listings"
+          />
+        </Field>
+        <Field label="Full description">
+          <Textarea
+            value={values.description}
+            onChange={(e) => set('description', e.target.value)}
+            rows={5}
+            placeholder="What happens, who is playing, what to expect"
+          />
+        </Field>
         <Field label="Category">
           <Select value={values.category} onChange={(e) => set('category', e.target.value)}>
             {categoryOptions.map(({ slug, label }) => (
@@ -141,73 +199,159 @@ export function EventForm(props: EventFormProps) {
             ))}
           </Select>
         </Field>
+      </Disclosure>
+
+      <Disclosure title="Schedule" summary="Tomorrow 20:00 unless you change it">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <DateTimePicker
+            label="Starts"
+            value={values.startsAt}
+            onChange={(next) => set('startsAt', next)}
+            locale={locale}
+            disabled={busy !== null}
+          />
+          <DateTimePicker
+            label="Ends"
+            value={values.endsAt}
+            onChange={(next) => set('endsAt', next)}
+            locale={locale}
+            minDate={values.startsAt.slice(0, 10) || undefined}
+            disabled={busy !== null}
+          />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_14rem]">
+          <Field label="Address">
+            <Input
+              value={values.address}
+              onChange={(e) => set('address', e.target.value)}
+              placeholder="Street and number, or the venue name"
+            />
+          </Field>
+          <Field label="City">
+            <Input value={values.city} onChange={(e) => set('city', e.target.value)} />
+          </Field>
+        </div>
+      </Disclosure>
+
+      <Disclosure
+        title="Tickets"
+        summary={paid ? 'Paid — set a price' : 'Free entry, no QR tickets'}
+      >
         <Field label="Event type">
           <Select
             value={values.eventType}
             onChange={(e) => set('eventType', e.target.value as 'paid' | 'free')}
           >
-            <option value="paid">Paid (tickets via Stripe, scanner included)</option>
-            <option value="free">Free (scanner is a paid add-on)</option>
+            <option value="free">Free (no QR tickets, scanner is a paid add-on)</option>
+            <option value="paid">Paid (tickets via Stripe, QR scanner included)</option>
           </Select>
         </Field>
-      </div>
 
-      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_14rem]">
-        <Field label="Address">
-          <Input value={values.address} onChange={(e) => set('address', e.target.value)} required />
-        </Field>
-        <Field label="City">
-          <Input value={values.city} onChange={(e) => set('city', e.target.value)} required />
-        </Field>
-      </div>
+        {props.mode === 'create' ? (
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field label="Ticket name">
+              <Input
+                value={ticket.name}
+                onChange={(e) => setTicket((prev) => ({ ...prev, name: e.target.value }))}
+                placeholder={paid ? 'General admission' : 'Free entry'}
+              />
+            </Field>
+            <Field label={`Price (CLP)${paid ? '' : ' — free'}`}>
+              <Input
+                type="number"
+                min={0}
+                value={paid ? ticket.price : '0'}
+                onChange={(e) => setTicket((prev) => ({ ...prev, price: e.target.value }))}
+                disabled={!paid}
+              />
+            </Field>
+            <Field label="Capacity">
+              <Input
+                type="number"
+                min={1}
+                value={ticket.quantity}
+                onChange={(e) => setTicket((prev) => ({ ...prev, quantity: e.target.value }))}
+                placeholder="100"
+              />
+            </Field>
+          </div>
+        ) : (
+          <p className="text-sm text-muted">
+            Ticket types are managed on the event&apos;s Tickets page.
+          </p>
+        )}
+      </Disclosure>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <DateTimePicker
-          label="Starts"
-          value={values.startsAt}
-          onChange={(next) => set('startsAt', next)}
-          locale={locale}
-          disabled={busy}
+      <Disclosure title="Picture" summary={values.coverImage ? 'Poster added' : 'Black poster with the name'}>
+        <CoverImageUploader
+          value={values.coverImage}
+          onChange={(value) => set('coverImage', value)}
+          onUploadingChange={setCoverUploading}
+          disabled={busy !== null}
         />
-        <DateTimePicker
-          label="Ends"
-          value={values.endsAt}
-          onChange={(next) => set('endsAt', next)}
-          locale={locale}
-          minDate={values.startsAt.slice(0, 10) || undefined}
-          disabled={busy}
-        />
-      </div>
+      </Disclosure>
 
-      <CoverImageUploader
-        value={values.coverImage}
-        onChange={(value) => set('coverImage', value)}
-        onUploadingChange={setCoverUploading}
-        disabled={busy}
-      />
-
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Field label="Contact name">
-          <Input value={values.contactName} onChange={(e) => set('contactName', e.target.value)} required />
-        </Field>
-        <Field label="Contact email">
-          <Input
-            type="email"
-            value={values.contactEmail}
-            onChange={(e) => set('contactEmail', e.target.value)}
-            required
+      <Disclosure title="Rules" summary={values.rules || hasContact ? 'Filled in' : 'Optional'}>
+        <Field label="House rules">
+          <Textarea
+            value={values.rules}
+            onChange={(e) => set('rules', e.target.value)}
+            rows={4}
+            placeholder="Age limits, dress code, what not to bring…"
           />
         </Field>
-        <Field label="Contact phone (optional)">
-          <Input value={values.contactPhone} onChange={(e) => set('contactPhone', e.target.value)} />
-        </Field>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Field label="Contact name">
+            <Input value={values.contactName} onChange={(e) => set('contactName', e.target.value)} />
+          </Field>
+          <Field label="Contact email">
+            <Input
+              type="email"
+              value={values.contactEmail}
+              onChange={(e) => set('contactEmail', e.target.value)}
+            />
+          </Field>
+          <Field label="Contact phone">
+            <Input value={values.contactPhone} onChange={(e) => set('contactPhone', e.target.value)} />
+          </Field>
+        </div>
+      </Disclosure>
+
+      {error && (
+        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          {error}
+        </p>
+      )}
+
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" variant="primary" disabled={busy !== null || coverUploading}>
+          {coverUploading
+            ? 'Uploading poster…'
+            : props.mode === 'create'
+              ? busy === 'publish'
+                ? 'Publishing…'
+                : 'Publish'
+              : busy
+                ? 'Saving…'
+                : 'Save changes'}
+        </Button>
+        {props.mode === 'create' && (
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={busy !== null || coverUploading}
+            onClick={() => void save(false)}
+          >
+            {busy === 'draft' ? 'Saving…' : 'Save as draft'}
+          </Button>
+        )}
       </div>
 
-      {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
-
-      <Button type="submit" variant="primary" disabled={busy || coverUploading}>
-        {coverUploading ? 'Uploading poster…' : busy ? 'Saving…' : props.mode === 'create' ? 'Save draft' : 'Save changes'}
-      </Button>
+      {props.mode === 'create' && (
+        <p className="text-sm text-muted">
+          Publishing sends the event to moderation. Everything you skipped can be added afterwards.
+        </p>
+      )}
     </form>
   );
 }

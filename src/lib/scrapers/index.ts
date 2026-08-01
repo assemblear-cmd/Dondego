@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { hasDirectLink } from '@/lib/data/showQuery';
 import { normalizeEventCategories } from '@/lib/taxonomy';
 
 // A single repertoire entry as pulled from a theater's site, before it is
@@ -118,7 +119,7 @@ export async function extractJsonLdEvents(pageUrl: string): Promise<ScrapedShow[
 // without JSON-LD simply yield 0 shows until a bespoke parser is written, so
 // running it against all sources is safe. Categories are derived from the
 // event title (same approach as the seed), not from the venue type.
-const genericJsonLdScraper: TheaterScraper = {
+export const genericJsonLdScraper: TheaterScraper = {
   key: 'jsonld',
   async fetchShows(theater) {
     const urls = [
@@ -850,7 +851,19 @@ export interface ScrapeResult {
   ok: boolean;
   found: number;
   upserted: number;
+  /** Entries dropped because the source gave no direct link to the event. */
+  skippedLinkless: number;
   error?: string;
+}
+
+/**
+ * The link to the event's own page on the source. Everything the site shows —
+ * dates, prices, booking — lives there, and a listing we cannot open is not
+ * worth storing, so entries pointing nowhere (or merely at the venue's
+ * homepage) are dropped at scrape time.
+ */
+export function directEventUrl(show: Pick<ScrapedShow, 'sourceUrl'>): string | null {
+  return hasDirectLink(show) ? show.sourceUrl!.trim() : null;
 }
 
 /**
@@ -889,7 +902,13 @@ async function scrapeOne(
     try {
       const shows = await scraper.fetchShows(theater);
       let upserted = 0;
+      let skippedLinkless = 0;
       for (const s of shows) {
+        const sourceUrl = directEventUrl(s);
+        if (!sourceUrl) {
+          skippedLinkless++;
+          continue;
+        }
         await prisma.show.upsert({
           where: { theaterId_externalId: { theaterId: theater.id, externalId: s.externalId } },
           create: {
@@ -905,7 +924,7 @@ async function scrapeOne(
             priceText: s.priceText ?? null,
             priceCents: s.priceCents ?? null,
             currency: s.currency ?? 'CLP',
-            sourceUrl: s.sourceUrl ?? null,
+            sourceUrl,
             imageUrl: s.imageUrl ?? null,
             firstSeenAt: now,
             lastSeenAt: now,
@@ -921,7 +940,7 @@ async function scrapeOne(
             priceText: s.priceText ?? null,
             priceCents: s.priceCents ?? null,
             currency: s.currency ?? 'CLP',
-            sourceUrl: s.sourceUrl ?? null,
+            sourceUrl,
             imageUrl: s.imageUrl ?? null,
             lastSeenAt: now,
             isActive: true,
@@ -933,14 +952,14 @@ async function scrapeOne(
         where: { id: theater.id },
         data: { lastScrapedAt: now, lastScrapeOk: true, lastError: null },
       });
-      return { theater: theater.slug, ok: true, found: shows.length, upserted };
+      return { theater: theater.slug, ok: true, found: shows.length, upserted, skippedLinkless };
     } catch (e) {
       const error = e instanceof Error ? e.message : String(e);
       await prisma.theater.update({
         where: { id: theater.id },
         data: { lastScrapedAt: now, lastScrapeOk: false, lastError: error.slice(0, 500) },
       });
-      return { theater: theater.slug, ok: false, found: 0, upserted: 0, error };
+      return { theater: theater.slug, ok: false, found: 0, upserted: 0, skippedLinkless: 0, error };
     }
   }
 }

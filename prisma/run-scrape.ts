@@ -11,7 +11,8 @@ async function main() {
   const failed = results.filter((r) => !r.ok);
 
   for (const r of withShows) {
-    console.log(`  ${r.theater}: ${r.found} found, ${r.upserted} upserted`);
+    const skipped = r.skippedLinkless > 0 ? `, ${r.skippedLinkless} skipped (no event link)` : '';
+    console.log(`  ${r.theater}: ${r.found} found, ${r.upserted} upserted${skipped}`);
   }
   if (failed.length > 0) {
     console.log('Failures:');
@@ -24,14 +25,16 @@ async function main() {
     (acc, r) => ({
       found: acc.found + r.found,
       upserted: acc.upserted + r.upserted,
+      skipped: acc.skipped + r.skippedLinkless,
       failed: acc.failed + (r.ok ? 0 : 1),
     }),
-    { found: 0, upserted: 0, failed: 0 }
+    { found: 0, upserted: 0, skipped: 0, failed: 0 }
   );
   console.log(
     `Scrape complete in ${Math.round((Date.now() - startedAt) / 1000)}s: ` +
       `${results.length} sources, ${totals.found} events found, ` +
-      `${totals.upserted} upserted, ${totals.failed} sources failed/empty-with-error.`
+      `${totals.upserted} upserted, ${totals.skipped} skipped without an event link, ` +
+      `${totals.failed} sources failed/empty-with-error.`
   );
 }
 

@@ -5,23 +5,42 @@ import { coverImageSchema } from '@/lib/cover-image';
 // src/lib/validations.ts (legacy MVP flows) so the two feature areas evolve
 // independently.
 
+// The title is the only thing an organizer has to supply: an event can be
+// published with a name alone and filled in later. Everything else is optional
+// and falls back to a documented default (src/lib/organizer/defaults.ts).
 export const organizerEventSchema = z.object({
-  title: z.string().min(3).max(140),
+  title: z.string().trim().min(1, 'Give the event a name.').max(140),
   shortDescription: z.string().max(280).optional().or(z.literal('')),
-  description: z.string().min(10),
-  category: z.string().min(1),
+  description: z.string().max(20000).optional().or(z.literal('')),
+  category: z.string().min(1).default('otros'),
   // Dropped from the organizer form; the address doubles as the venue name.
   // Still accepted so older clients and the admin tooling keep working.
-  venue: z.string().min(1).optional(),
-  address: z.string().min(1),
-  city: z.string().min(1).default('Santiago'),
-  startsAt: z.string().min(1),
-  endsAt: z.string().min(1),
-  eventType: z.enum(['paid', 'free']),
+  venue: z.string().max(200).optional().or(z.literal('')),
+  address: z.string().max(200).optional().or(z.literal('')),
+  city: z.string().max(120).optional().or(z.literal('')),
+  startsAt: z.string().optional().or(z.literal('')),
+  endsAt: z.string().optional().or(z.literal('')),
+  eventType: z.enum(['paid', 'free']).default('free'),
   coverImage: coverImageSchema,
-  contactName: z.string().min(2),
-  contactEmail: z.string().email(),
+  rules: z.string().max(5000).optional().or(z.literal('')),
+  contactName: z.string().max(120).optional().or(z.literal('')),
+  contactEmail: z.string().email('Enter a valid contact email.').optional().or(z.literal('')),
   contactPhone: z.string().max(40).optional().or(z.literal('')),
+});
+
+// Optional single ticket type declared straight from the create form, so a
+// paid event does not need a second trip through the ticket manager.
+export const organizerEventTicketSchema = z.object({
+  name: z.string().trim().min(1).max(80).optional().or(z.literal('')),
+  price: z.coerce.number().int().min(0).optional(),
+  quantity: z.coerce.number().int().min(1).optional(),
+  currency: z.string().max(3).optional().or(z.literal('')),
+});
+
+export const organizerEventCreateSchema = organizerEventSchema.extend({
+  ticket: organizerEventTicketSchema.optional(),
+  // true → create and send straight to moderation in one request.
+  publish: z.boolean().optional().default(false),
 });
 
 export const ticketTypeCreateSchema = z.object({

@@ -395,17 +395,20 @@ async function main() {
   await prisma.show.deleteMany();
   await prisma.theater.deleteMany();
 
+  // Sample links point at an event page, not at the venue's homepage: a
+  // listing that cannot be opened is deleted by the cleanup (see
+  // src/lib/data/showQuery.ts).
   const sampleShows: Record<
     string,
     { externalId: string; title: string; startsAt: Date; priceCents: number; sourceUrl: string }[]
   > = {
     'municipal-santiago': [
-      { externalId: 'sample-municipal-don-giovanni', title: 'Don Giovanni — Ópera', startsAt: day(2026, 7, 18, 19, 3).startsAt, priceCents: 2500000, sourceUrl: 'https://www.municipal.cl' },
-      { externalId: 'sample-municipal-lago-cisnes', title: 'El Lago de los Cisnes — Ballet', startsAt: day(2026, 8, 9, 20, 3).startsAt, priceCents: 3000000, sourceUrl: 'https://www.municipal.cl' },
+      { externalId: 'sample-municipal-don-giovanni', title: 'Don Giovanni — Ópera', startsAt: day(2026, 7, 18, 19, 3).startsAt, priceCents: 2500000, sourceUrl: 'https://www.municipal.cl/evento/don-giovanni' },
+      { externalId: 'sample-municipal-lago-cisnes', title: 'El Lago de los Cisnes — Ballet', startsAt: day(2026, 8, 9, 20, 3).startsAt, priceCents: 3000000, sourceUrl: 'https://www.municipal.cl/evento/el-lago-de-los-cisnes' },
     ],
     gam: [
-      { externalId: 'sample-gam-antigona', title: 'Antígona — Teatro contemporáneo', startsAt: day(2026, 8, 15, 20, 2).startsAt, priceCents: 900000, sourceUrl: 'https://www.gam.cl' },
-      { externalId: 'sample-gam-danza', title: 'Danza Moderna: Cuerpos en Tránsito', startsAt: day(2026, 9, 20, 19, 2).startsAt, priceCents: 1000000, sourceUrl: 'https://www.gam.cl' },
+      { externalId: 'sample-gam-antigona', title: 'Antígona — Teatro contemporáneo', startsAt: day(2026, 8, 15, 20, 2).startsAt, priceCents: 900000, sourceUrl: 'https://www.gam.cl/actividad/antigona' },
+      { externalId: 'sample-gam-danza', title: 'Danza Moderna: Cuerpos en Tránsito', startsAt: day(2026, 9, 20, 19, 2).startsAt, priceCents: 1000000, sourceUrl: 'https://www.gam.cl/actividad/cuerpos-en-transito' },
     ],
   };
 
