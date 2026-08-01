@@ -1,4 +1,4 @@
-# Afisha 🎟️
+# DondeGO 🎟️
 
 **Discover and sell tickets to events.** Afisha is an Eventbrite-style MVP — a full‑stack web app where visitors search and book tickets, and organizers publish their own events. Built with Next.js 14, TypeScript, Prisma and Tailwind CSS.
 
