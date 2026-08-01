@@ -95,7 +95,7 @@ export default async function OrganizerDashboardPage() {
                   href={`/organizer/events/${event.id}`}
                   className="flex min-w-0 flex-1 items-center gap-3 no-underline"
                 >
-                  <EventPosterThumb eventId={event.id} coverImage={event.coverImage} className="w-16 sm:w-20" />
+                  <EventPosterThumb eventId={event.id} title={event.title} coverImage={event.coverImage} className="w-16 sm:w-20" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold text-ink hover:text-coral">
                       {event.title}

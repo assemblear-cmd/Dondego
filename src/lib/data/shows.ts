@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { listableShowWhere, showWindowWhere } from '@/lib/data/showQuery';
 import { EVENT_CATEGORIES, normalizeEventCategories, type EventCategory } from '@/lib/taxonomy';
 import { dateKeyRange, weekendDateRange } from '@/lib/weekend';
 
@@ -206,7 +207,7 @@ export async function getUpcomingShows() {
   const [shows, organizerEvents] = await Promise.all([
     prisma.show.findMany({
       where: {
-        isActive: true,
+        ...listableShowWhere(),
         OR: [
           { startsAt: null, endsAt: null },
           { startsAt: { gte: now } },
@@ -265,8 +266,8 @@ export async function getCalendarShows(category?: EventCategory) {
   const [shows, organizerEvents] = await Promise.all([
     prisma.show.findMany({
       where: {
-        isActive: true,
-        startsAt: { gte: now, lt: horizon },
+        ...listableShowWhere(),
+        ...showWindowWhere(now, horizon),
         ...categoryWhere(category),
       },
       select: {
@@ -304,15 +305,15 @@ export type CalendarShow = ListedShow;
 export async function getWeekendShows(category?: EventCategory) {
   const now = new Date();
   const weekend = weekendDateRange();
+  // Mid-weekend the window starts at "now" so finished shows drop off, but the
+  // weekend's own start is what a run has to reach to count as running.
+  const from = weekend.start > now ? weekend.start : now;
 
   const [shows, organizerEvents] = await Promise.all([
     prisma.show.findMany({
       where: {
-        isActive: true,
-        startsAt: {
-          gte: weekend.start > now ? weekend.start : now,
-          lt: weekend.endExclusive,
-        },
+        ...listableShowWhere(),
+        ...showWindowWhere(from, weekend.endExclusive),
         ...categoryWhere(category),
       },
       select: {
@@ -340,7 +341,7 @@ export async function getWeekendShows(category?: EventCategory) {
       take: 120,
     }),
     getPublishedOrganizerEvents({
-      startsAtGte: weekend.start > now ? weekend.start : now,
+      startsAtGte: from,
       startsAtLt: weekend.endExclusive,
       category,
       take: 120,
@@ -358,11 +359,8 @@ export async function getShowsForDate(dateKey: string, category?: EventCategory)
   const [shows, organizerEvents] = await Promise.all([
     prisma.show.findMany({
       where: {
-        isActive: true,
-        startsAt: {
-          gte: range.start,
-          lt: range.endExclusive,
-        },
+        ...listableShowWhere(),
+        ...showWindowWhere(range.start, range.endExclusive),
         ...categoryWhere(category),
       },
       select: {
@@ -420,7 +418,7 @@ export async function getTheatersWithShows() {
       categories: true,
       shows: {
         where: {
-          isActive: true,
+          ...listableShowWhere(),
           OR: [
             { startsAt: null, endsAt: null },
             { startsAt: { gte: now } },
