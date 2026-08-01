@@ -41,9 +41,16 @@ const FALLBACK_OFFSET = '-04:00';
  * out of the weekend/day windows.
  */
 export function santiagoOffset(at: Date): string {
-  const name = new Intl.DateTimeFormat('en-US', { timeZone: DISPLAY_TZ, timeZoneName: 'longOffset' })
-    .formatToParts(at)
-    .find((part) => part.type === 'timeZoneName')?.value;
+  let name: string | undefined;
+  try {
+    name = new Intl.DateTimeFormat('en-US', { timeZone: DISPLAY_TZ, timeZoneName: 'longOffset' })
+      .formatToParts(at)
+      .find((part) => part.type === 'timeZoneName')?.value;
+  } catch {
+    // `longOffset` needs full ICU. On a runtime without it, winter time is a
+    // better answer than a crashed page.
+    return FALLBACK_OFFSET;
+  }
   const match = name ? /GMT([+-])(\d{1,2})(?::(\d{2}))?/.exec(name) : null;
   if (!match) return FALLBACK_OFFSET;
   const [, sign, hours, minutes = '00'] = match;

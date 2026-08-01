@@ -184,6 +184,14 @@ npm run dev               # http://localhost:3000
 | `npm test` | Vitest unit tests |
 | `npm run test:e2e` | Playwright E2E (auto‑starts a server on :3100) |
 
+> **Schema changes ship separately from code.** This project uses `prisma db push`,
+> not migrations, so a new column in `schema.prisma` does not reach the deployed
+> database on its own. Prisma lists every declared column in each query, so
+> deploying a model change before pushing it makes the database reject those
+> queries and every page that reads that model returns a server error. Run
+> `npm run db:push` against the target database **before** the deploy that
+> introduces the field.
+
 ## Demo accounts
 
 Seeded by `prisma/seed.ts` (password for all three: **`password123`**):
