@@ -1,4 +1,4 @@
-import { normalizeEventCategories } from '@/lib/taxonomy';
+import { eventCategoriesFrom, normalizeEventCategories } from '@/lib/taxonomy';
 
 describe('normalizeEventCategories', () => {
   it('maps GAM visual arts labels to exposicion', () => {
@@ -45,5 +45,66 @@ describe('normalizeEventCategories', () => {
     expect(normalizeEventCategories('Health & Wellness seminar')).toContain('salud-y-bienestar');
     expect(normalizeEventCategories('Family kids school activity')).toContain('familia');
     expect(normalizeEventCategories('Charity & Causes fundraiser')).toContain('beneficencia');
+  });
+});
+
+describe('eventCategoriesFrom — the shared categorisation rule', () => {
+  it('finds Spanish tech events the old English-only stem missed', () => {
+    // "Tecnología" never contained the "tech" stem, so these events used to
+    // fall through to `otros` — or to `obra-de-teatro` via the hardcoded label.
+    expect(eventCategoriesFrom({ title: 'Tecnologías emergentes en Santiago' })).toContain(
+      'tecnologia'
+    );
+    expect(eventCategoriesFrom({ title: 'Meetup de programación en Providencia' })).toContain(
+      'tecnologia'
+    );
+    expect(
+      eventCategoriesFrom({
+        title: 'Encuentro anual',
+        description: 'Una jornada sobre inteligencia artificial y ciberseguridad para equipos.',
+      })
+    ).toContain('tecnologia');
+  });
+
+  it('no longer tags a dance show as tech because its title contains "ai"', () => {
+    expect(eventCategoriesFrom({ title: 'Bailando bajo la lluvia' })).not.toContain('tecnologia');
+    expect(eventCategoriesFrom({ title: 'Cultura popular chilena' })).not.toContain('concierto');
+  });
+
+  it('reads the schema.org subtype the source publishes', () => {
+    expect(eventCategoriesFrom({ title: 'Sin pistas', schemaTypes: ['musicevent'] })).toContain(
+      'concierto'
+    );
+    expect(eventCategoriesFrom({ title: 'Sin pistas', schemaTypes: ['businessevent'] })).toContain(
+      'negocios'
+    );
+  });
+
+  it('does not force everything into theatre the way the "teatro" label did', () => {
+    expect(normalizeEventCategories('teatro')).toEqual(['obra-de-teatro']);
+    expect(
+      eventCategoriesFrom({
+        title: 'Hackathon de datos abiertos',
+        venue: 'Centro Cultural GAM',
+      })
+    ).not.toContain('obra-de-teatro');
+  });
+
+  it('still recognises the stage repertoire', () => {
+    expect(eventCategoriesFrom({ category: 'Teatro', title: 'Antígona' })).toContain(
+      'obra-de-teatro'
+    );
+    expect(eventCategoriesFrom({ title: 'El Lago de los Cisnes — Ballet' })).toContain(
+      'obra-de-teatro'
+    );
+  });
+
+  it('ignores boilerplate past the opening of a description', () => {
+    const description = `${'Una obra de teatro clásica. '.repeat(20)} Patrocinado por una empresa de software.`;
+    expect(eventCategoriesFrom({ title: 'Obra', description })).not.toContain('tecnologia');
+  });
+
+  it('falls back to otros only when nothing matches', () => {
+    expect(eventCategoriesFrom({ title: 'Zzz' })).toEqual(['otros']);
   });
 });

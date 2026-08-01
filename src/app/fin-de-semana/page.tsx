@@ -100,7 +100,7 @@ export default async function WeekendPage({ searchParams }: WeekendPageProps) {
         activeKey={activeCategory ?? 'all'}
         items={[
           { key: 'all', label: t.allCategories, href: '/fin-de-semana' },
-          ...rankCategoryCounts(counts).map(({ category, count }) => ({
+          ...rankCategoryCounts(counts, activeCategory).map(({ category, count }) => ({
             key: category,
             label: eventCategoryLabel(locale, category),
             href: `/fin-de-semana?category=${category}`,

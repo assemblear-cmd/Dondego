@@ -137,7 +137,7 @@ export default async function DatePage({ params, searchParams }: DatePageProps) 
         activeKey={activeCategory ?? 'all'}
         items={[
           { key: 'all', label: t.allCategories, href: `/calendario/${params.date}` },
-          ...rankCategoryCounts(counts).map(({ category, count }) => ({
+          ...rankCategoryCounts(counts, activeCategory).map(({ category, count }) => ({
             key: category,
             label: eventCategoryLabel(locale, category),
             href: `/calendario/${params.date}?category=${category}`,

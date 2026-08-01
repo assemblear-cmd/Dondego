@@ -130,6 +130,20 @@ scrape stopped returning (a venue whose own site is down keeps its
 repertoire). Source health is visible at `/admin/sources` and from
 `npm run db:sources-health`.
 
+### How events get their categories
+
+One rule, in `eventCategoriesFrom()` (`src/lib/taxonomy.ts`), shared by the
+scrapers, the seed and the repair script: the schema.org `@type` the source
+publishes, its own genre/keywords label, the title, and the opening of the
+description. It replaced two habits that emptied whole categories — the generic
+JSON-LD extractor stamping every event with the label `teatro` (so everything
+became `obra-de-teatro`), and a keyword table whose tech vocabulary was English
+only, so "Tecnología" matched nothing and fell into `otros`.
+
+After deploying a change to the rule, re-derive the stored rows —
+`npm run db:recategorize` (dry run) then `-- --apply` — instead of waiting for
+events to be re-scraped.
+
 ### Sitemap & robots
 
 `/sitemap.xml` is generated per request from the database (`src/app/sitemap.ts`,
@@ -227,6 +241,7 @@ npm run dev               # http://localhost:3000
 | `npm run db:reset` | Wipe + recreate + re‑seed |
 | `npm run db:scrape` | Refresh shows from every active source (what the daily cron runs) |
 | `npm run db:sources-health` | Per‑source scrape health; exits 1 when a source needs attention |
+| `npm run db:recategorize` | Re‑derive `Show.categories` with the current rule (add `-- --apply`) |
 | `npm run db:fix-clp-prices` | One‑shot repair of CLP prices stored as pesos × 100 (add `-- --apply`) |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | Next.js ESLint |

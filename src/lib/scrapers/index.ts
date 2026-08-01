@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { toMinorUnits } from '@/lib/money';
-import { normalizeEventCategories } from '@/lib/taxonomy';
+import { eventCategoriesFrom } from '@/lib/taxonomy';
 
 // A single repertoire entry as pulled from a theater's site, before it is
 // persisted as a Show row.
@@ -13,7 +13,7 @@ export interface ScrapedShow {
   venue?: string | null;
   category?: string | null;
   // Controlled event-type slugs (see src/lib/taxonomy.ts). Optional: when an
-  // adapter omits it, runScrape derives it from `category`.
+  // adapter omits it, runScrape derives it with eventCategoriesFrom().
   categories?: string[] | null;
   priceText?: string | null;
   priceCents?: number | null;
@@ -60,14 +60,29 @@ function nodeToShow(node: any, pageUrl: string): ScrapedShow | null {
   const image = asArray(node.image)[0];
   const { priceCents, priceText, currency } = parsePrice(node.offers);
 
+  const title = String(node.name).trim();
+  const description = node.description ? String(node.description).slice(0, 2000) : null;
+  const venue = location?.name ? String(location.name) : null;
+  // What the source itself says the event is: schema.org genre/keywords/about,
+  // never a hardcoded "teatro" — that label is what used to force every
+  // generically scraped event into obra-de-teatro.
+  const keywords = [
+    ...asArray(node.keywords).map((k: any) => String(k)),
+    ...asArray(node.genre).map((g: any) => String(g)),
+    ...asArray(node.about).map((a: any) => (typeof a === 'string' ? a : (a?.name ?? ''))),
+  ]
+    .filter(Boolean)
+    .join(', ');
+
   return {
     externalId: String(url),
-    title: String(node.name).trim(),
-    description: node.description ? String(node.description).slice(0, 2000) : null,
+    title,
+    description,
     startsAt: start && !isNaN(start.getTime()) ? start : null,
     endsAt: end && !isNaN(end.getTime()) ? end : null,
-    venue: location?.name ? String(location.name) : null,
-    category: 'teatro',
+    venue,
+    category: keywords || null,
+    categories: eventCategoriesFrom({ title, description, venue, keywords, schemaTypes: types }),
     priceText,
     priceCents,
     currency,
@@ -116,8 +131,10 @@ export async function extractJsonLdEvents(pageUrl: string): Promise<ScrapedShow[
 // Default for every venue without a bespoke adapter: harvests schema.org Event
 // JSON-LD from the venue's eventSources (falling back to the website). Sites
 // without JSON-LD simply yield 0 shows until a bespoke parser is written, so
-// running it against all sources is safe. Categories are derived from the
-// event title (same approach as the seed), not from the venue type.
+// running it against all sources is safe. Categories come from what the source
+// publishes about each event (schema.org type, keywords, title, description),
+// not from the venue type — a tech meetup at a cultural centre is a tech
+// meetup.
 const genericJsonLdScraper: TheaterScraper = {
   key: 'jsonld',
   async fetchShows(theater) {
@@ -134,11 +151,9 @@ const genericJsonLdScraper: TheaterScraper = {
       }
     }
 
-    return [...new Map(shows.map((s) => [s.externalId, s])).values()].map((s) => ({
-      ...s,
-      category: s.category === 'teatro' ? null : s.category,
-      categories: normalizeEventCategories(`${s.title} ${s.venue ?? ''}`),
-    }));
+    // Categories already come from nodeToShow, which sees the schema.org type,
+    // the keywords and the description — strictly more signal than the title.
+    return [...new Map(shows.map((s) => [s.externalId, s])).values()];
   },
 };
 
@@ -513,9 +528,11 @@ export const gamScraper: TheaterScraper = {
       const price = gamPrice(html);
       const category = byUrl.get(url) ?? 'Teatro';
       ev.category = category;
-      ev.categories = normalizeEventCategories(
-        [category, ev.title].filter(Boolean).join(' ')
-      );
+      ev.categories = eventCategoriesFrom({
+        category,
+        title: ev.title,
+        description: ev.description,
+      });
       ev.priceText = ev.priceText ?? price.priceText;
       ev.priceCents = ev.priceCents ?? price.priceCents;
       ev.venue = ev.venue ? decodeEntities(ev.venue) : null;
@@ -722,7 +739,7 @@ export const lasCondesScraper: TheaterScraper = {
           startsAt,
           venue: 'Teatro Municipal de Las Condes',
           category,
-          categories: normalizeEventCategories([category, card.title, description].filter(Boolean).join(' ')),
+          categories: eventCategoriesFrom({ category, title: card.title, description }),
           priceText,
           priceCents,
           currency: 'CLP',
@@ -901,7 +918,9 @@ async function scrapeOne(
             endsAt: s.endsAt ?? null,
             venue: s.venue ?? null,
             category: s.category ?? 'teatro',
-            categories: s.categories ?? normalizeEventCategories(s.category),
+            categories:
+              s.categories ??
+              eventCategoriesFrom({ category: s.category, title: s.title, description: s.description, venue: s.venue }),
             priceText: s.priceText ?? null,
             priceCents: s.priceCents ?? null,
             currency: s.currency ?? 'CLP',
@@ -917,7 +936,9 @@ async function scrapeOne(
             startsAt: s.startsAt ?? null,
             endsAt: s.endsAt ?? null,
             venue: s.venue ?? null,
-            categories: s.categories ?? normalizeEventCategories(s.category),
+            categories:
+              s.categories ??
+              eventCategoriesFrom({ category: s.category, title: s.title, description: s.description, venue: s.venue }),
             priceText: s.priceText ?? null,
             priceCents: s.priceCents ?? null,
             currency: s.currency ?? 'CLP',

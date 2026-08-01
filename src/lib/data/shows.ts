@@ -1,6 +1,11 @@
 import { prisma } from '@/lib/prisma';
 import { showsInRangeWhere, upcomingShowWhere } from '@/lib/data/showFilters';
-import { EVENT_CATEGORIES, normalizeEventCategories, type EventCategory } from '@/lib/taxonomy';
+import {
+  CATEGORY_DESCRIPTION_CHARS,
+  EVENT_CATEGORIES,
+  normalizeEventCategories,
+  type EventCategory,
+} from '@/lib/taxonomy';
 import { dateKeyRange, weekendDateRange } from '@/lib/weekend';
 
 const CALENDAR_LOOKAHEAD_DAYS = 31;
@@ -42,7 +47,11 @@ const LEGACY_EVENT_CATEGORY_MAP: Record<string, EventCategory> = {
 };
 
 function categorySignalText(show: { title?: string | null; description?: string | null; category?: string | null }) {
-  return [show.category, show.title].filter(Boolean).join(' ');
+  // Same signal the scrapers categorise on, so what a row would be stored as
+  // and what it reads as never drift apart.
+  return [show.category, show.title, show.description?.slice(0, CATEGORY_DESCRIPTION_CHARS)]
+    .filter(Boolean)
+    .join(' ');
 }
 
 function hasCinemaSignal(show: { title?: string | null; description?: string | null; category?: string | null }) {

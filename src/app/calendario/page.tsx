@@ -125,7 +125,7 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
 
   return (
     <main className="min-h-screen bg-surface">
-      <div className="bg-white py-6">
+      <div className="bg-card py-6">
         <Container>
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
@@ -147,7 +147,7 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
         activeKey={activeCategory ?? 'all'}
         items={[
           { key: 'all', label: t.allCategories, href: '/calendario' },
-          ...rankCategoryCounts(counts).map(({ category, count }) => ({
+          ...rankCategoryCounts(counts, activeCategory).map(({ category, count }) => ({
             key: category,
             label: eventCategoryLabel(locale, category),
             href: `/calendario?category=${category}`,
@@ -158,7 +158,7 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
 
       <Container className="py-8">
         {days.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-ink/15 bg-white/60 px-4 py-10 text-center">
+          <div className="rounded-lg border border-dashed border-ink/15 bg-card/60 px-4 py-10 text-center">
             <p className="text-sm text-muted">{t.empty}</p>
           </div>
         ) : (
@@ -176,7 +176,7 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
 
                 <div className="mt-3 space-y-4">
                   {day.categories.map((bucket) => (
-                    <div key={bucket.category} className="overflow-hidden rounded-lg border border-ink/5 bg-white">
+                    <div key={bucket.category} className="overflow-hidden rounded-lg border border-ink/5 bg-card">
                       <div className="flex items-center justify-between border-b border-ink/5 px-4 py-3">
                         <h3 className="text-sm font-bold uppercase tracking-wide text-ink">
                           {eventCategoryLabel(locale, bucket.category)}
