@@ -224,7 +224,7 @@ const events: EventSeed[] = [
 
   // --- Teatros de Santiago (repertorio) ---------------------------------
   // Reuse Event.venue as the theater identity; category 'performing-visual-arts'.
-  // CLP prices are stored as cents (CLP * 100) to match the priceCents convention.
+  // CLP is zero-decimal: priceCents holds whole pesos, so 15000 is CLP 15.000.
   {
     title: 'Don Giovanni — Ópera en dos actos',
     description:
@@ -237,8 +237,8 @@ const events: EventSeed[] = [
     slug: 'teatro-municipal-don-giovanni',
     organizer: 'a',
     tickets: [
-      { name: 'Galería', priceCents: 1200000, quantity: 200, sold: 40 },
-      { name: 'Platea', priceCents: 2500000, quantity: 150, sold: 65 },
+      { name: 'Galería', priceCents: 12000, quantity: 200, sold: 40 },
+      { name: 'Platea', priceCents: 25000, quantity: 150, sold: 65 },
     ],
   },
   {
@@ -253,8 +253,8 @@ const events: EventSeed[] = [
     slug: 'teatro-municipal-lago-cisnes',
     organizer: 'a',
     tickets: [
-      { name: 'Galería', priceCents: 1500000, quantity: 200, sold: 80 },
-      { name: 'Platea', priceCents: 4500000, quantity: 120, sold: 33 },
+      { name: 'Galería', priceCents: 15000, quantity: 200, sold: 80 },
+      { name: 'Platea', priceCents: 45000, quantity: 120, sold: 33 },
     ],
   },
   {
@@ -268,7 +268,7 @@ const events: EventSeed[] = [
     ...day(2026, 9, 5, 19, 2),
     slug: 'teatro-municipal-gala-verdi',
     organizer: 'a',
-    tickets: [{ name: 'Entrada general', priceCents: 1800000, quantity: 300, sold: 90 }],
+    tickets: [{ name: 'Entrada general', priceCents: 18000, quantity: 300, sold: 90 }],
   },
   {
     title: 'Sinfónica: Beethoven 9',
@@ -281,7 +281,7 @@ const events: EventSeed[] = [
     ...day(2026, 7, 26, 19, 2),
     slug: 'teatro-uchile-beethoven-9',
     organizer: 'b',
-    tickets: [{ name: 'Entrada general', priceCents: 1500000, quantity: 400, sold: 120 }],
+    tickets: [{ name: 'Entrada general', priceCents: 15000, quantity: 400, sold: 120 }],
   },
   {
     title: 'Recital de Piano: Chopin',
@@ -294,7 +294,7 @@ const events: EventSeed[] = [
     ...day(2026, 8, 30, 20, 2),
     slug: 'teatro-uchile-recital-chopin',
     organizer: 'b',
-    tickets: [{ name: 'Entrada general', priceCents: 1200000, quantity: 400, sold: 75 }],
+    tickets: [{ name: 'Entrada general', priceCents: 12000, quantity: 400, sold: 75 }],
   },
   {
     title: 'Antígona — Teatro contemporáneo',
@@ -307,7 +307,7 @@ const events: EventSeed[] = [
     ...day(2026, 8, 15, 20, 2),
     slug: 'gam-antigona',
     organizer: 'b',
-    tickets: [{ name: 'Entrada general', priceCents: 900000, quantity: 250, sold: 60 }],
+    tickets: [{ name: 'Entrada general', priceCents: 9000, quantity: 250, sold: 60 }],
   },
   {
     title: 'Danza Moderna: Cuerpos en Tránsito',
@@ -320,7 +320,7 @@ const events: EventSeed[] = [
     ...day(2026, 9, 20, 19, 2),
     slug: 'gam-cuerpos-en-transito',
     organizer: 'b',
-    tickets: [{ name: 'Entrada general', priceCents: 1000000, quantity: 250, sold: 48 }],
+    tickets: [{ name: 'Entrada general', priceCents: 10000, quantity: 250, sold: 48 }],
   },
 ];
 
@@ -403,12 +403,12 @@ async function main() {
     { externalId: string; title: string; startsAt: Date; priceCents: number; sourceUrl: string }[]
   > = {
     'municipal-santiago': [
-      { externalId: 'sample-municipal-don-giovanni', title: 'Don Giovanni — Ópera', startsAt: day(2026, 7, 18, 19, 3).startsAt, priceCents: 2500000, sourceUrl: 'https://www.municipal.cl/evento/don-giovanni' },
-      { externalId: 'sample-municipal-lago-cisnes', title: 'El Lago de los Cisnes — Ballet', startsAt: day(2026, 8, 9, 20, 3).startsAt, priceCents: 3000000, sourceUrl: 'https://www.municipal.cl/evento/el-lago-de-los-cisnes' },
+      { externalId: 'sample-municipal-don-giovanni', title: 'Don Giovanni — Ópera', startsAt: day(2026, 7, 18, 19, 3).startsAt, priceCents: 25000, sourceUrl: 'https://www.municipal.cl/evento/don-giovanni' },
+      { externalId: 'sample-municipal-lago-cisnes', title: 'El Lago de los Cisnes — Ballet', startsAt: day(2026, 8, 9, 20, 3).startsAt, priceCents: 30000, sourceUrl: 'https://www.municipal.cl/evento/el-lago-de-los-cisnes' },
     ],
     gam: [
-      { externalId: 'sample-gam-antigona', title: 'Antígona — Teatro contemporáneo', startsAt: day(2026, 8, 15, 20, 2).startsAt, priceCents: 900000, sourceUrl: 'https://www.gam.cl/actividad/antigona' },
-      { externalId: 'sample-gam-danza', title: 'Danza Moderna: Cuerpos en Tránsito', startsAt: day(2026, 9, 20, 19, 2).startsAt, priceCents: 1000000, sourceUrl: 'https://www.gam.cl/actividad/cuerpos-en-transito' },
+      { externalId: 'sample-gam-antigona', title: 'Antígona — Teatro contemporáneo', startsAt: day(2026, 8, 15, 20, 2).startsAt, priceCents: 9000, sourceUrl: 'https://www.gam.cl/actividad/antigona' },
+      { externalId: 'sample-gam-danza', title: 'Danza Moderna: Cuerpos en Tránsito', startsAt: day(2026, 9, 20, 19, 2).startsAt, priceCents: 10000, sourceUrl: 'https://www.gam.cl/actividad/cuerpos-en-transito' },
     ],
   };
 

@@ -5,7 +5,7 @@ import type { Locale } from '@/i18n/config';
 import { categoryEmoji, categoryLabel } from '@/lib/categories';
 import { eventLocationLine } from '@/lib/event-display';
 import { formatTime } from '@/lib/format';
-import { formatTicketPrice } from '@/lib/money';
+import { formatPriceLabel } from '@/lib/money';
 import type { Event } from '@/types';
 
 const DISPLAY_TZ = 'America/Santiago';
@@ -104,7 +104,7 @@ export function EventFeed({
               const ticket = cheapestTicket(event.ticketTypes);
               const free = !ticket || ticket.priceCents <= 0;
               const priceLabel = ticket
-                ? `${fromLabel} ${formatTicketPrice(ticket.priceCents, ticket.currency)}`
+                ? `${fromLabel} ${formatPriceLabel(ticket.priceCents, ticket.currency, { freeLabel })}`
                 : null;
 
               return (

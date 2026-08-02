@@ -1,6 +1,7 @@
-// Money helpers for the organizer/commerce module. Amounts are stored in
-// currency minor units: whole pesos for CLP (zero-decimal), cents for USD
-// (legacy demo data). Internal ledger tokens are 1 token = 1 CLP.
+// Money helpers. Every stored amount — TicketType.priceCents, Show.priceCents,
+// the ledger's *Clp columns — is in currency minor units: whole pesos for CLP
+// (zero-decimal), cents for USD (legacy demo data). Internal ledger tokens are
+// 1 token = 1 CLP.
 
 const ZERO_DECIMAL_CURRENCIES = new Set(['CLP', 'JPY', 'KRW', 'VND']);
 
@@ -10,6 +11,16 @@ export function isZeroDecimal(currency: string): boolean {
 
 export function minorUnitsToAmount(minor: number, currency: string): number {
   return isZeroDecimal(currency) ? minor : minor / 100;
+}
+
+/**
+ * Inverse of minorUnitsToAmount: turns an amount as a human writes it (a
+ * scraped "15.000", an organizer's 25.5) into storage units. Scrapers and
+ * write paths go through this instead of a blanket `* 100`, which would
+ * inflate every zero-decimal price by a factor of 100.
+ */
+export function amountToMinorUnits(amount: number, currency: string): number {
+  return Math.round(isZeroDecimal(currency) ? amount : amount * 100);
 }
 
 export function formatMoney(minor: number, currency = 'CLP'): string {
@@ -22,8 +33,20 @@ export function formatMoney(minor: number, currency = 'CLP'): string {
   }).format(minorUnitsToAmount(minor, upper));
 }
 
-/** Ticket-price display: 0 renders as "Free". */
-export function formatTicketPrice(minor: number, currency = 'CLP'): string {
-  if (minor <= 0) return 'Free';
+/**
+ * The one price formatter for anything a visitor reads — feed rows, cards,
+ * theater listings, the mobile API — so the same amount never renders two ways
+ * depending on the surface it lands on. `null` means "no price known" and falls
+ * back to the source's own wording; zero or less is free; everything else goes
+ * through formatMoney.
+ */
+export function formatPriceLabel(
+  minor: number | null | undefined,
+  currency = 'CLP',
+  options: { freeLabel?: string; fallbackText?: string | null } = {}
+): string {
+  const { freeLabel = 'Free', fallbackText = null } = options;
+  if (minor == null) return fallbackText?.trim() ?? '';
+  if (minor <= 0) return freeLabel;
   return formatMoney(minor, currency);
 }

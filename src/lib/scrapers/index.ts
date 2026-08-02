@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { hasDirectLink } from '@/lib/data/showQuery';
+import { amountToMinorUnits } from '@/lib/money';
 import { normalizeEventCategories } from '@/lib/taxonomy';
 
 // A single repertoire entry as pulled from a theater's site, before it is
@@ -46,8 +47,8 @@ function parsePrice(offers: any): { priceCents: number | null; priceText: string
   if (raw == null) return { priceCents: null, priceText: null, currency };
   const num = typeof raw === 'number' ? raw : parseFloat(String(raw).replace(/[^\d.]/g, ''));
   if (!isFinite(num)) return { priceCents: null, priceText: String(raw), currency };
-  // CLP has no minor unit in practice; store CLP * 100 to keep the cents convention.
-  return { priceCents: Math.round(num * 100), priceText: `${num} ${currency}`, currency };
+  // Stored in the currency's minor units — whole pesos for CLP, cents for USD.
+  return { priceCents: amountToMinorUnits(num, currency), priceText: `${num} ${currency}`, currency };
 }
 
 function nodeToShow(node: any, pageUrl: string): ScrapedShow | null {
@@ -462,7 +463,7 @@ function gamPrice(html: string): { priceCents: number | null; priceText: string 
   if (amounts.length > 0) {
     const amount = Math.min(...amounts);
     return {
-      priceCents: Math.round(amount * 100),
+      priceCents: amountToMinorUnits(amount, 'CLP'),
       priceText: `${new Intl.NumberFormat('es-CL').format(Math.round(amount))} CLP`,
     };
   }
@@ -655,7 +656,7 @@ function lasCondesPrice(events: any[]): { priceCents: number | null; priceText: 
     if (amount != null) {
       const currency = offer?.priceCurrency ?? 'CLP';
       return {
-        priceCents: Math.round(amount * 100),
+        priceCents: amountToMinorUnits(amount, currency),
         priceText: `${new Intl.NumberFormat('es-CL').format(Math.round(amount))} ${currency}`,
       };
     }
@@ -769,8 +770,8 @@ function tecCost(ev: any): { priceCents: number | null; priceText: string | null
     .map((v) => parseFloat(String(v).replace(/[^\d.]/g, '')))
     .filter((n) => isFinite(n));
   if (nums.length) {
-    // Cheapest tier; CLP * 100 keeps the cents convention (CLP has no minor unit).
-    return { priceCents: Math.round(Math.min(...nums) * 100), priceText: ev.cost || null };
+    // Cheapest tier, in the currency's minor units (whole pesos for CLP).
+    return { priceCents: amountToMinorUnits(Math.min(...nums), 'CLP'), priceText: ev.cost || null };
   }
   const cost = typeof ev?.cost === 'string' ? ev.cost.trim() : '';
   if (/liberad|gratis|gratuit|entrada\s+libre/i.test(cost)) return { priceCents: 0, priceText: cost };

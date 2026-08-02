@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, Field, Input } from '@/components/ui';
-import { formatMoney, formatTicketPrice } from '@/lib/money';
+import { formatMoney, formatPriceLabel } from '@/lib/money';
 
 // Public ticket purchase widget for the new checkout: free orders confirm
 // instantly, paid orders redirect to Stripe Checkout. Prices are display-only
@@ -92,7 +92,7 @@ export function TicketPurchase({
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium leading-tight text-ink">{tt.name}</p>
               <p className="mt-0.5 text-xs text-muted">
-                {formatTicketPrice(tt.priceCents, tt.currency)}
+                {formatPriceLabel(tt.priceCents, tt.currency)}
                 {soldOut ? ' · Sold out' : tt.remaining <= 10 ? ` · ${tt.remaining} left` : ''}
               </p>
             </div>
