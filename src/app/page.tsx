@@ -21,6 +21,10 @@ export default async function HomePage() {
       isPublished: true,
       status: 'PUBLISHED',
       startsAt: { gte: new Date() },
+      // Same rule the mosaic applies to organizer events (see
+      // getPublishedOrganizerEvents): this is a Santiago listing, and an event
+      // in another city has no business opening the homepage.
+      city: { contains: 'Santiago' },
     },
     include: { ticketTypes: true },
     orderBy: { startsAt: 'asc' },

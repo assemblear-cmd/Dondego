@@ -50,9 +50,18 @@ function dayHeading(date: Date, locale: string): string {
   return heading.charAt(0).toLocaleUpperCase(tag) + heading.slice(1);
 }
 
+/**
+ * Cheapest tier a reader could actually be sold, or be told is sold out.
+ * Drafts, paused and archived tiers are not on offer, so quoting "from" their
+ * price would advertise a number nobody can pay — the same rule the mosaic
+ * applies to organizer events.
+ */
 function cheapestTicket(ticketTypes: TicketType[]): TicketType | null {
-  if (ticketTypes.length === 0) return null;
-  return [...ticketTypes].sort((a, b) => a.priceCents - b.priceCents)[0];
+  const onOffer = ticketTypes.filter(
+    (ticket) => ticket.status === 'ACTIVE' || ticket.status === 'SOLD_OUT'
+  );
+  if (onOffer.length === 0) return null;
+  return [...onOffer].sort((a, b) => a.priceCents - b.priceCents)[0];
 }
 
 /** Consecutive runs of events sharing a calendar day, in feed order. */
@@ -102,10 +111,15 @@ export function EventFeed({
           <ul className="m-0 list-none p-0">
             {day.events.map((event) => {
               const ticket = cheapestTicket(event.ticketTypes);
-              const free = !ticket || ticket.priceCents <= 0;
-              const priceLabel = ticket
-                ? `${fromLabel} ${formatTicketPrice(ticket.priceCents, ticket.currency)}`
-                : null;
+              // "Free" is the organizer's own claim about the event, or a tier
+              // priced at zero — not the absence of tiers. An event with none
+              // configured yet has no price to show, and saying "Free" for it
+              // would promise something nobody has offered.
+              const free = event.isFree || (ticket != null && ticket.priceCents <= 0);
+              const priceLabel =
+                !free && ticket
+                  ? `${fromLabel} ${formatTicketPrice(ticket.priceCents, ticket.currency)}`
+                  : null;
 
               return (
                 <li key={event.id} className="border-b border-ink/10">
