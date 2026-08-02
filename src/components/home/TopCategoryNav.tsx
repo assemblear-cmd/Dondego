@@ -1,5 +1,7 @@
 import Link from 'next/link';
+import clsx from 'clsx';
 import { Container } from '@/components/ui';
+import { CategoryMoreMenu } from '@/components/home/CategoryMoreMenu';
 import { getLocale } from '@/i18n/getLocale';
 import { eventCategoryLabel, getHomeNav } from '@/i18n/homeNav';
 import { getEventCategoryCounts } from '@/lib/data/categoryCounts';
@@ -19,17 +21,38 @@ export async function TopCategoryNav() {
       {categories.length > 0 && (
         <div className="border-b border-coral/60 bg-white sm:border-b-0 sm:bg-neutral-900">
           <Container>
-            <nav aria-label={nav.primaryAria} className="-mx-3 flex items-center overflow-x-auto py-3 sm:py-2.5">
-              {categories.map(({ category, count }) => (
+            {/* No horizontal scrolling: a strip that has to be dragged hides
+                half its content behind a gesture nobody makes. Show what fits
+                the viewport and put the whole list one click away under More.
+                The cut-offs differ per breakpoint because "what fits" does. */}
+            <nav
+              aria-label={nav.primaryAria}
+              className="-mx-3 flex items-center overflow-hidden py-3 sm:py-2.5"
+            >
+              {categories.map(({ category, count }, index) => (
                 <Link
                   key={category}
                   href={`/calendario?category=${category}`}
-                  className="whitespace-nowrap border-l border-[#D8D0E5] px-3 text-[#1E0A3C] no-underline first:border-l-0 hover:text-coral sm:border-white/15 sm:text-white/90 sm:hover:text-white"
+                  className={clsx(
+                    'whitespace-nowrap border-l border-[#D8D0E5] px-3 text-[#1E0A3C] no-underline first:border-l-0 hover:text-coral sm:border-white/15 sm:text-white/90 sm:hover:text-white',
+                    index >= 3 && 'hidden sm:inline',
+                    index >= 6 && 'sm:hidden lg:inline',
+                    index >= 9 && 'lg:hidden'
+                  )}
                 >
                   {eventCategoryLabel(locale, category)}
                   <span className="ml-1 font-normal opacity-60">{count}</span>
                 </Link>
               ))}
+
+              <CategoryMoreMenu
+                locale={locale}
+                items={categories.map(({ category, count }) => ({
+                  href: `/calendario?category=${category}`,
+                  label: eventCategoryLabel(locale, category),
+                  count,
+                }))}
+              />
             </nav>
           </Container>
         </div>
