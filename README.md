@@ -119,7 +119,7 @@ Order (buyerName, buyerEmail, totalCents, status, eventId, userId?)
 afisha-website/
 ├── prisma/
 │   ├── schema.prisma        # Models: User, Event, TicketType, Order, OrderItem
-│   └── seed.ts              # 3 users + 12 events + ticket types (idempotent)
+│   └── seed.ts              # 3 users + 7 Santiago events + ticket types (idempotent)
 ├── src/
 │   ├── app/
 │   │   ├── layout.tsx       # Root layout: Header + Footer
