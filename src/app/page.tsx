@@ -1,6 +1,6 @@
 import { TopCategoryNav } from '@/components/home/TopCategoryNav';
 import { WhereToGo } from '@/components/home/WhereToGo';
-import { Mosaic } from '@/components/home/Mosaic';
+import { Mosaic, mosaicShowIds } from '@/components/home/Mosaic';
 import { WeekendFeature } from '@/components/home/WeekendFeature';
 import { getUpcomingShows } from '@/lib/data/shows';
 import { getActivePromotedTiles } from '@/lib/promotion/homepage';
@@ -18,7 +18,8 @@ export default async function HomePage() {
       <TopCategoryNav />
       <WhereToGo />
       <Mosaic items={shows} promoted={promoted} />
-      <WeekendFeature />
+      {/* The weekend tiles must not repeat what the mosaic just showed. */}
+      <WeekendFeature excludeIds={mosaicShowIds(shows)} />
     </main>
   );
 }
