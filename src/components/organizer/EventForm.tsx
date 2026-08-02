@@ -118,7 +118,10 @@ export function EventForm(props: EventFormProps) {
       props.mode === 'create' && (ticket.name || ticket.price || ticket.quantity)
         ? {
             name: ticket.name || undefined,
-            price: ticket.price ? Number(ticket.price) : 0,
+            // A free event is free whatever the price box last held: an
+            // organizer who typed a price, then switched the type to free,
+            // must not have that number follow them to checkout.
+            price: paid && ticket.price ? Number(ticket.price) : 0,
             quantity: ticket.quantity ? Number(ticket.quantity) : undefined,
           }
         : undefined;
@@ -248,7 +251,10 @@ export function EventForm(props: EventFormProps) {
         </Field>
 
         {props.mode === 'create' ? (
-          <div className="grid gap-4 sm:grid-cols-3">
+          // A free event has no price to set, so it gets no price field. The
+          // disabled input showing a permanent 0 was a control that could not
+          // be used, taking a third of the row to say nothing.
+          <div className={`grid gap-4 ${paid ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
             <Field label="Ticket name">
               <Input
                 value={ticket.name}
@@ -256,15 +262,16 @@ export function EventForm(props: EventFormProps) {
                 placeholder={paid ? 'General admission' : 'Free entry'}
               />
             </Field>
-            <Field label={`Price (CLP)${paid ? '' : ' — free'}`}>
-              <Input
-                type="number"
-                min={0}
-                value={paid ? ticket.price : '0'}
-                onChange={(e) => setTicket((prev) => ({ ...prev, price: e.target.value }))}
-                disabled={!paid}
-              />
-            </Field>
+            {paid && (
+              <Field label="Price (CLP)">
+                <Input
+                  type="number"
+                  min={0}
+                  value={ticket.price}
+                  onChange={(e) => setTicket((prev) => ({ ...prev, price: e.target.value }))}
+                />
+              </Field>
+            )}
             <Field label="Capacity">
               <Input
                 type="number"
