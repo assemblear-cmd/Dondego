@@ -68,6 +68,18 @@ function buildCategoryMosaic(items: ListedShow[]): MosaicTile[] {
   return tiles;
 }
 
+/**
+ * Ids of the events the mosaic will put on screen for these items. The rest of
+ * the homepage uses it to avoid showing the same event twice: a reader who
+ * sees one poster in the mosaic and the same poster again beside the weekend
+ * card learns nothing the second time.
+ */
+export function mosaicShowIds(items: ListedShow[]): string[] {
+  return buildCategoryMosaic(items)
+    .filter((tile): tile is Extract<MosaicTile, { kind: 'show' }> => tile.kind === 'show')
+    .map((tile) => tile.show.id);
+}
+
 // Diversified event mosaic under the date block: one slot per event category
 // that has upcoming events (busiest categories first), backfilled with more
 // events so the grid keeps its full horizontal rhythm.

@@ -6,7 +6,12 @@ import { getDictionary } from '@/i18n/config';
 import { getLocale } from '@/i18n/getLocale';
 import { getHomeNav } from '@/i18n/homeNav';
 import { hasDirectLink } from '@/lib/data/showQuery';
-import { getWeekendShows, isEventCategory, type WeekendShow } from '@/lib/data/shows';
+import {
+  getUpcomingShows,
+  getWeekendShows,
+  isEventCategory,
+  type WeekendShow,
+} from '@/lib/data/shows';
 import { formatListingPrice, formatTime } from '@/lib/format';
 import { isNativeListedShow } from '@/lib/mobile/events';
 import { weekendEventHref, weekendWindow } from '@/lib/weekend';
@@ -60,7 +65,7 @@ function WeekendSideTile({
   );
 }
 
-export async function WeekendFeature() {
+export async function WeekendFeature({ excludeIds = [] }: { excludeIds?: string[] } = {}) {
   const locale = getLocale();
   const nav = getHomeNav(locale);
   const t = getDictionary(locale).datePage;
@@ -68,16 +73,37 @@ export async function WeekendFeature() {
   const weekendStart = weekendDayParts(weekend.start, locale);
   const weekendEnd = weekendDayParts(weekend.end, locale);
   // The tiles flanking the card are weekend events themselves — the block is
-  // about the weekend, so its shoulders should be too. A listing without its
-  // own link cannot be a tile: it would drop the reader on a venue homepage.
-  const [leftShow, rightShow] = (await getWeekendShows()).filter(hasDirectLink).slice(0, 2);
+  // about the weekend, so its shoulders should be too. Two rules on top of
+  // that: a listing without its own link cannot be a tile (it would drop the
+  // reader on a venue homepage), and nothing already on the page qualifies —
+  // the same poster twice on one screen is a wasted slot, not a reminder.
+  const alreadyShown = new Set(excludeIds);
+  const eligible = (shows: WeekendShow[]) =>
+    shows.filter((show) => hasDirectLink(show) && !alreadyShown.has(show.id));
+
+  let candidates = eligible(await getWeekendShows());
+  if (candidates.length < 2) {
+    // The mosaic picks from the same near-term events, so on a quiet weekend it
+    // can claim every one of them. Top up from the upcoming listing rather than
+    // leave the card with one shoulder or none: a later event still beats a
+    // gap, and it is still an event the reader has not seen on this page.
+    const seen = new Set(candidates.map((show) => show.id));
+    candidates = [
+      ...candidates,
+      ...eligible(await getUpcomingShows()).filter((show) => !seen.has(show.id)),
+    ];
+  }
+  const [leftShow, rightShow] = candidates.slice(0, 2);
 
   return (
     <section className="pb-6 pt-3" aria-labelledby="home-weekend-title">
-      <Container>
+      {/* Wide, like the mosaic above it — a narrower container left a band of
+          empty page on either side of the row. */}
+      <Container size="wide">
         {/* Phones stack: the card first, its two events side by side under it.
-            From lg the card gives up the full width and sits between them. */}
-        <div className="grid grid-cols-2 gap-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.4fr)_minmax(0,1fr)]">
+            From lg the card gives up the full width and sits between them, and
+            the events take enough of it to be posters rather than stamps. */}
+        <div className="grid grid-cols-2 gap-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)]">
           {leftShow && (
             <WeekendSideTile
               show={leftShow}
