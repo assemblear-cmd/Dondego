@@ -10,7 +10,7 @@ import { TILE_GRID_CLASS, planTiles } from './tileLayout';
 const DISPLAY_TZ = 'America/Santiago';
 const LOCALE_TAGS: Record<string, string> = { es: 'es-CL', en: 'en-US' };
 
-const CATEGORY_GLYPHS: Record<EventCategory, string> = {
+export const CATEGORY_GLYPHS: Record<EventCategory, string> = {
   concierto: 'M',
   festival: 'F',
   exposicion: 'E',
