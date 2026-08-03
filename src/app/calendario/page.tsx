@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { Badge, Container } from '@/components/ui';
+import { Badge, Container, TitlePoster } from '@/components/ui';
 import { getDictionary } from '@/i18n/config';
 import { getLocale } from '@/i18n/getLocale';
 import { eventCategoryLabel } from '@/i18n/homeNav';
+import { countListedShowCategories } from '@/lib/data/categoryCounts';
 import { getCalendarShows, isEventCategory, type CalendarShow } from '@/lib/data/shows';
 import { formatTime } from '@/lib/format';
 import { formatPriceLabel } from '@/lib/money';
@@ -90,21 +91,6 @@ function groupByDayAndCategory(shows: CalendarShow[], forcedCategory?: EventCate
   }));
 }
 
-function categoryCounts(shows: CalendarShow[]): Map<EventCategory, number> {
-  const counts = new Map<EventCategory, number>();
-
-  for (const show of shows) {
-    const categories = new Set(show.categories.filter(isEventCategory));
-    if (categories.size === 0) categories.add('otros');
-
-    for (const category of categories) {
-      counts.set(category, (counts.get(category) ?? 0) + 1);
-    }
-  }
-
-  return counts;
-}
-
 export async function generateMetadata(): Promise<Metadata> {
   return { title: getDictionary(getLocale()).calendar.metaTitle };
 }
@@ -117,14 +103,19 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
   const shows = activeCategory
     ? allShows.filter((show) => show.categories.includes(activeCategory))
     : allShows;
-  const counts = categoryCounts(allShows);
+  // The same counting the homepage strip does, over the same listing, so a
+  // chip never advertises a number this page cannot show.
+  const counts = countListedShowCategories(allShows);
   const days = groupByDayAndCategory(shows, activeCategory);
   const firstDate = days[0]?.date;
   const lastDate = days[days.length - 1]?.date;
 
   return (
-    <main className="min-h-screen bg-surface">
-      <div className="border-b border-ink/5 bg-white py-6">
+    <main className="min-h-screen bg-surface dark:bg-canvas">
+      {/* Every white surface here needs its dark counterpart: the text colours
+          are theme tokens that turn light in the dark theme, so a hardcoded
+          white card renders white text on white. */}
+      <div className="border-b border-ink/5 bg-white py-6 dark:border-white/10 dark:bg-card">
         <Container>
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
@@ -144,7 +135,9 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
               href="/calendario"
               aria-current={!activeCategory ? 'page' : undefined}
               className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold no-underline ${
-                !activeCategory ? 'bg-coral text-white' : 'bg-surface text-ink hover:text-coral'
+                !activeCategory
+                  ? 'bg-coral text-white'
+                  : 'bg-surface text-ink hover:text-coral dark:bg-white/10'
               }`}
             >
               {t.allCategories}
@@ -160,7 +153,9 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
                   href={`/calendario?category=${category}`}
                   aria-current={active ? 'page' : undefined}
                   className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold no-underline ${
-                    active ? 'bg-coral text-white' : 'bg-surface text-ink hover:text-coral'
+                    active
+                      ? 'bg-coral text-white'
+                      : 'bg-surface text-ink hover:text-coral dark:bg-white/10'
                   }`}
                 >
                   {eventCategoryLabel(locale, category)} <span className="opacity-70">{count}</span>
@@ -173,7 +168,7 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
 
       <Container className="py-8">
         {days.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-ink/15 bg-white/60 px-4 py-10 text-center">
+          <div className="rounded-lg border border-dashed border-ink/15 bg-white/60 px-4 py-10 text-center dark:border-white/15 dark:bg-card">
             <p className="text-sm text-muted">{t.empty}</p>
           </div>
         ) : (
@@ -191,26 +186,51 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
 
                 <div className="mt-3 space-y-4">
                   {day.categories.map((bucket) => (
-                    <div key={bucket.category} className="overflow-hidden rounded-lg border border-ink/5 bg-white">
-                      <div className="flex items-center justify-between border-b border-ink/5 px-4 py-3">
+                    <div
+                      key={bucket.category}
+                      className="overflow-hidden rounded-lg border border-ink/5 bg-white dark:border-white/10 dark:bg-card"
+                    >
+                      <div className="flex items-center justify-between border-b border-ink/5 px-4 py-3 dark:border-white/10">
                         <h3 className="text-sm font-bold uppercase tracking-wide text-ink">
                           {eventCategoryLabel(locale, bucket.category)}
                         </h3>
                         <Badge>{bucket.shows.length}</Badge>
                       </div>
 
-                      <ol className="divide-y divide-ink/5">
+                      <ol className="divide-y divide-ink/5 dark:divide-white/10">
                         {bucket.shows.map((show) => (
-                          <li key={show.id} className="grid gap-2 px-4 py-3 md:grid-cols-[5.5rem_1fr_auto] md:items-center">
+                          <li
+                            key={show.id}
+                            className="grid gap-3 px-4 py-3 md:grid-cols-[5.5rem_1fr_auto] md:items-center"
+                          >
                             <p className="text-sm font-bold text-coral">
                               {show.startsAt ? formatTime(show.startsAt.toISOString(), locale) : t.tba}
                             </p>
-                            <div className="min-w-0">
-                              <h4 className="font-semibold leading-snug text-ink">{show.title}</h4>
-                              <p className="mt-0.5 text-sm text-muted">
-                                {show.theater.name}
-                                {show.venue ? ` · ${show.venue}` : ''}
-                              </p>
+                            <div className="flex min-w-0 items-center gap-3">
+                              {/* The poster does work a line of text cannot: it
+                                  says what kind of evening this is before the
+                                  title is read. Listings without artwork fall
+                                  back to the title card the tiles use. */}
+                              <span className="relative aspect-[4/3] w-20 shrink-0 overflow-hidden rounded bg-neutral-900 sm:w-24">
+                                {show.imageUrl ? (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img
+                                    src={show.imageUrl}
+                                    alt=""
+                                    loading="lazy"
+                                    className="absolute inset-0 h-full w-full object-cover"
+                                  />
+                                ) : (
+                                  <TitlePoster title={show.title} />
+                                )}
+                              </span>
+                              <div className="min-w-0">
+                                <h4 className="font-semibold leading-snug text-ink">{show.title}</h4>
+                                <p className="mt-0.5 text-sm text-muted">
+                                  {show.theater.name}
+                                  {show.venue ? ` · ${show.venue}` : ''}
+                                </p>
+                              </div>
                             </div>
                             <div className="flex items-center gap-3 md:justify-end">
                               <span className="text-sm font-medium text-ink">

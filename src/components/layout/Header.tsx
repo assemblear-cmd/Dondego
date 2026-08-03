@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { getCurrentUser } from '@/lib/auth';
+import { isAdmin } from '@/lib/authz';
 import { Container, LinkButton } from '@/components/ui';
 import { getLocale } from '@/i18n/getLocale';
 import { getDictionary } from '@/i18n/config';
@@ -243,12 +244,23 @@ export async function Header() {
                 <div className="border-t border-neutral-200 px-5 py-4 text-sm font-semibold dark:border-white/10">
                   {user ? (
                     <div className="flex items-center gap-5">
-                      <Link href="/organizer/events" className="text-neutral-700 no-underline hover:text-coral dark:text-white/75">
-                        {t.myEvents}
-                      </Link>
-                      <Link href="/organizer/events/new" className="text-neutral-700 no-underline hover:text-coral dark:text-white/75">
-                        {t.createEvent}
-                      </Link>
+                      {/* An admin moderates other people's events; their own
+                          listing and the create form live inside the dashboard,
+                          so the header carries one door instead of three. */}
+                      {isAdmin(user) ? (
+                        <Link href="/admin" className="text-neutral-700 no-underline hover:text-coral dark:text-white/75">
+                          Dashboard
+                        </Link>
+                      ) : (
+                        <>
+                          <Link href="/organizer/events" className="text-neutral-700 no-underline hover:text-coral dark:text-white/75">
+                            {t.myEvents}
+                          </Link>
+                          <Link href="/organizer/events/new" className="text-neutral-700 no-underline hover:text-coral dark:text-white/75">
+                            {t.createEvent}
+                          </Link>
+                        </>
+                      )}
                       <form action="/api/auth/logout" method="post">
                         <button type="submit" className="text-neutral-700 hover:text-coral dark:text-white/75">
                           {t.logout}
@@ -275,15 +287,23 @@ export async function Header() {
             <HeaderCalendarPicker className="hidden sm:block" label={t.calendar} locale={locale} />
             {user ? (
               <>
-                <Link
-                  href="/organizer/events/new"
-                  className="hidden text-sm font-medium text-[#39364F] no-underline hover:text-coral md:inline"
-                >
-                  {t.createEvent}
-                </Link>
-                <LinkButton href="/organizer/events" variant="primary" size="sm">
-                  {t.myEvents}
-                </LinkButton>
+                {isAdmin(user) ? (
+                  <LinkButton href="/admin" variant="primary" size="sm">
+                    Dashboard
+                  </LinkButton>
+                ) : (
+                  <>
+                    <Link
+                      href="/organizer/events/new"
+                      className="hidden text-sm font-medium text-[#39364F] no-underline hover:text-coral md:inline"
+                    >
+                      {t.createEvent}
+                    </Link>
+                    <LinkButton href="/organizer/events" variant="primary" size="sm">
+                      {t.myEvents}
+                    </LinkButton>
+                  </>
+                )}
                 <form action="/api/auth/logout" method="post">
                   <button type="submit" className="text-sm font-medium text-[#1E0A3C] hover:text-coral">
                     {t.logout}

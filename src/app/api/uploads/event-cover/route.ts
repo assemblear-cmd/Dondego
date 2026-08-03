@@ -52,9 +52,34 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Poster image must be 5 MB or smaller.' }, { status: 400 });
   }
 
-  const bytes = Buffer.from(await file.arrayBuffer());
   const filename = `${Date.now()}-${randomUUID()}${extension}`;
 
+  // Vercel runs this on a read-only filesystem, and `public/` is served from
+  // the build output — a poster written to disk there fails outright, and on a
+  // runtime that allowed the write it would 404 and vanish with the instance.
+  // So when a Blob store is configured the file goes there; the disk path stays
+  // for local development, where there is no token and the dev server does
+  // serve `public/` from disk.
+  if (process.env.BLOB_READ_WRITE_TOKEN) {
+    try {
+      const { put } = await import('@vercel/blob');
+      const blob = await put(`events/${filename}`, file, {
+        access: 'public',
+        contentType: file.type,
+      });
+      return NextResponse.json({ url: blob.url }, { status: 201 });
+    } catch (error) {
+      // A failed upload must not look like a saved poster: say so, and name the
+      // way out that always works.
+      console.error('Blob upload failed:', error);
+      return NextResponse.json(
+        { error: 'Could not store the poster image. Try again, or paste an image URL instead.' },
+        { status: 502 }
+      );
+    }
+  }
+
+  const bytes = Buffer.from(await file.arrayBuffer());
   await mkdir(UPLOAD_DIR, { recursive: true });
   await writeFile(path.join(UPLOAD_DIR, filename), bytes);
 
