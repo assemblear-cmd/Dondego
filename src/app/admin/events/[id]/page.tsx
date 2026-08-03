@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { eventFinance } from '@/lib/finance/ledger';
-import { formatMoney, formatTicketPrice } from '@/lib/money';
+import { formatMoney, formatPriceLabel } from '@/lib/money';
 import { formatDateTime } from '@/lib/format';
 import { Card } from '@/components/ui';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
@@ -95,7 +95,7 @@ export default async function AdminEventDetailPage({ params }: { params: { id: s
             {event.ticketTypes.map((tt) => (
               <div key={tt.id} className="flex items-center justify-between gap-3 p-3 text-sm">
                 <span className="text-body">
-                  {tt.name} · {formatTicketPrice(tt.priceCents, tt.currency)} · {tt.sold}/{tt.quantity}
+                  {tt.name} · {formatPriceLabel(tt.priceCents, tt.currency)} · {tt.sold}/{tt.quantity}
                 </span>
                 <StatusBadge status={tt.status} />
               </div>

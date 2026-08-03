@@ -24,9 +24,10 @@ export async function GET(req: NextRequest) {
       theaters: acc.theaters + 1,
       found: acc.found + r.found,
       upserted: acc.upserted + r.upserted,
+      skippedLinkless: acc.skippedLinkless + r.skippedLinkless,
       failed: acc.failed + (r.ok ? 0 : 1),
     }),
-    { theaters: 0, found: 0, upserted: 0, failed: 0 }
+    { theaters: 0, found: 0, upserted: 0, skippedLinkless: 0, failed: 0 }
   );
 
   return NextResponse.json({

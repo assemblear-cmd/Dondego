@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
-import { toMinorUnits } from '@/lib/money';
-import { eventCategoriesFrom } from '@/lib/taxonomy';
+import { hasDirectLink } from '@/lib/data/showQuery';
+import { amountToMinorUnits } from '@/lib/money';
+import { normalizeEventCategories } from '@/lib/taxonomy';
 
 // A single repertoire entry as pulled from a theater's site, before it is
 // persisted as a Show row.
@@ -13,7 +14,7 @@ export interface ScrapedShow {
   venue?: string | null;
   category?: string | null;
   // Controlled event-type slugs (see src/lib/taxonomy.ts). Optional: when an
-  // adapter omits it, runScrape derives it with eventCategoriesFrom().
+  // adapter omits it, runScrape derives it from `category`.
   categories?: string[] | null;
   priceText?: string | null;
   priceCents?: number | null;
@@ -46,7 +47,8 @@ function parsePrice(offers: any): { priceCents: number | null; priceText: string
   if (raw == null) return { priceCents: null, priceText: null, currency };
   const num = typeof raw === 'number' ? raw : parseFloat(String(raw).replace(/[^\d.]/g, ''));
   if (!isFinite(num)) return { priceCents: null, priceText: String(raw), currency };
-  return { priceCents: toMinorUnits(num, currency), priceText: `${num} ${currency}`, currency };
+  // Stored in the currency's minor units — whole pesos for CLP, cents for USD.
+  return { priceCents: amountToMinorUnits(num, currency), priceText: `${num} ${currency}`, currency };
 }
 
 function nodeToShow(node: any, pageUrl: string): ScrapedShow | null {
@@ -60,29 +62,14 @@ function nodeToShow(node: any, pageUrl: string): ScrapedShow | null {
   const image = asArray(node.image)[0];
   const { priceCents, priceText, currency } = parsePrice(node.offers);
 
-  const title = String(node.name).trim();
-  const description = node.description ? String(node.description).slice(0, 2000) : null;
-  const venue = location?.name ? String(location.name) : null;
-  // What the source itself says the event is: schema.org genre/keywords/about,
-  // never a hardcoded "teatro" — that label is what used to force every
-  // generically scraped event into obra-de-teatro.
-  const keywords = [
-    ...asArray(node.keywords).map((k: any) => String(k)),
-    ...asArray(node.genre).map((g: any) => String(g)),
-    ...asArray(node.about).map((a: any) => (typeof a === 'string' ? a : (a?.name ?? ''))),
-  ]
-    .filter(Boolean)
-    .join(', ');
-
   return {
     externalId: String(url),
-    title,
-    description,
+    title: String(node.name).trim(),
+    description: node.description ? String(node.description).slice(0, 2000) : null,
     startsAt: start && !isNaN(start.getTime()) ? start : null,
     endsAt: end && !isNaN(end.getTime()) ? end : null,
-    venue,
-    category: keywords || null,
-    categories: eventCategoriesFrom({ title, description, venue, keywords, schemaTypes: types }),
+    venue: location?.name ? String(location.name) : null,
+    category: 'teatro',
     priceText,
     priceCents,
     currency,
@@ -131,11 +118,9 @@ export async function extractJsonLdEvents(pageUrl: string): Promise<ScrapedShow[
 // Default for every venue without a bespoke adapter: harvests schema.org Event
 // JSON-LD from the venue's eventSources (falling back to the website). Sites
 // without JSON-LD simply yield 0 shows until a bespoke parser is written, so
-// running it against all sources is safe. Categories come from what the source
-// publishes about each event (schema.org type, keywords, title, description),
-// not from the venue type — a tech meetup at a cultural centre is a tech
-// meetup.
-const genericJsonLdScraper: TheaterScraper = {
+// running it against all sources is safe. Categories are derived from the
+// event title (same approach as the seed), not from the venue type.
+export const genericJsonLdScraper: TheaterScraper = {
   key: 'jsonld',
   async fetchShows(theater) {
     const urls = [
@@ -151,9 +136,11 @@ const genericJsonLdScraper: TheaterScraper = {
       }
     }
 
-    // Categories already come from nodeToShow, which sees the schema.org type,
-    // the keywords and the description — strictly more signal than the title.
-    return [...new Map(shows.map((s) => [s.externalId, s])).values()];
+    return [...new Map(shows.map((s) => [s.externalId, s])).values()].map((s) => ({
+      ...s,
+      category: s.category === 'teatro' ? null : s.category,
+      categories: normalizeEventCategories(`${s.title} ${s.venue ?? ''}`),
+    }));
   },
 };
 
@@ -476,7 +463,7 @@ function gamPrice(html: string): { priceCents: number | null; priceText: string 
   if (amounts.length > 0) {
     const amount = Math.min(...amounts);
     return {
-      priceCents: toMinorUnits(amount, 'CLP'),
+      priceCents: amountToMinorUnits(amount, 'CLP'),
       priceText: `${new Intl.NumberFormat('es-CL').format(Math.round(amount))} CLP`,
     };
   }
@@ -528,11 +515,9 @@ export const gamScraper: TheaterScraper = {
       const price = gamPrice(html);
       const category = byUrl.get(url) ?? 'Teatro';
       ev.category = category;
-      ev.categories = eventCategoriesFrom({
-        category,
-        title: ev.title,
-        description: ev.description,
-      });
+      ev.categories = normalizeEventCategories(
+        [category, ev.title].filter(Boolean).join(' ')
+      );
       ev.priceText = ev.priceText ?? price.priceText;
       ev.priceCents = ev.priceCents ?? price.priceCents;
       ev.venue = ev.venue ? decodeEntities(ev.venue) : null;
@@ -671,7 +656,7 @@ function lasCondesPrice(events: any[]): { priceCents: number | null; priceText: 
     if (amount != null) {
       const currency = offer?.priceCurrency ?? 'CLP';
       return {
-        priceCents: toMinorUnits(amount, currency),
+        priceCents: amountToMinorUnits(amount, currency),
         priceText: `${new Intl.NumberFormat('es-CL').format(Math.round(amount))} ${currency}`,
       };
     }
@@ -739,7 +724,7 @@ export const lasCondesScraper: TheaterScraper = {
           startsAt,
           venue: 'Teatro Municipal de Las Condes',
           category,
-          categories: eventCategoriesFrom({ category, title: card.title, description }),
+          categories: normalizeEventCategories([category, card.title, description].filter(Boolean).join(' ')),
           priceText,
           priceCents,
           currency: 'CLP',
@@ -785,8 +770,8 @@ function tecCost(ev: any): { priceCents: number | null; priceText: string | null
     .map((v) => parseFloat(String(v).replace(/[^\d.]/g, '')))
     .filter((n) => isFinite(n));
   if (nums.length) {
-    // Cheapest tier.
-    return { priceCents: toMinorUnits(Math.min(...nums), 'CLP'), priceText: ev.cost || null };
+    // Cheapest tier, in the currency's minor units (whole pesos for CLP).
+    return { priceCents: amountToMinorUnits(Math.min(...nums), 'CLP'), priceText: ev.cost || null };
   }
   const cost = typeof ev?.cost === 'string' ? ev.cost.trim() : '';
   if (/liberad|gratis|gratuit|entrada\s+libre/i.test(cost)) return { priceCents: 0, priceText: cost };
@@ -867,7 +852,19 @@ export interface ScrapeResult {
   ok: boolean;
   found: number;
   upserted: number;
+  /** Entries dropped because the source gave no direct link to the event. */
+  skippedLinkless: number;
   error?: string;
+}
+
+/**
+ * The link to the event's own page on the source. Everything the site shows —
+ * dates, prices, booking — lives there, and a listing we cannot open is not
+ * worth storing, so entries pointing nowhere (or merely at the venue's
+ * homepage) are dropped at scrape time.
+ */
+export function directEventUrl(show: Pick<ScrapedShow, 'sourceUrl'>): string | null {
+  return hasDirectLink(show) ? show.sourceUrl!.trim() : null;
 }
 
 /**
@@ -906,7 +903,13 @@ async function scrapeOne(
     try {
       const shows = await scraper.fetchShows(theater);
       let upserted = 0;
+      let skippedLinkless = 0;
       for (const s of shows) {
+        const sourceUrl = directEventUrl(s);
+        if (!sourceUrl) {
+          skippedLinkless++;
+          continue;
+        }
         await prisma.show.upsert({
           where: { theaterId_externalId: { theaterId: theater.id, externalId: s.externalId } },
           create: {
@@ -918,13 +921,11 @@ async function scrapeOne(
             endsAt: s.endsAt ?? null,
             venue: s.venue ?? null,
             category: s.category ?? 'teatro',
-            categories:
-              s.categories ??
-              eventCategoriesFrom({ category: s.category, title: s.title, description: s.description, venue: s.venue }),
+            categories: s.categories ?? normalizeEventCategories(s.category),
             priceText: s.priceText ?? null,
             priceCents: s.priceCents ?? null,
             currency: s.currency ?? 'CLP',
-            sourceUrl: s.sourceUrl ?? null,
+            sourceUrl,
             imageUrl: s.imageUrl ?? null,
             firstSeenAt: now,
             lastSeenAt: now,
@@ -936,13 +937,11 @@ async function scrapeOne(
             startsAt: s.startsAt ?? null,
             endsAt: s.endsAt ?? null,
             venue: s.venue ?? null,
-            categories:
-              s.categories ??
-              eventCategoriesFrom({ category: s.category, title: s.title, description: s.description, venue: s.venue }),
+            categories: s.categories ?? normalizeEventCategories(s.category),
             priceText: s.priceText ?? null,
             priceCents: s.priceCents ?? null,
             currency: s.currency ?? 'CLP',
-            sourceUrl: s.sourceUrl ?? null,
+            sourceUrl,
             imageUrl: s.imageUrl ?? null,
             lastSeenAt: now,
             isActive: true,
@@ -954,14 +953,14 @@ async function scrapeOne(
         where: { id: theater.id },
         data: { lastScrapedAt: now, lastScrapeOk: true, lastError: null },
       });
-      return { theater: theater.slug, ok: true, found: shows.length, upserted };
+      return { theater: theater.slug, ok: true, found: shows.length, upserted, skippedLinkless };
     } catch (e) {
       const error = e instanceof Error ? e.message : String(e);
       await prisma.theater.update({
         where: { id: theater.id },
         data: { lastScrapedAt: now, lastScrapeOk: false, lastError: error.slice(0, 500) },
       });
-      return { theater: theater.slug, ok: false, found: 0, upserted: 0, error };
+      return { theater: theater.slug, ok: false, found: 0, upserted: 0, skippedLinkless: 0, error };
     }
   }
 }

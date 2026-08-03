@@ -165,6 +165,30 @@ function sortListedShows(a: ListedShow, b: ListedShow) {
   return a.title.localeCompare(b.title);
 }
 
+// Where a day's mosaic gets its character from.
+//
+// A listing keeps a run for every day it covers (see `showWindowWhere`), so a
+// month-long exhibition is on all thirty date pages. Ordered by start time
+// alone those runs take the big tiles every single day, and 2, 3, 4 August
+// come out looking like the same page. Rank by how much of the event belongs
+// to the day being shown instead: what happens only today opens the mosaic,
+// what opens today but carries on comes next, and what has been running since
+// before today fills the small tiles. Each day then leads with what is
+// actually particular to it.
+export const DAY_MOSAIC_RANK = { onlyToday: 0, opensToday: 1, ongoing: 2 } as const;
+
+export function dayMosaicRank(
+  show: { startsAt: Date | null; endsAt: Date | null },
+  range: { start: Date; endExclusive: Date }
+): number {
+  // No start time, or started on an earlier day: a run the reader has already
+  // been offered.
+  if (!show.startsAt || show.startsAt < range.start) return DAY_MOSAIC_RANK.ongoing;
+  // Opens today and is still on tomorrow. New, but it will lead another day too.
+  if (show.endsAt && show.endsAt >= range.endExclusive) return DAY_MOSAIC_RANK.opensToday;
+  return DAY_MOSAIC_RANK.onlyToday;
+}
+
 function addDays(date: Date, days: number): Date {
   return new Date(date.getTime() + days * 24 * 60 * 60 * 1000);
 }
@@ -303,6 +327,9 @@ export type CalendarShow = ListedShow;
 export async function getWeekendShows(category?: EventCategory) {
   const now = new Date();
   const weekend = weekendDateRange();
+  // Mid-weekend the window starts at "now" so finished shows drop off, but the
+  // weekend's own start is what a run has to reach to count as running.
+  const from = weekend.start > now ? weekend.start : now;
 
   const [shows, organizerEvents] = await Promise.all([
     prisma.show.findMany({
@@ -335,7 +362,7 @@ export async function getWeekendShows(category?: EventCategory) {
       take: 120,
     }),
     getPublishedOrganizerEvents({
-      startsAtGte: weekend.start > now ? weekend.start : now,
+      startsAtGte: from,
       startsAtLt: weekend.endExclusive,
       category,
       take: 120,
@@ -358,6 +385,8 @@ export async function getShowsForDate(dateKey: string, category?: EventCategory)
         title: true,
         description: true,
         startsAt: true,
+        // Only used to tell a one-off from a run that spans this day.
+        endsAt: true,
         venue: true,
         category: true,
         categories: true,
@@ -385,7 +414,20 @@ export async function getShowsForDate(dateKey: string, category?: EventCategory)
     }),
   ]);
 
-  return filterListedShows([...shows.map(scrapedShowToListedShow), ...organizerEvents].sort(sortListedShows), category).slice(0, 160);
+  const rankById = new Map(shows.map((show) => [show.id, dayMosaicRank(show, range)]));
+  const listed = [...shows.map(scrapedShowToListedShow), ...organizerEvents];
+
+  return filterListedShows(
+    listed.sort((a, b) => {
+      // Organizer events are queried by a start time inside this day, so they
+      // are particular to it by construction — rank them with the one-offs.
+      const rank =
+        (rankById.get(a.id) ?? DAY_MOSAIC_RANK.onlyToday) -
+        (rankById.get(b.id) ?? DAY_MOSAIC_RANK.onlyToday);
+      return rank !== 0 ? rank : sortListedShows(a, b);
+    }),
+    category
+  ).slice(0, 160);
 }
 
 export type DateShow = ListedShow;

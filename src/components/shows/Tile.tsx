@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
 import { CoverPlaceholder } from '@/components/ui/CoverPlaceholder';
+import { TitlePoster } from '@/components/ui/TitlePoster';
 
 export type TileProps = {
   href: string;
@@ -16,6 +17,12 @@ export type TileProps = {
   seed: string;
   /** Watermark glyph for the fallback cover. */
   glyph?: string;
+  /**
+   * Use the plain black poster instead of the seeded duotone one. Set for
+   * events published without artwork — the tile already draws the title over
+   * it, which is the whole poster.
+   */
+  blackPoster?: boolean;
   /** Optional label above the title (used for paid placements). */
   eyebrow?: ReactNode;
   /** Larger title — for the hero footprint of the mosaic. */
@@ -38,6 +45,7 @@ export function Tile({
   imageUrl,
   seed,
   glyph,
+  blackPoster = false,
   eyebrow,
   prominent = false,
   tooltip,
@@ -63,6 +71,8 @@ export function Tile({
           loading="lazy"
           className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
         />
+      ) : blackPoster ? (
+        <TitlePoster />
       ) : (
         <CoverPlaceholder seed={seed} glyph={glyph} />
       )}

@@ -2,6 +2,8 @@ import { notFound, redirect } from 'next/navigation';
 import QRCode from 'qrcode';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
+import { ticketQrEnabled } from '@/lib/authz';
+import { eventLocationLine } from '@/lib/event-display';
 import { qrPayloadForToken } from '@/lib/tickets/tokens';
 import { formatDateTime } from '@/lib/format';
 import { Card, Container } from '@/components/ui';
@@ -10,7 +12,8 @@ import { StatusBadge } from '@/components/organizer/StatusBadge';
 export const dynamic = 'force-dynamic';
 
 // The QR encodes only the random ticket token (no personal data); staff scan
-// it in the in-app scanner, which verifies against the DB server-side.
+// it in the in-app scanner, which verifies against the DB server-side. Events
+// with no scanner (free, add-on not bought) get no QR at all.
 export default async function TicketDetailPage({ params }: { params: { id: string } }) {
   const user = await getCurrentUser();
   if (!user) redirect(`/login?redirect=/account/tickets/${params.id}`);
@@ -18,7 +21,17 @@ export default async function TicketDetailPage({ params }: { params: { id: strin
   const ticket = await prisma.ticket.findUnique({
     where: { id: params.id },
     include: {
-      event: { select: { title: true, startsAt: true, venue: true, address: true, city: true } },
+      event: {
+        select: {
+          title: true,
+          startsAt: true,
+          venue: true,
+          address: true,
+          city: true,
+          isFree: true,
+          scannerAddonPaid: true,
+        },
+      },
       ticketType: { select: { name: true } },
       order: { select: { buyerEmail: true, userId: true } },
     },
@@ -32,11 +45,16 @@ export default async function TicketDetailPage({ params }: { params: { id: strin
     user.role === 'admin';
   if (!owns) notFound();
 
-  const qrSvg = await QRCode.toString(qrPayloadForToken(ticket.token), {
-    type: 'svg',
-    errorCorrectionLevel: 'M',
-    margin: 2,
-  });
+  const live = ticket.status === 'ISSUED' || ticket.status === 'CHECKED_IN';
+  const qrEnabled = ticketQrEnabled(ticket.event);
+  const qrSvg =
+    live && qrEnabled
+      ? await QRCode.toString(qrPayloadForToken(ticket.token), {
+          type: 'svg',
+          errorCorrectionLevel: 'M',
+          margin: 2,
+        })
+      : null;
 
   return (
     <Container className="max-w-lg py-10">
@@ -46,16 +64,18 @@ export default async function TicketDetailPage({ params }: { params: { id: strin
           <p className="mt-1 text-sm text-muted">
             {ticket.ticketType.name} · {formatDateTime(ticket.event.startsAt)}
           </p>
-          <p className="text-sm text-muted">
-            {ticket.event.venue}, {ticket.event.address}, {ticket.event.city}
-          </p>
+          <p className="text-sm text-muted">{eventLocationLine(ticket.event)}</p>
         </div>
 
         <div className="flex justify-center">
           <StatusBadge status={ticket.status} />
         </div>
 
-        {ticket.status === 'ISSUED' || ticket.status === 'CHECKED_IN' ? (
+        {!live ? (
+          <p className="text-sm text-muted">
+            This ticket is {ticket.status.toLowerCase()} — the QR code is disabled.
+          </p>
+        ) : qrSvg ? (
           <>
             <div
               className="mx-auto w-64 max-w-full rounded bg-white p-2 [&_svg]:h-auto [&_svg]:w-full"
@@ -74,7 +94,7 @@ export default async function TicketDetailPage({ params }: { params: { id: strin
           </>
         ) : (
           <p className="text-sm text-muted">
-            This ticket is {ticket.status.toLowerCase()} — the QR code is disabled.
+            Free entry — no QR code needed. Your name is on the list, just turn up.
           </p>
         )}
       </Card>

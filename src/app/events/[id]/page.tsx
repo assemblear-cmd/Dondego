@@ -1,9 +1,10 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { prisma } from '@/lib/prisma';
-import { Container, Badge, Card, CoverPlaceholder } from '@/components/ui';
+import { Container, Badge, Card, CoverPlaceholder, TitlePoster } from '@/components/ui';
 import { TicketPurchase } from '@/components/events/TicketPurchase';
 import { categoryLabel, categoryEmoji } from '@/lib/categories';
+import { eventLocationLine } from '@/lib/event-display';
 import { formatDateTime } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
@@ -42,6 +43,7 @@ export default async function EventPage({ params }: EventPageProps) {
     startsAt,
     endsAt,
     coverImage,
+    rules,
     organizer,
     ticketTypes,
   } = event;
@@ -50,7 +52,12 @@ export default async function EventPage({ params }: EventPageProps) {
     <main className="min-h-screen bg-surface pb-16">
       {/* Cover banner */}
       <div className="relative w-full aspect-[21/9] overflow-hidden">
-        <CoverPlaceholder seed={id} glyph={categoryEmoji(category)} />
+        {coverImage ? (
+          <CoverPlaceholder seed={id} glyph={categoryEmoji(category)} />
+        ) : (
+          // Published without artwork: the black title poster stands in.
+          <TitlePoster title={title} />
+        )}
         {coverImage && (
           <img
             src={coverImage}
@@ -82,10 +89,7 @@ export default async function EventPage({ params }: EventPageProps) {
               </div>
               <div className="flex items-start gap-2">
                 <span className="text-muted w-5 shrink-0">📍</span>
-                <span>
-                  {venue}
-                  {address ? `, ${address}` : ''}, {city}
-                </span>
+                <span>{eventLocationLine({ venue, address, city })}</span>
               </div>
               <div className="flex items-start gap-2">
                 <span className="text-muted w-5 shrink-0">👤</span>
@@ -93,11 +97,21 @@ export default async function EventPage({ params }: EventPageProps) {
               </div>
             </div>
 
-            {/* Description */}
-            <div>
-              <h2 className="text-xl font-bold text-ink mb-3">About this event</h2>
-              <p className="text-body whitespace-pre-line leading-relaxed">{description}</p>
-            </div>
+            {/* Description — omitted entirely when the organizer published
+                with just a name, rather than shown as an empty heading. */}
+            {description.trim() && (
+              <div>
+                <h2 className="text-xl font-bold text-ink mb-3">About this event</h2>
+                <p className="text-body whitespace-pre-line leading-relaxed">{description}</p>
+              </div>
+            )}
+
+            {rules?.trim() && (
+              <div>
+                <h2 className="text-xl font-bold text-ink mb-3">Rules</h2>
+                <p className="text-body whitespace-pre-line leading-relaxed">{rules}</p>
+              </div>
+            )}
           </div>
 
           {/* RIGHT: ticket sidebar */}

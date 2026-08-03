@@ -1,4 +1,4 @@
-# Afisha 🎟️
+# DondeGO 🎟️
 
 **Discover and sell tickets to events.** Afisha is an Eventbrite-style MVP — a full‑stack web app where visitors search and book tickets, and organizers publish their own events. Built with Next.js 14, TypeScript, Prisma and Tailwind CSS.
 
@@ -46,7 +46,7 @@
 | `/dashboard` | Organizer dashboard (event sales overview) |
 | `/dashboard/events/new` | Create‑event form (organizer only) |
 
-API (Next.js Route Handlers): `POST /api/auth/{register,login,logout}`, `GET /api/auth/me`, `GET/POST /api/events`, `GET /api/events/[id]`, `POST /api/orders`.
+API (Next.js Route Handlers): `POST /api/auth/{register,login,logout}`, `GET /api/auth/me`, `GET/POST /api/events`, `GET /api/events/[id]`, `POST /api/checkout` (Stripe-backed ticket checkout).
 
 ---
 
@@ -113,75 +113,13 @@ Order (buyerName, buyerEmail, totalCents, status, eventId, userId?)
 
 `sold` on `TicketType` is incremented inside the checkout transaction; remaining availability is `quantity - sold`.
 
-### What the site lists
-
-A scraped show reaches a listing only if it is live at its source
-(`isActive`), links back to that source (`sourceUrl`), and is still to come —
-or, for undated repertoire entries, was re-confirmed by a scrape in the last
-week. The rule lives once in `src/lib/data/showFilters.ts` and is shared by
-every listing query and by the category counts, so a category never promises
-events its page will not show.
-
-Two daily crons keep that true (`vercel.json`): the scrape at 06:00 UTC
-refreshes every source and raises an alert for the ones that are failing,
-stale, never scraped or listing nothing; the cleanup at 06:30 UTC deletes past
-shows, completes finished organizer events, and retires shows a *successful*
-scrape stopped returning (a venue whose own site is down keeps its
-repertoire). Source health is visible at `/admin/sources` and from
-`npm run db:sources-health`.
-
-### How events get their categories
-
-One rule, in `eventCategoriesFrom()` (`src/lib/taxonomy.ts`), shared by the
-scrapers, the seed and the repair script: the schema.org `@type` the source
-publishes, its own genre/keywords label, the title, and the opening of the
-description. It replaced two habits that emptied whole categories — the generic
-JSON-LD extractor stamping every event with the label `teatro` (so everything
-became `obra-de-teatro`), and a keyword table whose tech vocabulary was English
-only, so "Tecnología" matched nothing and fell into `otros`.
-
-After deploying a change to the rule, re-derive the stored rows —
-`npm run db:recategorize` (dry run) then `-- --apply` — instead of waiting for
-events to be re-scraped.
-
-### Sitemap & robots
-
-`/sitemap.xml` is generated per request from the database (`src/app/sitemap.ts`,
-URL set in `src/lib/seo.ts`): the public routes, the next 31 calendar day pages,
-and every published upcoming event. Newly published events appear without a
-redeploy, and the build never needs the database. `/robots.txt` allows the
-public site, disallows the signed-in areas and points at the sitemap.
-
-Submit `https://dondego.cl/sitemap.xml` in Google Search Console. Set
-`NEXT_PUBLIC_SITE_URL` in production so the URLs are canonical, and do not add
-a static `public/sitemap.xml` — a file there would shadow the generated route
-and go stale.
-
-### Money
-
-Every stored amount is an integer in the currency's **minor unit**. CLP is
-zero-decimal, so one minor unit is one peso: a 12.000 CLP ticket is
-`priceCents: 12000`, not `1200000`. USD demo rows keep cents. `src/lib/money.ts`
-owns the rule — `toMinorUnits()` on the way in, `formatMoney()` /
-`formatTicketPrice()` on the way out — and nothing rescales by magnitude on
-read.
-
-Rows written before that (the seeded Santiago repertoire and everything the
-scrapers stored) hold CLP as pesos × 100 and render a hundred times too high.
-Repair them once, after deploying the fixed writers:
-
-```bash
-npm run db:fix-clp-prices             # dry run: lists every row it would change
-npm run db:fix-clp-prices -- --apply
-```
-
 ## Project structure
 
 ```
 afisha-website/
 ├── prisma/
 │   ├── schema.prisma        # Models: User, Event, TicketType, Order, OrderItem
-│   └── seed.ts              # 3 users + 12 events + ticket types (idempotent)
+│   └── seed.ts              # 3 users + 7 Santiago events + ticket types (idempotent)
 ├── src/
 │   ├── app/
 │   │   ├── layout.tsx       # Root layout: Header + Footer
@@ -195,14 +133,13 @@ afisha-website/
 │   │   ├── orders/[id]/page.tsx      # Confirmation
 │   │   ├── login/ · register/        # Auth pages
 │   │   ├── dashboard/                # Organizer dashboard + create event
-│   │   └── api/                      # auth · events · orders route handlers
+│   │   └── api/                      # auth · events · checkout route handlers
 │   ├── components/
 │   │   ├── ui/        # Button, Input, Select, Field, Badge, Card, Container, …
 │   │   ├── layout/    # Header, Footer
-│   │   ├── events/    # EventCard, EventGrid, SearchBar, CategoryFilter, TicketSelector, CreateEventForm
-│   │   ├── auth/      # AuthForm
-│   │   └── checkout/  # CheckoutForm
-│   ├── lib/           # prisma, auth, validations, format, categories
+│   │   ├── events/    # EventCard, EventGrid, SearchBar, CategoryFilter, TicketPurchase
+│   │   └── auth/      # AuthForm
+│   ├── lib/           # prisma, auth, validations, rate-limit, format, categories
 │   └── types/         # shared TypeScript types
 ├── tests/
 │   ├── unit/          # Vitest: format + validation (card/Luhn/zod)
@@ -239,14 +176,21 @@ npm run dev               # http://localhost:3000
 | `npm run setup` | Push schema + seed the database |
 | `npm run db:seed` | Re‑seed only |
 | `npm run db:reset` | Wipe + recreate + re‑seed |
-| `npm run db:scrape` | Refresh shows from every active source (what the daily cron runs) |
-| `npm run db:sources-health` | Per‑source scrape health; exits 1 when a source needs attention |
-| `npm run db:recategorize` | Re‑derive `Show.categories` with the current rule (add `-- --apply`) |
-| `npm run db:fix-clp-prices` | One‑shot repair of CLP prices stored as pesos × 100 (add `-- --apply`) |
+| `npm run db:scrape` | Pull every active source's repertoire into `Show` |
+| `npm run db:cleanup-events` | Delete listings that are over or have no direct event link (`--dry-run` to preview) |
+| `npm run db:audit-weekend` | Read‑only diff: what the sources list this weekend vs. what is stored |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | Next.js ESLint |
 | `npm test` | Vitest unit tests |
 | `npm run test:e2e` | Playwright E2E (auto‑starts a server on :3100) |
+
+> **Schema changes ship separately from code.** This project uses `prisma db push`,
+> not migrations, so a new column in `schema.prisma` does not reach the deployed
+> database on its own. Prisma lists every declared column in each query, so
+> deploying a model change before pushing it makes the database reject those
+> queries and every page that reads that model returns a server error. Run
+> `npm run db:push` against the target database **before** the deploy that
+> introduces the field.
 
 ## Demo accounts
 

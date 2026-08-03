@@ -1,43 +1,5 @@
-import { minorUnitsToAmount } from '@/lib/money';
-
-export function formatPrice(cents: number): string {
-  if (cents <= 0) return 'Free';
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-  }).format(cents / 100);
-}
-
-export function centsToDollars(cents: number): number {
-  return cents / 100;
-}
-
-export function dollarsToCents(d: number): number {
-  return Math.round(d * 100);
-}
-
-export function formatListingPrice(
-  priceCents: number | null,
-  currency = 'CLP',
-  freeLabel = 'Free',
-  priceText?: string | null
-): string {
-  if (priceCents == null) return priceText?.trim() ?? '';
-  if (priceCents <= 0) return freeLabel;
-
-  // Prices are stored in minor units — whole pesos for CLP, cents for USD —
-  // so the amount comes straight from the shared money helper. No magnitude
-  // guessing: rows written under the old pesos * 100 convention are corrected
-  // in the database by `npm run db:fix-clp-prices`.
-  const upper = currency.toUpperCase();
-  const amount = minorUnitsToAmount(priceCents, upper);
-
-  if (upper === 'CLP') {
-    return `${new Intl.NumberFormat('es-CL').format(amount)} ${upper}`;
-  }
-
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: upper }).format(amount);
-}
+// Prices are not formatted here: `formatPriceLabel` in src/lib/money.ts is the
+// single formatter for every amount a visitor reads.
 
 // This is a Santiago-only listings app, so dates render in America/Santiago
 // regardless of the server's timezone (UTC on Vercel). Without this, stored

@@ -1,8 +1,10 @@
 import Link from 'next/link';
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { getCurrentUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { PATHNAME_HEADER } from '@/lib/request-path';
 import { Container } from '@/components/ui';
 
 export const dynamic = 'force-dynamic';
@@ -17,7 +19,12 @@ const NAV = [
 
 export default async function OrganizerLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
-  if (!user) redirect('/login?redirect=/organizer');
+  if (!user) {
+    // Back to the exact page they clicked through to, so "Create event" while
+    // logged out costs one login and not a second round of navigation.
+    const target = headers().get(PATHNAME_HEADER) || '/organizer';
+    redirect(`/login?redirect=${encodeURIComponent(target)}`);
+  }
 
   const hasEvents =
     (await prisma.event.count({ where: { organizerId: user.id } })) > 0;

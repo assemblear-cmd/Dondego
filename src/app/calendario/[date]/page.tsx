@@ -110,8 +110,11 @@ export default async function DatePage({ params, searchParams }: DatePageProps) 
     <main className="min-h-screen bg-surface dark:bg-canvas">
       <div className="bg-white py-7 text-[#1E0A3C] dark:bg-card dark:text-white">
         <Container size="wide">
-          <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-            <div>
+          {/* Same row shape as the homepage's WhereToGo: heading on the left,
+              the 7-day strip on the right — so picking a date from the home
+              page leaves the strip where the eye already found it. */}
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div className="min-w-0">
               <p className="text-sm font-bold uppercase tracking-wide text-coral">{t.eyebrow}</p>
               <h1 className="mt-2 font-serif text-3xl font-bold leading-tight text-[#1E0A3C] sm:text-4xl dark:text-white">
                 {title}
@@ -120,12 +123,6 @@ export default async function DatePage({ params, searchParams }: DatePageProps) 
                 {shows.length} {shows.length === 1 ? t.eventSingular : t.eventsCount}
               </p>
             </div>
-            <Link href="/calendario" className="text-sm font-semibold text-coral no-underline hover:underline">
-              {t.fullCalendar} →
-            </Link>
-          </div>
-
-          <div className="mt-6">
             <DateStrip days={days} ariaLabel={t.pickDateAria} selectedIso={params.date} />
           </div>
         </Container>

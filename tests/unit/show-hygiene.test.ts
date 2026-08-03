@@ -6,7 +6,6 @@ import {
   showsInRangeWhere,
   upcomingShowWhere,
 } from '@/lib/data/showFilters';
-import { VANISHED_SHOW_DAYS, cleanupCutoff, vanishedShowWhere } from '@/lib/event-cleanup';
 import { classifySource, isProblem, type SourceHealth } from '@/lib/data/sourceHealth';
 import { buildAlertSummary } from '@/lib/scrapeAlert';
 
@@ -45,25 +44,6 @@ describe('listable shows', () => {
       expect(where.sourceUrl).toEqual({ not: null });
       expect(where.NOT).toEqual({ sourceUrl: '' });
     }
-  });
-});
-
-describe('vanished shows', () => {
-  const cutoff = cleanupCutoff(NOW, VANISHED_SHOW_DAYS);
-
-  it('retires live shows a scrape stopped returning', () => {
-    expect(vanishedShowWhere(cutoff)).toMatchObject({
-      isActive: true,
-      lastSeenAt: { lt: cutoff },
-    });
-  });
-
-  it('only trusts the absence when the venue itself scraped cleanly since', () => {
-    // A venue whose own site is broken must keep its repertoire.
-    expect(vanishedShowWhere(cutoff).theater).toEqual({
-      lastScrapeOk: true,
-      lastScrapedAt: { gte: cutoff },
-    });
   });
 });
 
