@@ -2,7 +2,8 @@ import type { Locale } from '@/i18n/config';
 import { isEventCategory } from '@/lib/data/shows';
 import { hasDirectLink } from '@/lib/data/showQuery';
 import { isNativeListedShow } from '@/lib/mobile/events';
-import { formatListingPrice, formatTime } from '@/lib/format';
+import { formatTime } from '@/lib/format';
+import { formatPriceLabel } from '@/lib/money';
 import type { EventCategory } from '@/lib/taxonomy';
 import { Tile } from './Tile';
 import { TILE_GRID_CLASS, planTiles } from './tileLayout';
@@ -89,7 +90,10 @@ export function ShowTileGrid({ activeCategory, freeLabel, locale, shows, tbaLabe
       {linked.map((show, index) => {
         const category = activeCategory ?? primaryCategory(show);
         const href = show.sourceUrl!;
-        const priceLabel = formatListingPrice(show.priceCents, show.currency, freeLabel, show.priceText);
+        const priceLabel = formatPriceLabel(show.priceCents, show.currency, {
+          freeLabel,
+          fallbackText: show.priceText,
+        });
         const timeLabel = show.startsAt ? formatTime(show.startsAt.toISOString(), locale) : null;
         const dayLabel = show.startsAt ? dayLabelFromDate(show.startsAt, locale) : tbaLabel;
 

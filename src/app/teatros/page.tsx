@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Container, Card, CoverPlaceholder } from '@/components/ui';
-import { formatDate, formatListingPrice, formatTime } from '@/lib/format';
+import { formatDate, formatTime } from '@/lib/format';
+import { formatPriceLabel } from '@/lib/money';
 import { categoryEmoji } from '@/lib/categories';
 import { getTheatersWithShows } from '@/lib/data/shows';
 import { getLocale } from '@/i18n/getLocale';
@@ -92,7 +93,10 @@ export default async function TeatrosPage() {
                       )}
                       <div className="mt-auto flex items-center justify-between pt-3">
                         <span className="text-sm font-medium text-ink">
-                          {formatListingPrice(s.priceCents, s.currency, t.free, s.priceText)}
+                          {formatPriceLabel(s.priceCents, s.currency, {
+                            freeLabel: t.free,
+                            fallbackText: s.priceText,
+                          })}
                         </span>
                         {s.sourceUrl && (
                           <a

@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { createEventSchema } from '@/lib/validations';
-import { dollarsToCents } from '@/lib/format';
+import { amountToMinorUnits } from '@/lib/money';
 
 // Public projection: never expose organizer contact details (contactName /
 // contactEmail / contactPhone) or internal moderationNotes to unauthenticated
@@ -132,7 +132,10 @@ export async function POST(req: NextRequest) {
       ticketTypes: {
         create: data.ticketTypes.map((tt) => ({
           name: tt.name,
-          priceCents: dollarsToCents(tt.price),
+          // The ticket types created here inherit the schema default currency
+          // (CLP), where the minor unit is the peso itself — a blanket * 100
+          // would have priced every ticket a hundredfold.
+          priceCents: amountToMinorUnits(tt.price, 'CLP'),
           quantity: tt.quantity,
         })),
       },

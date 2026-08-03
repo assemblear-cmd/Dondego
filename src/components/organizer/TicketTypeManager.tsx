@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, Card, Field, Input, Select } from '@/components/ui';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
-import { formatTicketPrice } from '@/lib/money';
+import { formatPriceLabel } from '@/lib/money';
 
 export type TicketTypeRow = {
   id: string;
@@ -105,7 +105,7 @@ export function TicketTypeManager({
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-ink">{tt.name}</p>
                   <p className="text-sm text-muted">
-                    {formatTicketPrice(tt.price, tt.currency)} · {tt.sold}/{tt.quantity} sold
+                    {formatPriceLabel(tt.price, tt.currency)} · {tt.sold}/{tt.quantity} sold
                     {tt.perOrderLimit ? ` · max ${tt.perOrderLimit}/order` : ''}
                   </p>
                 </div>

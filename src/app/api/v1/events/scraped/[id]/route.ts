@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { errorHandler } from '@/lib/api-error';
-import { formatListingPrice } from '@/lib/format';
+import { formatPriceLabel } from '@/lib/money';
 
 // Scraped show detail. The CTA is always the original sourceUrl (opened in a
 // browser/custom tab); scraped events never enter DondeGO checkout, so this
@@ -23,7 +23,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
     }
 
     const priceText =
-      show.priceText?.trim() || formatListingPrice(show.priceCents, show.currency);
+      show.priceText?.trim() || formatPriceLabel(show.priceCents, show.currency);
 
     return NextResponse.json({
       event: {

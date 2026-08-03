@@ -6,7 +6,8 @@ import { getLocale } from '@/i18n/getLocale';
 import { eventCategoryLabel } from '@/i18n/homeNav';
 import { countListedShowCategories } from '@/lib/data/categoryCounts';
 import { getCalendarShows, isEventCategory, type CalendarShow } from '@/lib/data/shows';
-import { formatListingPrice, formatTime } from '@/lib/format';
+import { formatTime } from '@/lib/format';
+import { formatPriceLabel } from '@/lib/money';
 import { EVENT_CATEGORIES, type EventCategory } from '@/lib/taxonomy';
 
 export const dynamic = 'force-dynamic';
@@ -233,7 +234,10 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
                             </div>
                             <div className="flex items-center gap-3 md:justify-end">
                               <span className="text-sm font-medium text-ink">
-                                {formatListingPrice(show.priceCents, show.currency, t.free, show.priceText)}
+                                {formatPriceLabel(show.priceCents, show.currency, {
+                                  freeLabel: t.free,
+                                  fallbackText: show.priceText,
+                                })}
                               </span>
                               {show.sourceUrl && (
                                 <a

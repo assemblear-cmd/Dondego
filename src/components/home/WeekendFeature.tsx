@@ -12,7 +12,8 @@ import {
   isEventCategory,
   type WeekendShow,
 } from '@/lib/data/shows';
-import { formatListingPrice, formatTime } from '@/lib/format';
+import { formatTime } from '@/lib/format';
+import { formatPriceLabel } from '@/lib/money';
 import { isNativeListedShow } from '@/lib/mobile/events';
 import { weekendEventHref, weekendWindow } from '@/lib/weekend';
 
@@ -45,7 +46,10 @@ function WeekendSideTile({
   className?: string;
 }) {
   const category = show.categories.find(isEventCategory) ?? 'otros';
-  const priceLabel = formatListingPrice(show.priceCents, show.currency, freeLabel, show.priceText);
+  const priceLabel = formatPriceLabel(show.priceCents, show.currency, {
+    freeLabel,
+    fallbackText: show.priceText,
+  });
   const timeLabel = show.startsAt ? formatTime(show.startsAt.toISOString(), locale) : null;
   const href = show.sourceUrl!;
 
