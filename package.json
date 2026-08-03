@@ -19,6 +19,9 @@
     "db:sync-commerce": "tsx prisma/sync-commerce.ts",
     "db:scrape": "tsx prisma/run-scrape.ts",
     "db:cleanup-events": "tsx prisma/cleanup-events.ts",
+    "db:fix-clp-prices": "tsx prisma/fix-clp-prices.ts",
+    "db:sources-health": "tsx prisma/sources-health.ts",
+    "db:recategorize": "tsx prisma/recategorize-shows.ts",
     "db:audit-weekend": "tsx prisma/audit-weekend.ts",
     "db:reset": "prisma db push --force-reset && tsx prisma/seed.ts",
     "setup": "prisma db push && tsx prisma/seed.ts"

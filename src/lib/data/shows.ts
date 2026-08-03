@@ -1,6 +1,11 @@
 import { prisma } from '@/lib/prisma';
-import { listableShowWhere, showWindowWhere } from '@/lib/data/showQuery';
-import { EVENT_CATEGORIES, normalizeEventCategories, type EventCategory } from '@/lib/taxonomy';
+import { showsInRangeWhere, upcomingShowWhere } from '@/lib/data/showFilters';
+import {
+  CATEGORY_DESCRIPTION_CHARS,
+  EVENT_CATEGORIES,
+  normalizeEventCategories,
+  type EventCategory,
+} from '@/lib/taxonomy';
 import { dateKeyRange, weekendDateRange } from '@/lib/weekend';
 
 const CALENDAR_LOOKAHEAD_DAYS = 31;
@@ -42,7 +47,11 @@ const LEGACY_EVENT_CATEGORY_MAP: Record<string, EventCategory> = {
 };
 
 function categorySignalText(show: { title?: string | null; description?: string | null; category?: string | null }) {
-  return [show.category, show.title].filter(Boolean).join(' ');
+  // Same signal the scrapers categorise on, so what a row would be stored as
+  // and what it reads as never drift apart.
+  return [show.category, show.title, show.description?.slice(0, CATEGORY_DESCRIPTION_CHARS)]
+    .filter(Boolean)
+    .join(' ');
 }
 
 function hasCinemaSignal(show: { title?: string | null; description?: string | null; category?: string | null }) {
@@ -230,14 +239,7 @@ export async function getUpcomingShows() {
 
   const [shows, organizerEvents] = await Promise.all([
     prisma.show.findMany({
-      where: {
-        ...listableShowWhere(),
-        OR: [
-          { startsAt: null, endsAt: null },
-          { startsAt: { gte: now } },
-          { endsAt: { gte: now } },
-        ],
-      },
+      where: upcomingShowWhere(now),
       select: {
         id: true,
         title: true,
@@ -289,11 +291,7 @@ export async function getCalendarShows(category?: EventCategory) {
 
   const [shows, organizerEvents] = await Promise.all([
     prisma.show.findMany({
-      where: {
-        ...listableShowWhere(),
-        ...showWindowWhere(now, horizon),
-        ...categoryWhere(category),
-      },
+      where: { ...showsInRangeWhere(now, horizon), ...categoryWhere(category) },
       select: {
         id: true,
         title: true,
@@ -336,8 +334,7 @@ export async function getWeekendShows(category?: EventCategory) {
   const [shows, organizerEvents] = await Promise.all([
     prisma.show.findMany({
       where: {
-        ...listableShowWhere(),
-        ...showWindowWhere(from, weekend.endExclusive),
+        ...showsInRangeWhere(weekend.start > now ? weekend.start : now, weekend.endExclusive),
         ...categoryWhere(category),
       },
       select: {
@@ -382,11 +379,7 @@ export async function getShowsForDate(dateKey: string, category?: EventCategory)
 
   const [shows, organizerEvents] = await Promise.all([
     prisma.show.findMany({
-      where: {
-        ...listableShowWhere(),
-        ...showWindowWhere(range.start, range.endExclusive),
-        ...categoryWhere(category),
-      },
+      where: { ...showsInRangeWhere(range.start, range.endExclusive), ...categoryWhere(category) },
       select: {
         id: true,
         title: true,
@@ -456,14 +449,7 @@ export async function getTheatersWithShows() {
       city: true,
       categories: true,
       shows: {
-        where: {
-          ...listableShowWhere(),
-          OR: [
-            { startsAt: null, endsAt: null },
-            { startsAt: { gte: now } },
-            { endsAt: { gte: now } },
-          ],
-        },
+        where: upcomingShowWhere(now),
         select: {
           id: true,
           title: true,

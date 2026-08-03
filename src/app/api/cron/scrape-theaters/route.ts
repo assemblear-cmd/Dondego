@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { runScrape } from '@/lib/scrapers';
+import { raiseScrapeAlert } from '@/lib/scrapeAlert';
 import { isCronAuthorized } from '@/lib/cron-auth';
 
 // Daily Vercel Cron target. Protected by CRON_SECRET: Vercel Cron sends
@@ -15,6 +16,9 @@ export async function GET(req: NextRequest) {
 
   const startedAt = new Date().toISOString();
   const results = await runScrape();
+  // Health is reported from the database rather than from `results` alone, so
+  // a source that returns 200 with an empty page is caught too.
+  const alert = await raiseScrapeAlert();
   const totals = results.reduce(
     (acc, r) => ({
       theaters: acc.theaters + 1,
@@ -26,5 +30,11 @@ export async function GET(req: NextRequest) {
     { theaters: 0, found: 0, upserted: 0, skippedLinkless: 0, failed: 0 }
   );
 
-  return NextResponse.json({ startedAt, finishedAt: new Date().toISOString(), totals, results });
+  return NextResponse.json({
+    startedAt,
+    finishedAt: new Date().toISOString(),
+    totals,
+    alert,
+    results,
+  });
 }

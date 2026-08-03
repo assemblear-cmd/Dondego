@@ -14,6 +14,22 @@ export function minorUnitsToAmount(minor: number, currency: string): number {
 }
 
 /**
+ * Whether a stored CLP amount looks like a legacy pesos × 100 value, written
+ * back when the column was read as cents. The repair script and anything else
+ * that has to spot one share this deliberately conservative rule.
+ *
+ * A legacy value is a multiple of 100 and, once corrected, still at least
+ * `minAmount` pesos — so the fix is a no-op on a second pass, and hand-entered
+ * prices below the bound are never touched. Genuine prices above it that are
+ * round hundreds do match, which is why the script prints every row for review
+ * before it writes anything.
+ */
+export function isLegacyClpMinor(minor: number | null | undefined, minAmount = 1000): boolean {
+  if (minor == null || minor <= 0) return false;
+  return minor % 100 === 0 && minor / 100 >= minAmount;
+}
+
+/**
  * Inverse of minorUnitsToAmount: turns an amount as a human writes it (a
  * scraped "15.000", an organizer's 25.5) into storage units. Scrapers and
  * write paths go through this instead of a blanket `* 100`, which would

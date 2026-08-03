@@ -2,13 +2,18 @@ import './globals.css';
 import type { Metadata } from 'next';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
+import { siteUrl } from '@/lib/seo';
 
 export const metadata: Metadata = {
+  // Resolves canonical and Open Graph URLs against the deployed origin, which
+  // is also what the sitemap uses (NEXT_PUBLIC_SITE_URL / APP_URL).
+  metadataBase: new URL(siteUrl()),
   title: {
     default: 'DondeGO — Find your next experience',
     template: '%s · DondeGO',
   },
   description: 'Discover and book tickets to the best events near you.',
+  alternates: { canonical: '/' },
 };
 
 // Runs before paint to set the `dark` class from a saved choice or the OS
