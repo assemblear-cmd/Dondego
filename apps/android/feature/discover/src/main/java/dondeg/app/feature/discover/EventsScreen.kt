@@ -74,7 +74,7 @@ fun EventsScreen(
                     item { EventsHint(stringResource(R.string.events_my_empty)) }
                 } else {
                     items(state.myEvents, key = { "mine_${it.id}" }) { event ->
-                        EventTile(
+                        EventRow(
                             event = event,
                             liked = likedKeys.contains(event.id),
                             onToggleLike = { onToggleLike(event.id) },
@@ -88,7 +88,7 @@ fun EventsScreen(
                     item { EventsHint(stringResource(R.string.events_liked_empty)) }
                 } else {
                     items(state.liked, key = { "liked_${it.id}" }) { event ->
-                        EventTile(
+                        EventRow(
                             event = event,
                             liked = likedKeys.contains(event.id),
                             onToggleLike = { onToggleLike(event.id) },
