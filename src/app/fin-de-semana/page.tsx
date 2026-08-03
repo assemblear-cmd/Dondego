@@ -6,6 +6,8 @@ import { ShowTileGrid } from '@/components/shows/ShowTileGrid';
 import { getDictionary } from '@/i18n/config';
 import { getLocale } from '@/i18n/getLocale';
 import { eventCategoryLabel } from '@/i18n/homeNav';
+import { getCurrentUser } from '@/lib/auth';
+import { getLikedKeys } from '@/lib/likes';
 import { rankCategoryCounts } from '@/lib/data/categoryCounts';
 import { getWeekendShows, isEventCategory, type WeekendShow } from '@/lib/data/shows';
 import { type EventCategory } from '@/lib/taxonomy';
@@ -70,6 +72,8 @@ export default async function WeekendPage({ searchParams }: WeekendPageProps) {
     ? allShows.filter((show) => show.categories.includes(activeCategory))
     : allShows;
   const counts = categoryCounts(allShows);
+  const user = await getCurrentUser();
+  const likedKeys = await getLikedKeys(user?.id);
 
   return (
     <main className="min-h-screen bg-surface">
@@ -122,6 +126,8 @@ export default async function WeekendPage({ searchParams }: WeekendPageProps) {
             locale={locale}
             shows={shows}
             tbaLabel={t.tba}
+            likedKeys={likedKeys}
+            signedIn={!!user}
           />
         )}
       </Container>

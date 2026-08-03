@@ -70,6 +70,25 @@ function PinIcon({ className }: { className?: string }) {
   );
 }
 
+function HeartIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+    </svg>
+  );
+}
+
 function MobileMenuTileIcon({ index }: { index: number }) {
   // All glyphs are drawn inside the same ~15-unit box (y 4.5–19.5) so every
   // tile icon renders at a consistent visual size across the menu grid.
@@ -244,6 +263,9 @@ export async function Header() {
                 <div className="border-t border-neutral-200 px-5 py-4 text-sm font-semibold dark:border-white/10">
                   {user ? (
                     <div className="flex items-center gap-5">
+                      <Link href="/account/saved" className="text-neutral-700 no-underline hover:text-coral dark:text-white/75">
+                        {t.saved}
+                      </Link>
                       {/* An admin moderates other people's events; their own
                           listing and the create form live inside the dashboard,
                           so the header carries one door instead of three. */}
@@ -287,6 +309,16 @@ export async function Header() {
             <HeaderCalendarPicker className="hidden sm:block" label={t.calendar} locale={locale} />
             {user ? (
               <>
+                {/* The same heart that sits on every tile — the shortest way
+                    to say "the things you hearted live here". */}
+                <Link
+                  href="/account/saved"
+                  aria-label={t.saved}
+                  title={t.saved}
+                  className="text-[#39364F] no-underline transition hover:text-coral"
+                >
+                  <HeartIcon />
+                </Link>
                 {isAdmin(user) ? (
                   <LinkButton href="/admin" variant="primary" size="sm">
                     Dashboard

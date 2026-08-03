@@ -3,9 +3,13 @@ import type { Metadata } from 'next';
 import { prisma } from '@/lib/prisma';
 import { Container, Badge, Card, CoverPlaceholder, TitlePoster } from '@/components/ui';
 import { TicketPurchase } from '@/components/events/TicketPurchase';
+import { LikeButton } from '@/components/likes/LikeButton';
+import { getCurrentUser } from '@/lib/auth';
 import { categoryLabel, categoryEmoji } from '@/lib/categories';
 import { eventLocationLine } from '@/lib/event-display';
 import { formatDateTime } from '@/lib/format';
+import { getLikedKeys, nativeLikeKey } from '@/lib/likes';
+import { getLocale } from '@/i18n/getLocale';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,6 +35,11 @@ export default async function EventPage({ params }: EventPageProps) {
   });
 
   if (!event || event.status !== 'PUBLISHED' || !event.isPublished) notFound();
+
+  const user = await getCurrentUser();
+  const likedKeys = await getLikedKeys(user?.id);
+  const likeKey = nativeLikeKey(event.id);
+  const locale = getLocale();
 
   const {
     id,
@@ -75,7 +84,21 @@ export default async function EventPage({ params }: EventPageProps) {
               <Badge tone="coral" className="mb-3">
                 {categoryLabel(category)}
               </Badge>
-              <h1 className="text-3xl font-extrabold text-ink leading-tight">{title}</h1>
+              {/* The heart rides the title line: this page has no poster scrim
+                  to hide in, and next to the headline is where a reader who
+                  has just decided "yes, this one" already is. */}
+              <div className="flex items-start justify-between gap-4">
+                <h1 className="text-3xl font-extrabold text-ink leading-tight">{title}</h1>
+                <LikeButton
+                  targetKey={likeKey}
+                  liked={likedKeys.has(likeKey)}
+                  signedIn={!!user}
+                  locale={locale}
+                  tone="ink"
+                  iconSize={26}
+                  className="mt-1"
+                />
+              </div>
             </div>
 
             {/* Meta block */}

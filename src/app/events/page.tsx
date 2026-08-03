@@ -5,7 +5,10 @@ import { Container } from '@/components/ui';
 import { SearchBar } from '@/components/events/SearchBar';
 import { CategoryFilter } from '@/components/events/CategoryFilter';
 import { EventGrid } from '@/components/events/EventGrid';
+import { getCurrentUser } from '@/lib/auth';
 import { categoryLabel } from '@/lib/categories';
+import { getLikedKeys } from '@/lib/likes';
+import { getLocale } from '@/i18n/getLocale';
 import { weekendDateRange } from '@/lib/weekend';
 
 export const dynamic = 'force-dynamic';
@@ -66,6 +69,9 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
     orderBy: { startsAt: 'asc' },
   });
 
+  const user = await getCurrentUser();
+  const likedKeys = await getLikedKeys(user?.id);
+
   // Build a human-readable active filter summary
   const filters: string[] = [];
   if (query) filters.push(`"${query}"`);
@@ -102,7 +108,12 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
         </div>
 
         {/* Results */}
-        <EventGrid events={events} />
+        <EventGrid
+          events={events}
+          likedKeys={likedKeys}
+          signedIn={!!user}
+          locale={getLocale()}
+        />
       </Container>
     </main>
   );

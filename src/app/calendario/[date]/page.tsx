@@ -8,6 +8,8 @@ import { ShowTileGrid } from '@/components/shows/ShowTileGrid';
 import { getDictionary } from '@/i18n/config';
 import { getLocale } from '@/i18n/getLocale';
 import { eventCategoryLabel } from '@/i18n/homeNav';
+import { getCurrentUser } from '@/lib/auth';
+import { getLikedKeys } from '@/lib/likes';
 import { rankCategoryCounts } from '@/lib/data/categoryCounts';
 import { getShowsForDate, isEventCategory, type DateShow } from '@/lib/data/shows';
 import { type EventCategory } from '@/lib/taxonomy';
@@ -103,6 +105,8 @@ export default async function DatePage({ params, searchParams }: DatePageProps) 
     ? allShows.filter((show) => show.categories.includes(activeCategory))
     : allShows;
   const counts = categoryCounts(allShows);
+  const user = await getCurrentUser();
+  const likedKeys = await getLikedKeys(user?.id);
   const title = dateHeading(params.date, locale);
   const days = dateStripDays(params.date, locale);
 
@@ -156,6 +160,8 @@ export default async function DatePage({ params, searchParams }: DatePageProps) 
             locale={locale}
             shows={shows}
             tbaLabel={t.tba}
+            likedKeys={likedKeys}
+            signedIn={!!user}
           />
         )}
       </Container>

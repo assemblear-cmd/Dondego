@@ -5,6 +5,7 @@ import { CATEGORY_GLYPHS } from '@/components/shows/ShowTileGrid';
 import { getDictionary } from '@/i18n/config';
 import { getLocale } from '@/i18n/getLocale';
 import { getHomeNav } from '@/i18n/homeNav';
+import { getCurrentUser } from '@/lib/auth';
 import { hasDirectLink } from '@/lib/data/showQuery';
 import {
   getUpcomingShows,
@@ -13,6 +14,7 @@ import {
   type WeekendShow,
 } from '@/lib/data/shows';
 import { formatTime } from '@/lib/format';
+import { getLikedKeys, listedShowLikeKey } from '@/lib/likes';
 import { formatPriceLabel } from '@/lib/money';
 import { isNativeListedShow } from '@/lib/mobile/events';
 import { weekendEventHref, weekendWindow } from '@/lib/weekend';
@@ -38,11 +40,15 @@ function WeekendSideTile({
   show,
   locale,
   freeLabel,
+  liked,
+  signedIn,
   className,
 }: {
   show: WeekendShow;
   locale: string;
   freeLabel: string;
+  liked: boolean;
+  signedIn: boolean;
   className?: string;
 }) {
   const category = show.categories.find(isEventCategory) ?? 'otros';
@@ -56,6 +62,7 @@ function WeekendSideTile({
   return (
     <Tile
       href={href}
+      like={{ targetKey: listedShowLikeKey(show), liked, signedIn, locale }}
       external={href.startsWith('http')}
       className={className}
       title={show.title}
@@ -98,6 +105,8 @@ export async function WeekendFeature({ excludeIds = [] }: { excludeIds?: string[
     ];
   }
   const [leftShow, rightShow] = candidates.slice(0, 2);
+  const user = await getCurrentUser();
+  const likedKeys = await getLikedKeys(user?.id);
 
   return (
     <section className="pb-6 pt-3" aria-labelledby="home-weekend-title">
@@ -113,6 +122,8 @@ export async function WeekendFeature({ excludeIds = [] }: { excludeIds?: string[
               show={leftShow}
               locale={locale}
               freeLabel={t.free}
+              liked={likedKeys.has(listedShowLikeKey(leftShow))}
+              signedIn={!!user}
               className="order-2 min-h-[11rem] sm:min-h-[13rem] lg:order-none lg:min-h-0"
             />
           )}
@@ -170,6 +181,8 @@ export async function WeekendFeature({ excludeIds = [] }: { excludeIds?: string[
               show={rightShow}
               locale={locale}
               freeLabel={t.free}
+              liked={likedKeys.has(listedShowLikeKey(rightShow))}
+              signedIn={!!user}
               className="order-3 min-h-[11rem] sm:min-h-[13rem] lg:order-none lg:min-h-0"
             />
           )}

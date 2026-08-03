@@ -2,15 +2,17 @@ import Link from 'next/link';
 import type { TicketType } from '@prisma/client';
 import type { Event } from '@/types';
 import { Card, Badge, CoverPlaceholder } from '@/components/ui';
+import { LikeButton, type LikeTarget } from '@/components/likes/LikeButton';
 import { categoryLabel, categoryEmoji } from '@/lib/categories';
 import { formatDate, formatTime } from '@/lib/format';
 import { formatPriceLabel } from '@/lib/money';
 
 interface EventCardProps {
   event: Event & { ticketTypes: TicketType[] };
+  like?: LikeTarget;
 }
 
-export function EventCard({ event }: EventCardProps) {
+export function EventCard({ event, like }: EventCardProps) {
   const { id, title, category, venue, city, startsAt, coverImage, ticketTypes } = event;
 
   const cheapestTicket =
@@ -30,6 +32,15 @@ export function EventCard({ event }: EventCardProps) {
               src={coverImage}
               alt={title}
               className="absolute inset-0 z-10 h-full w-full object-cover"
+            />
+          )}
+          {/* No scrim on this card, so the heart takes the image's corner —
+              the only spot on a framed cover that never lands on the title. */}
+          {like && (
+            <LikeButton
+              {...like}
+              tone="overlay"
+              className="absolute right-1.5 top-1.5 z-20 bg-black/25 backdrop-blur-[2px]"
             />
           )}
         </div>
