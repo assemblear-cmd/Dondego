@@ -95,6 +95,8 @@ model Event {
   contactName      String?
   contactEmail     String?
   contactPhone     String?
+  // House rules / conditions of entry, shown on the public event page.
+  rules            String?
   moderationNotes  String?
   completedAt      DateTime?
 

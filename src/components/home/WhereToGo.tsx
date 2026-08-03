@@ -46,9 +46,9 @@ export function WhereToGo() {
 
   return (
     <section className="border-b border-ink/5 bg-canvas py-5">
-      <Container>
+      <Container size="wide">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <h1 className="min-w-0 text-2xl font-extrabold leading-tight text-ink max-[360px]:text-[1.45rem] sm:text-3xl">
+          <h1 className="min-w-0 font-serif text-2xl font-bold leading-tight text-ink max-[360px]:text-[1.45rem] sm:text-[2rem]">
             {nav.whereToPrefix} <span className="text-coral">{nav.city}</span>
             <span aria-hidden className="ml-1 text-muted">
               ▾

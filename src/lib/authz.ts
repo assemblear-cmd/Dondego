@@ -148,3 +148,12 @@ export async function scannableEvents(user: SessionUser) {
 export function scannerEnabledForEvent(event: { isFree: boolean; scannerAddonPaid: boolean }) {
   return !event.isFree || event.scannerAddonPaid;
 }
+
+/**
+ * Whether a ticket carries a QR code at all. A free event published without
+ * the scanner add-on has nothing to scan it with, so its attendees get a plain
+ * confirmation instead of a code that no door can check.
+ */
+export function ticketQrEnabled(event: { isFree: boolean; scannerAddonPaid: boolean }) {
+  return scannerEnabledForEvent(event);
+}

@@ -1,4 +1,6 @@
 import { prisma } from '@/lib/prisma';
+import { hasDirectLink } from '@/lib/data/showQuery';
+import { amountToMinorUnits } from '@/lib/money';
 import { normalizeEventCategories } from '@/lib/taxonomy';
 
 // A single repertoire entry as pulled from a theater's site, before it is
@@ -45,8 +47,8 @@ function parsePrice(offers: any): { priceCents: number | null; priceText: string
   if (raw == null) return { priceCents: null, priceText: null, currency };
   const num = typeof raw === 'number' ? raw : parseFloat(String(raw).replace(/[^\d.]/g, ''));
   if (!isFinite(num)) return { priceCents: null, priceText: String(raw), currency };
-  // CLP has no minor unit in practice; store CLP * 100 to keep the cents convention.
-  return { priceCents: Math.round(num * 100), priceText: `${num} ${currency}`, currency };
+  // Stored in the currency's minor units — whole pesos for CLP, cents for USD.
+  return { priceCents: amountToMinorUnits(num, currency), priceText: `${num} ${currency}`, currency };
 }
 
 function nodeToShow(node: any, pageUrl: string): ScrapedShow | null {
@@ -118,7 +120,7 @@ export async function extractJsonLdEvents(pageUrl: string): Promise<ScrapedShow[
 // without JSON-LD simply yield 0 shows until a bespoke parser is written, so
 // running it against all sources is safe. Categories are derived from the
 // event title (same approach as the seed), not from the venue type.
-const genericJsonLdScraper: TheaterScraper = {
+export const genericJsonLdScraper: TheaterScraper = {
   key: 'jsonld',
   async fetchShows(theater) {
     const urls = [
@@ -461,7 +463,7 @@ function gamPrice(html: string): { priceCents: number | null; priceText: string 
   if (amounts.length > 0) {
     const amount = Math.min(...amounts);
     return {
-      priceCents: Math.round(amount * 100),
+      priceCents: amountToMinorUnits(amount, 'CLP'),
       priceText: `${new Intl.NumberFormat('es-CL').format(Math.round(amount))} CLP`,
     };
   }
@@ -654,7 +656,7 @@ function lasCondesPrice(events: any[]): { priceCents: number | null; priceText: 
     if (amount != null) {
       const currency = offer?.priceCurrency ?? 'CLP';
       return {
-        priceCents: Math.round(amount * 100),
+        priceCents: amountToMinorUnits(amount, currency),
         priceText: `${new Intl.NumberFormat('es-CL').format(Math.round(amount))} ${currency}`,
       };
     }
@@ -768,8 +770,8 @@ function tecCost(ev: any): { priceCents: number | null; priceText: string | null
     .map((v) => parseFloat(String(v).replace(/[^\d.]/g, '')))
     .filter((n) => isFinite(n));
   if (nums.length) {
-    // Cheapest tier; CLP * 100 keeps the cents convention (CLP has no minor unit).
-    return { priceCents: Math.round(Math.min(...nums) * 100), priceText: ev.cost || null };
+    // Cheapest tier, in the currency's minor units (whole pesos for CLP).
+    return { priceCents: amountToMinorUnits(Math.min(...nums), 'CLP'), priceText: ev.cost || null };
   }
   const cost = typeof ev?.cost === 'string' ? ev.cost.trim() : '';
   if (/liberad|gratis|gratuit|entrada\s+libre/i.test(cost)) return { priceCents: 0, priceText: cost };
@@ -850,7 +852,19 @@ export interface ScrapeResult {
   ok: boolean;
   found: number;
   upserted: number;
+  /** Entries dropped because the source gave no direct link to the event. */
+  skippedLinkless: number;
   error?: string;
+}
+
+/**
+ * The link to the event's own page on the source. Everything the site shows —
+ * dates, prices, booking — lives there, and a listing we cannot open is not
+ * worth storing, so entries pointing nowhere (or merely at the venue's
+ * homepage) are dropped at scrape time.
+ */
+export function directEventUrl(show: Pick<ScrapedShow, 'sourceUrl'>): string | null {
+  return hasDirectLink(show) ? show.sourceUrl!.trim() : null;
 }
 
 /**
@@ -889,7 +903,13 @@ async function scrapeOne(
     try {
       const shows = await scraper.fetchShows(theater);
       let upserted = 0;
+      let skippedLinkless = 0;
       for (const s of shows) {
+        const sourceUrl = directEventUrl(s);
+        if (!sourceUrl) {
+          skippedLinkless++;
+          continue;
+        }
         await prisma.show.upsert({
           where: { theaterId_externalId: { theaterId: theater.id, externalId: s.externalId } },
           create: {
@@ -905,7 +925,7 @@ async function scrapeOne(
             priceText: s.priceText ?? null,
             priceCents: s.priceCents ?? null,
             currency: s.currency ?? 'CLP',
-            sourceUrl: s.sourceUrl ?? null,
+            sourceUrl,
             imageUrl: s.imageUrl ?? null,
             firstSeenAt: now,
             lastSeenAt: now,
@@ -921,7 +941,7 @@ async function scrapeOne(
             priceText: s.priceText ?? null,
             priceCents: s.priceCents ?? null,
             currency: s.currency ?? 'CLP',
-            sourceUrl: s.sourceUrl ?? null,
+            sourceUrl,
             imageUrl: s.imageUrl ?? null,
             lastSeenAt: now,
             isActive: true,
@@ -933,14 +953,14 @@ async function scrapeOne(
         where: { id: theater.id },
         data: { lastScrapedAt: now, lastScrapeOk: true, lastError: null },
       });
-      return { theater: theater.slug, ok: true, found: shows.length, upserted };
+      return { theater: theater.slug, ok: true, found: shows.length, upserted, skippedLinkless };
     } catch (e) {
       const error = e instanceof Error ? e.message : String(e);
       await prisma.theater.update({
         where: { id: theater.id },
         data: { lastScrapedAt: now, lastScrapeOk: false, lastError: error.slice(0, 500) },
       });
-      return { theater: theater.slug, ok: false, found: 0, upserted: 0, error };
+      return { theater: theater.slug, ok: false, found: 0, upserted: 0, skippedLinkless: 0, error };
     }
   }
 }

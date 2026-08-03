@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { errorHandler } from '@/lib/api-error';
-import { requireUser } from '@/lib/authz';
+import { requireUser, ticketQrEnabled } from '@/lib/authz';
 import { ticketQrPayload } from '@/lib/tickets/tokens';
 
 // Single ticket with the QR payload. Ownership mirrors the web ticket page
 // (owner, order owner, buyer email, or admin); non-owned tickets 404 so the
 // endpoint never leaks ticket existence. The QR payload is null for statuses
-// where the web disables the QR code.
+// where the web disables the QR code, and for events with no scanner at all
+// (free events without the add-on) — there is nothing to scan it with.
 
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
   try {
@@ -25,6 +26,8 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
             address: true,
             city: true,
             coverImage: true,
+            isFree: true,
+            scannerAddonPaid: true,
           },
         },
         ticketType: { select: { name: true } },
@@ -49,7 +52,9 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
         checkedInAt: ticket.checkedInAt?.toISOString() ?? null,
         attendeeName: ticket.attendeeName,
         ticketTypeName: ticket.ticketType.name,
-        qrPayload: ticketQrPayload(ticket.status, ticket.token),
+        qrPayload: ticketQrEnabled(ticket.event)
+          ? ticketQrPayload(ticket.status, ticket.token)
+          : null,
         event: {
           id: ticket.event.id,
           title: ticket.event.title,

@@ -2,9 +2,11 @@ import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { organizerBalances } from '@/lib/finance/ledger';
+import { formatDateTime } from '@/lib/format';
 import { formatMoney } from '@/lib/money';
 import { Card, LinkButton } from '@/components/ui';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
+import { EventPosterThumb } from '@/components/organizer/EventPosterThumb';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +16,7 @@ export default async function OrganizerDashboardPage() {
   const [events, soldTickets, checkedIn, balances, payouts, promoOrders] = await Promise.all([
     prisma.event.findMany({
       where: { organizerId: user.id },
-      select: { id: true, title: true, status: true, startsAt: true },
+      select: { id: true, title: true, status: true, startsAt: true, coverImage: true },
       orderBy: { createdAt: 'desc' },
       take: 6,
     }),
@@ -88,12 +90,20 @@ export default async function OrganizerDashboardPage() {
         ) : (
           <div className="space-y-2">
             {events.map((event) => (
-              <Card key={event.id} className="flex items-center justify-between gap-4 p-4">
+              <Card key={event.id} className="flex items-center gap-4 p-4">
                 <Link
                   href={`/organizer/events/${event.id}`}
-                  className="min-w-0 flex-1 truncate font-semibold text-ink no-underline hover:text-coral"
+                  className="flex min-w-0 flex-1 items-center gap-3 no-underline"
                 >
-                  {event.title}
+                  <EventPosterThumb eventId={event.id} title={event.title} coverImage={event.coverImage} className="w-16 sm:w-20" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold text-ink hover:text-coral">
+                      {event.title}
+                    </span>
+                    <span className="mt-0.5 block text-sm text-muted">
+                      {formatDateTime(event.startsAt)}
+                    </span>
+                  </span>
                 </Link>
                 <StatusBadge status={event.status} />
               </Card>

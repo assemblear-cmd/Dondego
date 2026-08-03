@@ -3,12 +3,14 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { Container } from '@/components/ui';
 import { DateStrip, type DayChip } from '@/components/home/DateStrip';
+import { EventCategoryStrip } from '@/components/events/EventCategoryStrip';
 import { ShowTileGrid } from '@/components/shows/ShowTileGrid';
 import { getDictionary } from '@/i18n/config';
 import { getLocale } from '@/i18n/getLocale';
 import { eventCategoryLabel } from '@/i18n/homeNav';
+import { rankCategoryCounts } from '@/lib/data/categoryCounts';
 import { getShowsForDate, isEventCategory, type DateShow } from '@/lib/data/shows';
-import { EVENT_CATEGORIES, type EventCategory } from '@/lib/taxonomy';
+import { type EventCategory } from '@/lib/taxonomy';
 import { addDaysToKey, isDateKey } from '@/lib/weekend';
 
 export const dynamic = 'force-dynamic';
@@ -106,65 +108,42 @@ export default async function DatePage({ params, searchParams }: DatePageProps) 
 
   return (
     <main className="min-h-screen bg-surface dark:bg-canvas">
-      <div className="border-b border-[#1E0A3C]/10 bg-white py-7 text-[#1E0A3C] dark:border-white/10 dark:bg-card dark:text-white">
-        <Container>
-          <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-            <div>
+      <div className="bg-white py-7 text-[#1E0A3C] dark:bg-card dark:text-white">
+        <Container size="wide">
+          {/* Same row shape as the homepage's WhereToGo: heading on the left,
+              the 7-day strip on the right — so picking a date from the home
+              page leaves the strip where the eye already found it. */}
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div className="min-w-0">
               <p className="text-sm font-bold uppercase tracking-wide text-coral">{t.eyebrow}</p>
-              <h1 className="mt-2 text-3xl font-extrabold leading-tight text-[#1E0A3C] sm:text-4xl dark:text-white">
+              <h1 className="mt-2 font-serif text-3xl font-bold leading-tight text-[#1E0A3C] sm:text-4xl dark:text-white">
                 {title}
               </h1>
               <p className="mt-2 text-sm text-[#6F7287] dark:text-white/70">
                 {shows.length} {shows.length === 1 ? t.eventSingular : t.eventsCount}
               </p>
             </div>
-            <Link href="/calendario" className="text-sm font-semibold text-coral no-underline hover:underline">
-              {t.fullCalendar} →
-            </Link>
-          </div>
-
-          <div className="mt-6">
             <DateStrip days={days} ariaLabel={t.pickDateAria} selectedIso={params.date} />
           </div>
-
-          <nav aria-label={t.categoriesAria} className="mt-6 flex gap-2 overflow-x-auto pb-1">
-            <Link
-              href={`/calendario/${params.date}`}
-              aria-current={!activeCategory ? 'page' : undefined}
-              className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold no-underline ${
-                !activeCategory
-                  ? 'bg-coral text-white'
-                  : 'bg-surface text-[#1E0A3C] hover:text-coral dark:bg-white/10 dark:text-white'
-              }`}
-            >
-              {t.allCategories}
-            </Link>
-            {EVENT_CATEGORIES.filter((category) => (counts.get(category) ?? 0) > 0)
-              .sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0))
-              .map((category) => {
-              const count = counts.get(category) ?? 0;
-              const active = activeCategory === category;
-
-              return (
-                <Link
-                  key={category}
-                  href={`/calendario/${params.date}?category=${category}`}
-                  aria-current={active ? 'page' : undefined}
-                  className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold no-underline ${
-                    active
-                      ? 'bg-coral text-white'
-                      : 'bg-surface text-[#1E0A3C] hover:text-coral dark:bg-white/10 dark:text-white'
-                  }`}
-                >
-                  {eventCategoryLabel(locale, category)} <span className="opacity-70">{count}</span>
-                </Link>
-              );
-            })}
-          </nav>
         </Container>
       </div>
 
-      <Container className="py-8">
+      <EventCategoryStrip
+        containerSize="wide"
+        ariaLabel={t.categoriesAria}
+        activeKey={activeCategory ?? 'all'}
+        items={[
+          { key: 'all', label: t.allCategories, href: `/calendario/${params.date}` },
+          ...rankCategoryCounts(counts, activeCategory).map(({ category, count }) => ({
+            key: category,
+            label: eventCategoryLabel(locale, category),
+            href: `/calendario/${params.date}?category=${category}`,
+            count,
+          })),
+        ]}
+      />
+
+      <Container size="wide" className="py-6">
         {shows.length === 0 ? (
           <div className="rounded-lg border border-dashed border-[#1E0A3C]/15 bg-white/70 px-4 py-12 text-center dark:border-white/15 dark:bg-card">
             <p className="text-lg font-semibold text-[#1E0A3C] dark:text-white">{t.emptyTitle}</p>

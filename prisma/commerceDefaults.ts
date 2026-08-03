@@ -87,15 +87,24 @@ export async function syncCommerceDefaults(prisma: PrismaClient): Promise<void> 
  */
 export async function ensureAdminUser(prisma: PrismaClient): Promise<string> {
   const email = process.env.ADMIN_SEED_EMAIL ?? 'admin@dondego.test';
-  const password = process.env.ADMIN_SEED_PASSWORD ?? 'password123';
-  if (!process.env.ADMIN_SEED_PASSWORD) {
+  const configuredPassword = process.env.ADMIN_SEED_PASSWORD;
+  const password = configuredPassword ?? 'password123';
+  if (!configuredPassword) {
     console.warn('ADMIN_SEED_PASSWORD not set — using the local demo default. Do not use in production.');
   }
   const passwordHash = await bcrypt.hash(password, 10);
   await prisma.user.upsert({
     where: { email },
     create: { email, passwordHash, name: 'DondeGO Admin', role: 'admin' },
-    update: { role: 'admin' },
+    // Rotating the password is the only way back into the admin account: hosts
+    // keep ADMIN_SEED_PASSWORD write-only, so a lost one cannot be read back
+    // anywhere. Before this, an existing admin kept its old password however
+    // many times the script ran — the rotation looked like it had worked and
+    // had not.
+    //
+    // Only rotate when the variable was set on purpose: the local fallback
+    // must never overwrite a real deployment's password.
+    update: configuredPassword ? { role: 'admin', passwordHash } : { role: 'admin' },
   });
   return email;
 }

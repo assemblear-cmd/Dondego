@@ -4,7 +4,7 @@ import type { Event } from '@/types';
 import { Card, Badge, CoverPlaceholder } from '@/components/ui';
 import { categoryLabel, categoryEmoji } from '@/lib/categories';
 import { formatDate, formatTime } from '@/lib/format';
-import { formatTicketPrice } from '@/lib/money';
+import { formatPriceLabel } from '@/lib/money';
 
 interface EventCardProps {
   event: Event & { ticketTypes: TicketType[] };
@@ -56,7 +56,7 @@ export function EventCard({ event }: EventCardProps) {
               <span className="text-sm font-medium text-success">Free</span>
             ) : (
               <span className="text-sm font-medium text-ink">
-                From {formatTicketPrice(cheapestTicket.priceCents, cheapestTicket.currency)}
+                From {formatPriceLabel(cheapestTicket.priceCents, cheapestTicket.currency)}
               </span>
             )}
           </div>

@@ -20,6 +20,8 @@ async function main() {
   console.log(`  Retention days:              ${result.retentionDays}`);
   console.log(`  Cutoff:                      ${result.cutoff}`);
   console.log(`  Stale scraped shows matched: ${result.shows.matched}`);
+  console.log(`    · already over:             ${result.shows.pastMatched}`);
+  console.log(`    · no direct event link:     ${result.shows.linklessMatched}`);
   console.log(`  Stale scraped shows deleted: ${result.shows.deleted}`);
   console.log(`  Organizer events to finish:  ${result.organizerEvents.completedMatched}`);
   console.log(`  Organizer events completed:  ${result.organizerEvents.completed}`);

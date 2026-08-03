@@ -1,5 +1,5 @@
 import type { ListedShow } from '@/lib/data/shows';
-import { formatListingPrice } from '@/lib/format';
+import { formatPriceLabel } from '@/lib/money';
 import { EVENT_CATEGORIES } from '@/lib/taxonomy';
 import { santiagoDateKey, weekendWindow } from '@/lib/weekend';
 
@@ -48,7 +48,7 @@ export function unprefixedId(wireId: string, kind: 'native' | 'scraped'): string
 
 export function mobileEventSummary(show: ListedShow): MobileEventSummary {
   const native = isNativeListedShow(show);
-  const priceText = show.priceText?.trim() || formatListingPrice(show.priceCents, show.currency);
+  const priceText = show.priceText?.trim() || formatPriceLabel(show.priceCents, show.currency);
 
   return {
     id: `${native ? 'event' : 'show'}_${show.id}`,

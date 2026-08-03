@@ -19,6 +19,10 @@
     "db:sync-commerce": "tsx prisma/sync-commerce.ts",
     "db:scrape": "tsx prisma/run-scrape.ts",
     "db:cleanup-events": "tsx prisma/cleanup-events.ts",
+    "db:fix-clp-prices": "tsx prisma/fix-clp-prices.ts",
+    "db:sources-health": "tsx prisma/sources-health.ts",
+    "db:recategorize": "tsx prisma/recategorize-shows.ts",
+    "db:audit-weekend": "tsx prisma/audit-weekend.ts",
     "db:reset": "prisma db push --force-reset && tsx prisma/seed.ts",
     "setup": "prisma db push && tsx prisma/seed.ts"
   },
@@ -27,6 +31,7 @@
   },
   "dependencies": {
     "@prisma/client": "5.22.0",
+    "@vercel/blob": "^2.6.1",
     "bcryptjs": "2.4.3",
     "clsx": "2.1.1",
     "jose": "5.9.6",

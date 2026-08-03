@@ -1,0 +1,79 @@
+import type { MetadataRoute } from 'next';
+import { addDaysToKey, santiagoDateKey } from '@/lib/weekend';
+
+// Canonical site URL and the sitemap contents. Kept out of app/sitemap.ts so
+// the URL set can be unit-tested without a database.
+
+const FALLBACK_SITE_URL = 'https://dondego.cl';
+
+/** Absolute origin of the deployed site, without a trailing slash. */
+export function siteUrl(): string {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL || process.env.APP_URL || FALLBACK_SITE_URL;
+  const withScheme = /^https?:\/\//.test(configured) ? configured : `https://${configured}`;
+  return withScheme.replace(/\/+$/, '');
+}
+
+export function absoluteUrl(path: string): string {
+  return `${siteUrl()}${path.startsWith('/') ? path : `/${path}`}`;
+}
+
+/**
+ * Public, indexable routes. Everything behind a login — /admin, /organizer,
+ * /dashboard, /account, /orders, /checkout and the ticket-buying steps — is
+ * deliberately absent here and disallowed in robots.txt.
+ */
+export const STATIC_ROUTES: { path: string; changeFrequency: 'daily' | 'weekly'; priority: number }[] = [
+  { path: '/', changeFrequency: 'daily', priority: 1 },
+  { path: '/events', changeFrequency: 'daily', priority: 0.9 },
+  { path: '/calendario', changeFrequency: 'daily', priority: 0.9 },
+  { path: '/fin-de-semana', changeFrequency: 'daily', priority: 0.8 },
+  { path: '/teatros', changeFrequency: 'weekly', priority: 0.7 },
+  { path: '/lectures', changeFrequency: 'weekly', priority: 0.5 },
+];
+
+/** Day pages worth indexing — the same window the calendar itself lists. */
+export const SITEMAP_CALENDAR_DAYS = 31;
+
+/** Hard cap on event URLs, well under the 50.000-per-sitemap limit. */
+export const SITEMAP_EVENT_LIMIT = 5000;
+
+export type SitemapEvent = {
+  id: string;
+  /** Best available freshness signal; Event has no updatedAt column. */
+  lastModified?: Date | null;
+};
+
+export function buildSitemap(options: {
+  now: Date;
+  events: SitemapEvent[];
+  calendarDays?: number;
+}): MetadataRoute.Sitemap {
+  const { now, events } = options;
+  const calendarDays = options.calendarDays ?? SITEMAP_CALENDAR_DAYS;
+
+  const staticEntries: MetadataRoute.Sitemap = STATIC_ROUTES.map((route) => ({
+    url: absoluteUrl(route.path),
+    lastModified: now,
+    changeFrequency: route.changeFrequency,
+    priority: route.priority,
+  }));
+
+  // Day pages exist for every date, but only the ones the calendar covers hold
+  // content worth crawling.
+  const todayKey = santiagoDateKey(now);
+  const dayEntries: MetadataRoute.Sitemap = Array.from({ length: calendarDays }, (_, i) => ({
+    url: absoluteUrl(`/calendario/${addDaysToKey(todayKey, i)}`),
+    lastModified: now,
+    changeFrequency: 'daily' as const,
+    priority: i === 0 ? 0.8 : 0.6,
+  }));
+
+  const eventEntries: MetadataRoute.Sitemap = events.slice(0, SITEMAP_EVENT_LIMIT).map((event) => ({
+    url: absoluteUrl(`/events/${event.id}`),
+    lastModified: event.lastModified ?? now,
+    changeFrequency: 'weekly' as const,
+    priority: 0.7,
+  }));
+
+  return [...staticEntries, ...dayEntries, ...eventEntries];
+}

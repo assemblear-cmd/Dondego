@@ -3,14 +3,18 @@ import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { isAdmin } from '@/lib/authz';
+import { eventLocationLine } from '@/lib/event-display';
 import { isEventEditable } from '@/lib/event-status';
 import { formatDateTime } from '@/lib/format';
 import { eventFinance } from '@/lib/finance/ledger';
 import { formatMoney } from '@/lib/money';
-import { Card } from '@/components/ui';
+import { Card, TitlePoster } from '@/components/ui';
+import { eventHasHistory } from '@/lib/organizer/event-deletion';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
 import { SubmitEventButton } from '@/components/organizer/SubmitEventButton';
+import { DeleteEventButton } from '@/components/organizer/DeleteEventButton';
 import { EventForm } from '@/components/organizer/EventForm';
+import { getLocale } from '@/i18n/getLocale';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,6 +35,7 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
   if (!event || (!isAdmin(user) && event.organizerId !== user.id)) notFound();
 
   const finance = await eventFinance(event.id);
+  const deletable = !(await eventHasHistory(event.id));
   const editable = isEventEditable(event.status);
   const sold = event.ticketTypes.reduce((sum, tt) => sum + tt.sold, 0);
   const archived = ['ARCHIVED', 'CANCELLED', 'COMPLETED'].includes(event.status);
@@ -41,7 +46,8 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
         <div className="min-w-0">
           <h1 className="truncate text-2xl font-bold text-ink">{event.title}</h1>
           <p className="mt-1 text-sm text-muted">
-            {formatDateTime(event.startsAt)} · {event.venue} · {event.isFree ? 'Free event' : 'Paid event'}
+            {formatDateTime(event.startsAt)} · {eventLocationLine(event)} ·{' '}
+            {event.isFree ? 'Free event' : 'Paid event'}
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -120,14 +126,15 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
 
         <Card className="overflow-hidden">
           {event.coverImage ? (
+            // eslint-disable-next-line @next/next/no-img-element
             <img
               alt={`${event.title} poster`}
               className="aspect-[4/3] w-full object-cover"
               src={event.coverImage}
             />
           ) : (
-            <div className="flex aspect-[4/3] items-center justify-center bg-surface text-sm text-muted">
-              No poster
+            <div className="relative aspect-[4/3] w-full">
+              <TitlePoster title={event.title} />
             </div>
           )}
           <div className="space-y-1 p-4 text-sm">
@@ -145,19 +152,20 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
           <h2 className="mb-3 text-lg font-bold text-ink">Edit event</h2>
           <EventForm
             mode="edit"
+            locale={getLocale()}
             eventId={event.id}
             initial={{
               title: event.title,
               shortDescription: event.shortDescription ?? '',
               description: event.description,
               category: event.category,
-              venue: event.venue,
               address: event.address,
               city: event.city,
               startsAt: event.startsAt.toISOString().slice(0, 16),
               endsAt: event.endsAt.toISOString().slice(0, 16),
               eventType: event.isFree ? 'free' : 'paid',
               coverImage: event.coverImage,
+              rules: event.rules ?? '',
               contactName: event.contactName ?? '',
               contactEmail: event.contactEmail ?? '',
               contactPhone: event.contactPhone ?? '',
@@ -169,6 +177,23 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
           Editing is locked after the event is sent to moderation.
         </Card>
       )}
+
+      <Card className="p-4">
+        <p className="text-sm font-semibold text-ink">Delete event</p>
+        {deletable ? (
+          <>
+            <p className="mb-3 mt-1 text-sm text-muted">
+              Removes the event and its ticket types for good. This cannot be undone.
+            </p>
+            <DeleteEventButton eventId={event.id} title={event.title} />
+          </>
+        ) : (
+          <p className="mt-1 text-sm text-muted">
+            This event has tickets, orders or paid promotion attached, so its record is kept.
+            Cancel or archive it instead of deleting.
+          </p>
+        )}
+      </Card>
     </div>
   );
 }

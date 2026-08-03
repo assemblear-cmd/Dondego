@@ -32,10 +32,44 @@ export function isDateKey(value: string | undefined | null): value is string {
   );
 }
 
+const FALLBACK_OFFSET = '-04:00';
+
+/**
+ * UTC offset in force in Santiago at `at`, as "-04:00" / "-03:00". Chile runs
+ * DST (-03:00 roughly September–April), so a hardcoded offset shifts every day
+ * boundary by an hour for half the year — which silently moves events in and
+ * out of the weekend/day windows.
+ */
+export function santiagoOffset(at: Date): string {
+  let name: string | undefined;
+  try {
+    name = new Intl.DateTimeFormat('en-US', { timeZone: DISPLAY_TZ, timeZoneName: 'longOffset' })
+      .formatToParts(at)
+      .find((part) => part.type === 'timeZoneName')?.value;
+  } catch {
+    // `longOffset` needs full ICU. On a runtime without it, winter time is a
+    // better answer than a crashed page.
+    return FALLBACK_OFFSET;
+  }
+  const match = name ? /GMT([+-])(\d{1,2})(?::(\d{2}))?/.exec(name) : null;
+  if (!match) return FALLBACK_OFFSET;
+  const [, sign, hours, minutes = '00'] = match;
+  return `${sign}${hours.padStart(2, '0')}:${minutes}`;
+}
+
+/** Instant of local midnight in Santiago on `dateKey`. */
+export function santiagoMidnight(dateKey: string): Date {
+  // Resolve twice: the first pass uses the offset at midday UTC on that date to
+  // land close, the second uses the offset actually in force at that instant,
+  // which settles the DST-transition days.
+  const probe = new Date(`${dateKey}T00:00:00${santiagoOffset(new Date(`${dateKey}T12:00:00Z`))}`);
+  return new Date(`${dateKey}T00:00:00${santiagoOffset(probe)}`);
+}
+
 export function dateKeyRange(dateKey: string): { start: Date; endExclusive: Date } {
   return {
-    start: new Date(`${dateKey}T00:00:00-04:00`),
-    endExclusive: new Date(`${addDaysToKey(dateKey, 1)}T00:00:00-04:00`),
+    start: santiagoMidnight(dateKey),
+    endExclusive: santiagoMidnight(addDaysToKey(dateKey, 1)),
   };
 }
 

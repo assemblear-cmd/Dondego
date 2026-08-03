@@ -1,4 +1,4 @@
-# Afisha 🎟️
+# DondeGO 🎟️
 
 **Discover and sell tickets to events.** Afisha is an Eventbrite-style MVP — a full‑stack web app where visitors search and book tickets, and organizers publish their own events. Built with Next.js 14, TypeScript, Prisma and Tailwind CSS.
 
@@ -46,7 +46,7 @@
 | `/dashboard` | Organizer dashboard (event sales overview) |
 | `/dashboard/events/new` | Create‑event form (organizer only) |
 
-API (Next.js Route Handlers): `POST /api/auth/{register,login,logout}`, `GET /api/auth/me`, `GET/POST /api/events`, `GET /api/events/[id]`, `POST /api/orders`.
+API (Next.js Route Handlers): `POST /api/auth/{register,login,logout}`, `GET /api/auth/me`, `GET/POST /api/events`, `GET /api/events/[id]`, `POST /api/checkout` (Stripe-backed ticket checkout).
 
 ---
 
@@ -119,7 +119,7 @@ Order (buyerName, buyerEmail, totalCents, status, eventId, userId?)
 afisha-website/
 ├── prisma/
 │   ├── schema.prisma        # Models: User, Event, TicketType, Order, OrderItem
-│   └── seed.ts              # 3 users + 12 events + ticket types (idempotent)
+│   └── seed.ts              # 3 users + 7 Santiago events + ticket types (idempotent)
 ├── src/
 │   ├── app/
 │   │   ├── layout.tsx       # Root layout: Header + Footer
@@ -133,14 +133,13 @@ afisha-website/
 │   │   ├── orders/[id]/page.tsx      # Confirmation
 │   │   ├── login/ · register/        # Auth pages
 │   │   ├── dashboard/                # Organizer dashboard + create event
-│   │   └── api/                      # auth · events · orders route handlers
+│   │   └── api/                      # auth · events · checkout route handlers
 │   ├── components/
 │   │   ├── ui/        # Button, Input, Select, Field, Badge, Card, Container, …
 │   │   ├── layout/    # Header, Footer
-│   │   ├── events/    # EventCard, EventGrid, SearchBar, CategoryFilter, TicketSelector, CreateEventForm
-│   │   ├── auth/      # AuthForm
-│   │   └── checkout/  # CheckoutForm
-│   ├── lib/           # prisma, auth, validations, format, categories
+│   │   ├── events/    # EventCard, EventGrid, SearchBar, CategoryFilter, TicketPurchase
+│   │   └── auth/      # AuthForm
+│   ├── lib/           # prisma, auth, validations, rate-limit, format, categories
 │   └── types/         # shared TypeScript types
 ├── tests/
 │   ├── unit/          # Vitest: format + validation (card/Luhn/zod)
@@ -177,10 +176,21 @@ npm run dev               # http://localhost:3000
 | `npm run setup` | Push schema + seed the database |
 | `npm run db:seed` | Re‑seed only |
 | `npm run db:reset` | Wipe + recreate + re‑seed |
+| `npm run db:scrape` | Pull every active source's repertoire into `Show` |
+| `npm run db:cleanup-events` | Delete listings that are over or have no direct event link (`--dry-run` to preview) |
+| `npm run db:audit-weekend` | Read‑only diff: what the sources list this weekend vs. what is stored |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | Next.js ESLint |
 | `npm test` | Vitest unit tests |
 | `npm run test:e2e` | Playwright E2E (auto‑starts a server on :3100) |
+
+> **Schema changes ship separately from code.** This project uses `prisma db push`,
+> not migrations, so a new column in `schema.prisma` does not reach the deployed
+> database on its own. Prisma lists every declared column in each query, so
+> deploying a model change before pushing it makes the database reject those
+> queries and every page that reads that model returns a server error. Run
+> `npm run db:push` against the target database **before** the deploy that
+> introduces the field.
 
 ## Demo accounts
 

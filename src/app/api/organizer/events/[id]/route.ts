@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { ApiError, errorHandler } from '@/lib/api-error';
 import { requireOrganizer, requireEventOwnership } from '@/lib/authz';
 import { organizerEventSchema } from '@/lib/organizer/validation';
+import { eventHasHistory } from '@/lib/organizer/event-deletion';
 import { isEventEditable } from '@/lib/event-status';
 
 // Organizer edits are only allowed while the event is DRAFT or REJECTED;
@@ -32,7 +34,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     const updated = await prisma.event.update({
       where: { id: event.id },
       data: {
-        ...(data.title !== undefined && { title: data.title }),
+        ...(data.title !== undefined && data.title !== '' && { title: data.title }),
         ...(data.shortDescription !== undefined && {
           shortDescription: data.shortDescription || null,
         }),
@@ -40,20 +42,55 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
         ...(data.category !== undefined && { category: data.category }),
         ...(data.venue !== undefined && { venue: data.venue }),
         ...(data.address !== undefined && { address: data.address }),
-        ...(data.city !== undefined && { city: data.city }),
+        ...(data.city !== undefined && data.city !== '' && { city: data.city }),
         startsAt,
         endsAt,
-        ...(data.coverImage !== undefined && data.coverImage !== '' && {
-          coverImage: data.coverImage,
-        }),
+        // An empty value clears the poster back to the black title card, so
+        // "remove the image" is a thing the organizer can actually do.
+        ...(data.coverImage !== undefined && { coverImage: data.coverImage }),
         ...(data.eventType !== undefined && { isFree: data.eventType === 'free' }),
-        ...(data.contactName !== undefined && { contactName: data.contactName }),
-        ...(data.contactEmail !== undefined && { contactEmail: data.contactEmail }),
+        ...(data.rules !== undefined && { rules: data.rules || null }),
+        ...(data.contactName !== undefined && { contactName: data.contactName || null }),
+        ...(data.contactEmail !== undefined && { contactEmail: data.contactEmail || null }),
         ...(data.contactPhone !== undefined && { contactPhone: data.contactPhone || null }),
       },
     });
 
     return NextResponse.json({ event: { id: updated.id, status: updated.status } });
+  } catch (error) {
+    return errorHandler(error);
+  }
+}
+
+// Only events with no history can be deleted — see `eventHasHistory` for what
+// counts and why. Everything else is archived or cancelled instead.
+export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+  try {
+    const user = await requireOrganizer();
+    const event = await requireEventOwnership(params.id, user);
+
+    if (await eventHasHistory(event.id)) {
+      throw new ApiError(
+        400,
+        'This event has tickets, orders or paid promotion attached and cannot be deleted. Cancel or archive it instead.'
+      );
+    }
+
+    try {
+      await prisma.event.delete({ where: { id: event.id } });
+    } catch (error) {
+      // A sale can land between the counts above and this delete; the foreign
+      // key is the real guard, so translate its error instead of 500-ing.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
+        throw new ApiError(
+          400,
+          'This event picked up activity while you were deleting it. Reload the page and archive it instead.'
+        );
+      }
+      throw error;
+    }
+
+    return NextResponse.json({ ok: true });
   } catch (error) {
     return errorHandler(error);
   }

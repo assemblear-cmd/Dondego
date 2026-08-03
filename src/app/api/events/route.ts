@@ -3,7 +3,30 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { createEventSchema } from '@/lib/validations';
-import { dollarsToCents } from '@/lib/format';
+import { amountToMinorUnits } from '@/lib/money';
+
+// Public projection: never expose organizer contact details (contactName /
+// contactEmail / contactPhone) or internal moderationNotes to unauthenticated
+// callers. Mirrors the field whitelist used by the /api/v1 event routes.
+const PUBLIC_EVENT_SELECT = {
+  id: true,
+  title: true,
+  shortDescription: true,
+  description: true,
+  category: true,
+  venue: true,
+  city: true,
+  address: true,
+  startsAt: true,
+  endsAt: true,
+  coverImage: true,
+  isFree: true,
+  isPublished: true,
+  status: true,
+  createdAt: true,
+  organizer: { select: { id: true, name: true } },
+  ticketTypes: true,
+} as const;
 
 export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl;
@@ -45,7 +68,7 @@ export async function GET(req: NextRequest) {
 
   const events = await prisma.event.findMany({
     where,
-    include: { ticketTypes: true },
+    select: PUBLIC_EVENT_SELECT,
     orderBy: { startsAt: 'asc' },
   });
 
@@ -109,7 +132,10 @@ export async function POST(req: NextRequest) {
       ticketTypes: {
         create: data.ticketTypes.map((tt) => ({
           name: tt.name,
-          priceCents: dollarsToCents(tt.price),
+          // The ticket types created here inherit the schema default currency
+          // (CLP), where the minor unit is the peso itself — a blanket * 100
+          // would have priced every ticket a hundredfold.
+          priceCents: amountToMinorUnits(tt.price, 'CLP'),
           quantity: tt.quantity,
         })),
       },

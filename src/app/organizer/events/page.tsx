@@ -1,9 +1,11 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
+import { eventLocationLine } from '@/lib/event-display';
 import { formatDateTime } from '@/lib/format';
 import { Card, LinkButton } from '@/components/ui';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
+import { EventPosterThumb } from '@/components/organizer/EventPosterThumb';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,6 +21,19 @@ export default async function OrganizerEventsPage() {
     orderBy: { createdAt: 'desc' },
   });
 
+  // Nothing to manage yet, so the tab is one sentence and one button — no
+  // heading, no empty table, nothing else to read past.
+  if (events.length === 0) {
+    return (
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-6 text-center">
+        <p className="text-lg text-muted">You don&apos;t have any events yet.</p>
+        <LinkButton href="/organizer/events/new" variant="primary">
+          Create event
+        </LinkButton>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -28,41 +43,38 @@ export default async function OrganizerEventsPage() {
         </LinkButton>
       </div>
 
-      {events.length === 0 ? (
-        <Card className="p-12 text-center text-muted">
-          You haven&apos;t created any events yet.
-        </Card>
-      ) : (
-        <div className="space-y-3">
-          {events.map((event) => {
-            const sold = event.ticketTypes.reduce((sum, tt) => sum + tt.sold, 0);
-            const capacity = event.ticketTypes.reduce((sum, tt) => sum + tt.quantity, 0);
-            return (
-              <Card key={event.id} className="p-5">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                  <div className="min-w-0 flex-1">
-                    <Link
-                      href={`/organizer/events/${event.id}`}
-                      className="block truncate font-semibold text-ink no-underline hover:text-coral"
-                    >
-                      {event.title}
-                    </Link>
-                    <p className="mt-0.5 text-sm text-muted">
-                      {formatDateTime(event.startsAt)} · {event.venue}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-4 text-sm">
-                    <span className="text-muted">
-                      {sold}/{capacity} sold · {event._count.tickets} checked in
-                    </span>
-                    <StatusBadge status={event.status} />
-                  </div>
+      <div className="space-y-3">
+        {events.map((event) => {
+          const sold = event.ticketTypes.reduce((sum, tt) => sum + tt.sold, 0);
+          const capacity = event.ticketTypes.reduce((sum, tt) => sum + tt.quantity, 0);
+          return (
+            <Card key={event.id} className="p-5">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+                <Link href={`/organizer/events/${event.id}`} className="shrink-0 no-underline">
+                  <EventPosterThumb eventId={event.id} title={event.title} coverImage={event.coverImage} />
+                </Link>
+                <div className="min-w-0 flex-1">
+                  <Link
+                    href={`/organizer/events/${event.id}`}
+                    className="block truncate font-semibold text-ink no-underline hover:text-coral"
+                  >
+                    {event.title}
+                  </Link>
+                  <p className="mt-0.5 text-sm text-muted">
+                    {formatDateTime(event.startsAt)} · {eventLocationLine(event)}
+                  </p>
                 </div>
-              </Card>
-            );
-          })}
-        </div>
-      )}
+                <div className="flex shrink-0 items-center gap-4 text-sm">
+                  <span className="text-muted">
+                    {sold}/{capacity} sold · {event._count.tickets} checked in
+                  </span>
+                  <StatusBadge status={event.status} />
+                </div>
+              </div>
+            </Card>
+          );
+        })}
+      </div>
     </div>
   );
 }

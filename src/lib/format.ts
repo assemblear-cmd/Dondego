@@ -1,44 +1,5 @@
-export function formatPrice(cents: number): string {
-  if (cents <= 0) return 'Free';
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-  }).format(cents / 100);
-}
-
-export function centsToDollars(cents: number): number {
-  return cents / 100;
-}
-
-export function dollarsToCents(d: number): number {
-  return Math.round(d * 100);
-}
-
-function clpListingAmount(value: number): number {
-  // Scraped Show rows historically store CLP as pesos * 100, while organizer
-  // TicketType rows store CLP as whole pesos. Accept both in listings.
-  return value >= 100000 ? Math.round(value / 100) : value;
-}
-
-export function formatListingPrice(
-  priceCents: number | null,
-  currency = 'CLP',
-  freeLabel = 'Free',
-  priceText?: string | null
-): string {
-  if (priceCents == null) return priceText?.trim() ?? '';
-  if (priceCents <= 0) return freeLabel;
-
-  const upper = currency.toUpperCase();
-  if (upper === 'CLP') {
-    return `${new Intl.NumberFormat('es-CL').format(clpListingAmount(priceCents))} ${upper}`;
-  }
-
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: upper,
-  }).format(priceCents / 100);
-}
+// Prices are not formatted here: `formatPriceLabel` in src/lib/money.ts is the
+// single formatter for every amount a visitor reads.
 
 // This is a Santiago-only listings app, so dates render in America/Santiago
 // regardless of the server's timezone (UTC on Vercel). Without this, stored
