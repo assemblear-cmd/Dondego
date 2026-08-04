@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import { EVENT_COVER_UPLOAD_PREFIX } from '@/lib/cover-image';
 import { consumeRateLimit, tooManyRequests } from '@/lib/rate-limit';
+import { readR2Config, uploadToR2 } from '@/lib/storage/r2';
 
 export const runtime = 'nodejs';
 
@@ -16,6 +17,16 @@ const MIME_EXTENSIONS: Record<string, string> = {
   'image/png': '.png',
   'image/webp': '.webp',
 };
+
+// A failed upload must not look like a saved poster: say so, and name the way
+// out that always works.
+function storeFailed(store: string, error: unknown) {
+  console.error(`${store} upload failed:`, error);
+  return NextResponse.json(
+    { error: 'Could not store the poster image. Try again, or paste an image URL instead.' },
+    { status: 502 }
+  );
+}
 
 export async function POST(req: NextRequest) {
   const user = await getCurrentUser();
@@ -57,9 +68,28 @@ export async function POST(req: NextRequest) {
   // Vercel runs this on a read-only filesystem, and `public/` is served from
   // the build output — a poster written to disk there fails outright, and on a
   // runtime that allowed the write it would 404 and vanish with the instance.
-  // So when a Blob store is configured the file goes there; the disk path stays
-  // for local development, where there is no token and the dev server does
-  // serve `public/` from disk.
+  // So when object storage is configured the file goes there; the disk path
+  // stays for local development, where nothing is configured and the dev server
+  // does serve `public/` from disk.
+  //
+  // Cloudflare R2 is the preferred store and wins when both are set; the Vercel
+  // Blob branch stays so an environment already running on Blob keeps working
+  // until its R2_* vars are in place.
+  const r2 = readR2Config();
+  if (r2) {
+    try {
+      const url = await uploadToR2({
+        body: Buffer.from(await file.arrayBuffer()),
+        config: r2,
+        contentType: file.type,
+        key: `events/${filename}`,
+      });
+      return NextResponse.json({ url }, { status: 201 });
+    } catch (error) {
+      return storeFailed('R2', error);
+    }
+  }
+
   if (process.env.BLOB_READ_WRITE_TOKEN) {
     try {
       const { put } = await import('@vercel/blob');
@@ -69,13 +99,7 @@ export async function POST(req: NextRequest) {
       });
       return NextResponse.json({ url: blob.url }, { status: 201 });
     } catch (error) {
-      // A failed upload must not look like a saved poster: say so, and name the
-      // way out that always works.
-      console.error('Blob upload failed:', error);
-      return NextResponse.json(
-        { error: 'Could not store the poster image. Try again, or paste an image URL instead.' },
-        { status: 502 }
-      );
+      return storeFailed('Blob', error);
     }
   }
 
