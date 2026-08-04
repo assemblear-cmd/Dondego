@@ -6,6 +6,7 @@ import { requireOrganizer, requireEventOwnership } from '@/lib/authz';
 import { organizerEventSchema } from '@/lib/organizer/validation';
 import { eventHasHistory } from '@/lib/organizer/event-deletion';
 import { isEventEditable } from '@/lib/event-status';
+import { deleteStoredCovers } from '@/lib/storage/event-cover';
 
 // Organizer edits are only allowed while the event is DRAFT or REJECTED;
 // anything after submission is admin territory.
@@ -56,6 +57,13 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       },
     });
 
+    // Swapping or clearing the poster orphans the old file — nothing else ever
+    // refers to it. Only after the row is committed, and only if the URL really
+    // changed, so a save that left the poster alone never touches storage.
+    if (updated.coverImage !== event.coverImage) {
+      await deleteStoredCovers([event.coverImage]);
+    }
+
     return NextResponse.json({ event: { id: updated.id, status: updated.status } });
   } catch (error) {
     return errorHandler(error);
@@ -89,6 +97,13 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
       }
       throw error;
     }
+
+    // The row is gone, so nothing points at its poster any more. Deleted after
+    // the row rather than before: a delete that turns out to be blocked must
+    // not have destroyed the artwork of an event that still exists. A failure
+    // here is logged inside deleteStoredCovers and never fails the request —
+    // the event is already deleted, which is what the organizer asked for.
+    await deleteStoredCovers([event.coverImage]);
 
     return NextResponse.json({ ok: true });
   } catch (error) {

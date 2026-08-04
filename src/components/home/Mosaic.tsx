@@ -4,6 +4,7 @@ import { TILE_GRID_CLASS, planTiles } from '@/components/shows/tileLayout';
 import { getLocale } from '@/i18n/getLocale';
 import { eventCategoryLabel, getHomeNav } from '@/i18n/homeNav';
 import type { ListedShow } from '@/lib/data/shows';
+import { listedShowLikeKey, nativeLikeKey } from '@/lib/likes';
 import type { PromotedTile } from '@/lib/promotion/homepage';
 import { FEATURED_EVENT_CATEGORIES, type EventCategory } from '@/lib/taxonomy';
 
@@ -96,6 +97,8 @@ export function Mosaic({
   items,
   promoted = [],
   preferredCategories,
+  likedKeys,
+  signedIn = false,
 }: {
   items: ListedShow[];
   // Paid tile placements keyed by mosaic position (1..7); slots without an
@@ -103,6 +106,9 @@ export function Mosaic({
   promoted?: PromotedTile[];
   // Signed-in visitor's onboarding picks: these categories lead the grid.
   preferredCategories?: string[];
+  // Like keys the visitor has already saved; empty for anonymous readers.
+  likedKeys?: Set<string>;
+  signedIn?: boolean;
 }) {
   const locale = getLocale();
   const nav = getHomeNav(locale);
@@ -122,10 +128,17 @@ export function Mosaic({
             const promo = promotedByPosition.get(i + 1);
 
             if (promo) {
+              const promoKey = nativeLikeKey(promo.eventId);
               return (
                 <Tile
                   key={`promo-${promo.position}`}
                   href={`/events/${promo.eventId}`}
+                  like={{
+                    targetKey: promoKey,
+                    liked: likedKeys?.has(promoKey) ?? false,
+                    signedIn,
+                    locale,
+                  }}
                   className={span}
                   prominent={prominent}
                   title={promo.title}
@@ -143,11 +156,19 @@ export function Mosaic({
 
             const cat = tile.category;
             const show = tile.kind === 'show' ? tile.show : null;
+            // A tile standing for a category is not an event, so it has
+            // nothing to save.
+            const likeKey = show ? listedShowLikeKey(show) : null;
 
             return (
               <Tile
                 key={tile.kind === 'show' ? tile.show.id : cat}
                 href={show?.sourceUrl ?? '/teatros'}
+                like={
+                  likeKey
+                    ? { targetKey: likeKey, liked: likedKeys?.has(likeKey) ?? false, signedIn, locale }
+                    : undefined
+                }
                 external={!!show?.sourceUrl}
                 className={span}
                 prominent={prominent}

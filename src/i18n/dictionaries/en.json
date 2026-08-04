@@ -12,7 +12,8 @@
     "greeting": "Hi",
     "searchPlaceholder": "Search events",
     "locationPlaceholder": "Location",
-    "searchAria": "Search"
+    "searchAria": "Search",
+    "saved": "Saved"
   },
   "home": {
     "heroBadge": "Find your scene",
@@ -80,5 +81,16 @@
     "emptyText": "Try another category or return to the full calendar.",
     "free": "Free",
     "tba": "Time TBA"
+  },
+  "saved": {
+    "metaTitle": "Saved — DondeGO",
+    "eyebrow": "Your list",
+    "title": "Saved",
+    "itemSingular": "saved event",
+    "itemsCount": "saved events",
+    "emptyTitle": "You haven't saved anything yet.",
+    "emptyText": "Tap the heart on any event and it will show up here.",
+    "emptyCta": "See what's on",
+    "tba": "Date TBA"
   }
 }

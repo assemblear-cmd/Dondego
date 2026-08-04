@@ -4,6 +4,7 @@ import { Mosaic, mosaicShowIds } from '@/components/home/Mosaic';
 import { WeekendFeature } from '@/components/home/WeekendFeature';
 import { getCurrentUser } from '@/lib/auth';
 import { getUpcomingShows } from '@/lib/data/shows';
+import { getLikedKeys } from '@/lib/likes';
 import { getUserPreferences, prioritizeListedShows } from '@/lib/personalization';
 import { getActivePromotedTiles } from '@/lib/promotion/homepage';
 
@@ -19,6 +20,7 @@ export default async function HomePage() {
   // Paid homepage tile placements (approved/live, window covering now).
   // Positions without one keep the normal mosaic content.
   const promoted = Array.from((await getActivePromotedTiles()).values());
+  const likedKeys = await getLikedKeys(user?.id);
 
   return (
     <main>
@@ -28,6 +30,8 @@ export default async function HomePage() {
         items={personalizedShows}
         promoted={promoted}
         preferredCategories={prefs?.preferredCategories}
+        likedKeys={likedKeys}
+        signedIn={!!user}
       />
       {/* The weekend tiles must not repeat what the mosaic just showed — which
           means asking the mosaic in the order it actually renders, preferences

@@ -3,6 +3,7 @@ import { isEventCategory } from '@/lib/data/shows';
 import { hasDirectLink } from '@/lib/data/showQuery';
 import { isNativeListedShow } from '@/lib/mobile/events';
 import { formatTime } from '@/lib/format';
+import { listedShowLikeKey } from '@/lib/likes';
 import { formatPriceLabel } from '@/lib/money';
 import type { EventCategory } from '@/lib/taxonomy';
 import { Tile } from './Tile';
@@ -57,6 +58,9 @@ type ShowTileGridProps = {
   locale: Locale;
   shows: TileShow[];
   tbaLabel: string;
+  /** Like keys the visitor has already saved; empty for anonymous readers. */
+  likedKeys?: Set<string>;
+  signedIn?: boolean;
 };
 
 function localeTag(locale: string): string {
@@ -78,7 +82,15 @@ function primaryCategory(show: TileShow): EventCategory {
   return show.categories.find(isEventCategory) ?? 'otros';
 }
 
-export function ShowTileGrid({ activeCategory, freeLabel, locale, shows, tbaLabel }: ShowTileGridProps) {
+export function ShowTileGrid({
+  activeCategory,
+  freeLabel,
+  locale,
+  shows,
+  tbaLabel,
+  likedKeys,
+  signedIn = false,
+}: ShowTileGridProps) {
   // A tile has to open the event itself. Anything without its own link is left
   // out rather than dropped on a venue homepage; the listing queries already
   // exclude those, so this is the last line of defence.
@@ -96,10 +108,12 @@ export function ShowTileGrid({ activeCategory, freeLabel, locale, shows, tbaLabe
         });
         const timeLabel = show.startsAt ? formatTime(show.startsAt.toISOString(), locale) : null;
         const dayLabel = show.startsAt ? dayLabelFromDate(show.startsAt, locale) : tbaLabel;
+        const likeKey = listedShowLikeKey(show);
 
         return (
           <Tile
             key={show.id}
+            like={{ targetKey: likeKey, liked: likedKeys?.has(likeKey) ?? false, signedIn, locale }}
             href={href}
             external={href.startsWith('http')}
             className={placements[index].className}

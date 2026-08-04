@@ -12,7 +12,8 @@
     "greeting": "Hola",
     "searchPlaceholder": "Buscar eventos",
     "locationPlaceholder": "Ubicación",
-    "searchAria": "Buscar"
+    "searchAria": "Buscar",
+    "saved": "Guardados"
   },
   "home": {
     "heroBadge": "Encuentra tu ambiente",
@@ -80,5 +81,16 @@
     "emptyText": "Prueba otra categoría o vuelve al calendario completo.",
     "free": "Gratis",
     "tba": "Hora por confirmar"
+  },
+  "saved": {
+    "metaTitle": "Guardados — DondeGO",
+    "eyebrow": "Tu lista",
+    "title": "Guardados",
+    "itemSingular": "evento guardado",
+    "itemsCount": "eventos guardados",
+    "emptyTitle": "Todavía no guardaste nada.",
+    "emptyText": "Toca el corazón en cualquier evento y aparecerá acá.",
+    "emptyCta": "Ver la cartelera",
+    "tba": "Fecha por confirmar"
   }
 }
