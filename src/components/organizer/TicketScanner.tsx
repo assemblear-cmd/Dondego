@@ -4,6 +4,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import jsQR from 'jsqr';
 import { Button, Card, Field, Input, Select } from '@/components/ui';
+import {
+  SCAN_CROP_FRACTION,
+  centeredCrop,
+  holdMsForResult,
+  toneForResult,
+} from '@/lib/tickets/scan-ui';
 
 // Camera QR scanner with server-side verification. Decoding prefers the
 // native BarcodeDetector API (Chrome/Android) and falls back to jsQR frame
@@ -38,10 +44,61 @@ declare global {
   }
 }
 
+// Torch is behind a vendor-specific constraint that TS does not model.
+type TorchConstraint = MediaTrackConstraintSet & { torch?: boolean };
+
 const RESULT_TONES: Record<string, string> = {
-  VALID: 'border-green-500 bg-green-50 dark:bg-green-900/30',
-  ALREADY_USED: 'border-amber-500 bg-amber-50 dark:bg-amber-900/30',
+  success: 'border-green-500 bg-green-50 dark:bg-green-900/30',
+  warning: 'border-amber-500 bg-amber-50 dark:bg-amber-900/30',
+  danger: 'border-red-500 bg-red-50 dark:bg-red-900/30',
 };
+
+const RESULT_TEXT_TONES: Record<string, string> = {
+  success: 'text-green-700 dark:text-green-400',
+  warning: 'text-amber-700 dark:text-amber-400',
+  danger: 'text-red-700 dark:text-red-400',
+};
+
+/**
+ * Audible and haptic confirmation. At a door the screen is rarely being
+ * watched — the beep is what staff actually go by, so a valid ticket and a
+ * rejected one have to sound different.
+ */
+function useScanFeedback() {
+  const audioRef = useRef<AudioContext | null>(null);
+
+  return useCallback((result: string) => {
+    const tone = toneForResult(result);
+    if (typeof navigator !== 'undefined' && navigator.vibrate) {
+      navigator.vibrate(tone === 'success' ? 60 : tone === 'warning' ? [60, 90, 60] : 220);
+    }
+
+    try {
+      const Ctor =
+        window.AudioContext ??
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!Ctor) return;
+      const context = (audioRef.current ??= new Ctor());
+      // Autoplay policies suspend the context until a gesture; starting the
+      // camera is one, so by the time we beep it can be resumed.
+      if (context.state === 'suspended') void context.resume();
+
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = 'sine';
+      oscillator.frequency.value = tone === 'success' ? 1180 : tone === 'warning' ? 760 : 360;
+      gain.gain.setValueAtTime(0.0001, context.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.22, context.currentTime + 0.01);
+      const duration = tone === 'success' ? 0.12 : 0.3;
+      gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + duration);
+      oscillator.connect(gain).connect(context.destination);
+      oscillator.start();
+      oscillator.stop(context.currentTime + duration);
+    } catch {
+      // No audio available — the vibration and the on-screen card still land.
+    }
+  }, []);
+}
 
 export function TicketScanner({ events }: { events: ScannerEvent[] }) {
   const [eventId, setEventId] = useState(events[0]?.id ?? '');
@@ -51,18 +108,32 @@ export function TicketScanner({ events }: { events: ScannerEvent[] }) {
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<ScanOutcome | null>(null);
   const [history, setHistory] = useState<Array<ScanOutcome & { at: string }>>([]);
+  const [tally, setTally] = useState({ checkedIn: 0, rejected: 0 });
+  const [torchAvailable, setTorchAvailable] = useState(false);
+  const [torchOn, setTorchOn] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number>(0);
   const lastValueRef = useRef<{ value: string; at: number }>({ value: '', at: 0 });
   const busyRef = useRef(false);
+  // A result on screen freezes decoding, so one ticket cannot be read twice
+  // while staff are reading the answer.
+  const holdingRef = useRef(false);
+  const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const signal = useScanFeedback();
 
-  const selectedEvent = events.find((event) => event.id === eventId);
+  const releaseHold = useCallback(() => {
+    if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
+    holdTimerRef.current = null;
+    holdingRef.current = false;
+    lastValueRef.current = { value: '', at: 0 };
+    setOutcome(null);
+  }, []);
 
   const verify = useCallback(
     async (value: string) => {
-      if (busyRef.current || !eventId) return;
+      if (busyRef.current || holdingRef.current || !eventId) return;
       // Debounce: the camera sees the same QR ~10x/sec — verify once per 3s.
       const now = Date.now();
       if (lastValueRef.current.value === value && now - lastValueRef.current.at < 3000) return;
@@ -80,16 +151,30 @@ export function TicketScanner({ events }: { events: ScannerEvent[] }) {
         const result: ScanOutcome = res.ok
           ? data
           : { result: 'INVALID', message: data.error ?? 'Scan failed.' };
+
         setOutcome(result);
         setHistory((prev) => [{ ...result, at: new Date().toLocaleTimeString() }, ...prev].slice(0, 15));
+        setTally((prev) =>
+          result.result === 'VALID'
+            ? { ...prev, checkedIn: prev.checkedIn + 1 }
+            : { ...prev, rejected: prev.rejected + 1 }
+        );
+        signal(result.result);
+
+        const hold = holdMsForResult(result.result);
+        holdingRef.current = true;
+        if (hold !== null) {
+          holdTimerRef.current = setTimeout(releaseHold, hold);
+        }
       } catch {
         setOutcome({ result: 'INVALID', message: 'Network error — try again.' });
+        holdingRef.current = true;
       } finally {
         busyRef.current = false;
         setBusy(false);
       }
     },
-    [eventId]
+    [eventId, releaseHold, signal]
   );
 
   const stopCamera = useCallback(() => {
@@ -97,13 +182,15 @@ export function TicketScanner({ events }: { events: ScannerEvent[] }) {
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
     setScanning(false);
+    setTorchAvailable(false);
+    setTorchOn(false);
   }, []);
 
   const startCamera = useCallback(async () => {
     setCameraError(null);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment' },
+        video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
         audio: false,
       });
       streamRef.current = stream;
@@ -112,6 +199,11 @@ export function TicketScanner({ events }: { events: ScannerEvent[] }) {
       video.srcObject = stream;
       await video.play();
       setScanning(true);
+
+      const track = stream.getVideoTracks()[0];
+      setTorchAvailable(
+        Boolean((track?.getCapabilities?.() as { torch?: boolean } | undefined)?.torch)
+      );
 
       const detector = window.BarcodeDetector
         ? new window.BarcodeDetector({ formats: ['qr_code'] })
@@ -123,18 +215,39 @@ export function TicketScanner({ events }: { events: ScannerEvent[] }) {
       const tick = async (timestamp: number) => {
         if (!streamRef.current) return;
         // Sample ~4 frames per second; decoding every frame wastes CPU.
-        if (timestamp - lastSample > 250 && video.readyState === video.HAVE_ENOUGH_DATA) {
+        if (
+          timestamp - lastSample > 250 &&
+          video.readyState === video.HAVE_ENOUGH_DATA &&
+          !holdingRef.current &&
+          !busyRef.current
+        ) {
           lastSample = timestamp;
           try {
             if (detector) {
               const codes = await detector.detect(video);
               if (codes[0]?.rawValue) verify(codes[0].rawValue);
             } else if (context) {
-              canvas.width = video.videoWidth;
-              canvas.height = video.videoHeight;
-              context.drawImage(video, 0, 0);
-              const image = context.getImageData(0, 0, canvas.width, canvas.height);
-              const code = jsQR(image.data, image.width, image.height);
+              // Sample only the reticle square: jsQR on a full 720p frame is
+              // slow enough to drop the sample rate below usable.
+              const crop = centeredCrop(video.videoWidth, video.videoHeight);
+              canvas.width = crop.width;
+              canvas.height = crop.height;
+              context.drawImage(
+                video,
+                crop.x,
+                crop.y,
+                crop.width,
+                crop.height,
+                0,
+                0,
+                crop.width,
+                crop.height
+              );
+              const image = context.getImageData(0, 0, crop.width, crop.height);
+              const code = jsQR(image.data, image.width, image.height, {
+                // Dark-mode tickets render the QR white-on-black.
+                inversionAttempts: 'attemptBoth',
+              });
               if (code?.data) verify(code.data);
             }
           } catch {
@@ -152,12 +265,34 @@ export function TicketScanner({ events }: { events: ScannerEvent[] }) {
     }
   }, [verify]);
 
+  const toggleTorch = useCallback(async () => {
+    const track = streamRef.current?.getVideoTracks()[0];
+    if (!track) return;
+    const next = !torchOn;
+    try {
+      await track.applyConstraints({ advanced: [{ torch: next } as TorchConstraint] });
+      setTorchOn(next);
+    } catch {
+      setTorchAvailable(false);
+    }
+  }, [torchOn]);
+
   useEffect(() => stopCamera, [stopCamera]);
-  // Switching events invalidates the debounce so the same QR can be re-checked.
+  useEffect(() => () => {
+    if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
+  }, []);
+  // Switching events invalidates the debounce so the same QR can be re-checked,
+  // and the tally belongs to one door, not to the session.
   useEffect(() => {
     lastValueRef.current = { value: '', at: 0 };
+    holdingRef.current = false;
+    if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
     setOutcome(null);
+    setHistory([]);
+    setTally({ checkedIn: 0, rejected: 0 });
   }, [eventId]);
+
+  const selectedEvent = events.find((event) => event.id === eventId);
 
   if (events.length === 0) {
     return (
@@ -190,32 +325,58 @@ export function TicketScanner({ events }: { events: ScannerEvent[] }) {
       </Card>
 
       <Card className="p-5">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-bold text-ink">Camera</h2>
-          {scanning ? (
-            <Button variant="secondary" size="sm" onClick={stopCamera}>
-              Stop camera
-            </Button>
-          ) : (
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={startCamera}
-              disabled={!selectedEvent?.scannerEnabled}
-            >
-              Start camera
-            </Button>
-          )}
+          <div className="flex items-center gap-2">
+            {scanning && torchAvailable && (
+              <Button variant="secondary" size="sm" onClick={toggleTorch}>
+                {torchOn ? 'Light off' : 'Light on'}
+              </Button>
+            )}
+            {scanning ? (
+              <Button variant="secondary" size="sm" onClick={stopCamera}>
+                Stop camera
+              </Button>
+            ) : (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={startCamera}
+                disabled={!selectedEvent?.scannerEnabled}
+              >
+                Start camera
+              </Button>
+            )}
+          </div>
         </div>
-        <video
-          ref={videoRef}
-          muted
-          playsInline
-          className={clsx(
-            'mt-3 w-full rounded bg-black/80',
-            scanning ? 'aspect-video' : 'hidden'
-          )}
-        />
+
+        <div className={clsx('relative mt-3', scanning ? 'block' : 'hidden')}>
+          <video ref={videoRef} muted playsInline className="w-full rounded bg-black/80" />
+          {/* Marks the square that is actually decoded, so staff aim at the
+              region being read rather than at the whole frame. */}
+          <div
+            aria-hidden
+            className={clsx(
+              'pointer-events-none absolute left-1/2 top-1/2 aspect-square -translate-x-1/2 -translate-y-1/2 rounded-lg border-2 transition-colors',
+              outcome ? 'border-white/40' : 'border-white/80'
+            )}
+            // Sized off the height: the frame is landscape, so the shorter side
+            // is what bounds the square the decoder samples.
+            style={{ height: `${SCAN_CROP_FRACTION * 100}%` }}
+          />
+        </div>
+
+        {scanning && (
+          <div className="mt-3 flex flex-wrap gap-2 text-sm font-bold">
+            <span className="rounded bg-green-500/10 px-2 py-1 text-green-700 dark:text-green-400">
+              Checked in: {tally.checkedIn}
+            </span>
+            <span className="rounded bg-red-500/10 px-2 py-1 text-red-700 dark:text-red-400">
+              Rejected: {tally.rejected}
+            </span>
+          </div>
+        )}
+
         {cameraError && <p className="mt-2 text-sm text-red-600 dark:text-red-400">{cameraError}</p>}
       </Card>
 
@@ -225,7 +386,7 @@ export function TicketScanner({ events }: { events: ScannerEvent[] }) {
           onSubmit={(e) => {
             e.preventDefault();
             if (manualValue.trim()) {
-              lastValueRef.current = { value: '', at: 0 };
+              releaseHold();
               verify(manualValue.trim());
               setManualValue('');
             }
@@ -248,12 +409,7 @@ export function TicketScanner({ events }: { events: ScannerEvent[] }) {
       </Card>
 
       {outcome && (
-        <Card
-          className={clsx(
-            'border-2 p-5',
-            RESULT_TONES[outcome.result] ?? 'border-red-500 bg-red-50 dark:bg-red-900/30'
-          )}
-        >
+        <Card className={clsx('border-2 p-5', RESULT_TONES[toneForResult(outcome.result)])}>
           <p className="text-xl font-extrabold text-ink">{outcome.result.replace(/_/g, ' ')}</p>
           <p className="mt-1 text-sm text-body">{outcome.message}</p>
           {outcome.ticket && (
@@ -263,6 +419,9 @@ export function TicketScanner({ events }: { events: ScannerEvent[] }) {
               {outcome.ticket.eventTitle}
             </p>
           )}
+          <Button variant="secondary" size="sm" className="mt-3" onClick={releaseHold}>
+            Scan another
+          </Button>
         </Card>
       )}
 
@@ -274,16 +433,7 @@ export function TicketScanner({ events }: { events: ScannerEvent[] }) {
               <span className="min-w-0 flex-1 truncate px-2 text-body">
                 {entry.ticket ? `${entry.ticket.ticketTypeName} · ${entry.ticket.attendeeName ?? ''}` : entry.message}
               </span>
-              <span
-                className={clsx(
-                  'font-bold',
-                  entry.result === 'VALID'
-                    ? 'text-green-700 dark:text-green-400'
-                    : entry.result === 'ALREADY_USED'
-                      ? 'text-amber-700 dark:text-amber-400'
-                      : 'text-red-700 dark:text-red-400'
-                )}
-              >
+              <span className={clsx('font-bold', RESULT_TEXT_TONES[toneForResult(entry.result)])}>
                 {entry.result.replace(/_/g, ' ')}
               </span>
             </div>

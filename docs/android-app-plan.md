@@ -15,6 +15,17 @@ contract this plan depends on.
 > to web checkout in a Custom Tab, preserving webhook-as-payment-truth) and
 > CameraX/ML Kit camera scanning (manual token entry today). See the roadmap in
 > §7 and the API status block in `docs/android-api.md`.
+>
+> **Update (2026-08-04).** Camera scanning has landed. It uses CameraX
+> (`Preview` + `ImageAnalysis`) with **zxing-core** rather than ML Kit — zxing
+> was already a dependency for rendering ticket QRs, so reusing it for decoding
+> avoids pulling Google Play Services into the app for one feature. The
+> analyser reads only the Y plane of each frame, crops to the on-screen
+> reticle, and falls back through a global-histogram pass and an inverted pass
+> for dark-mode tickets. Torch, beep/vibrate feedback, a session tally, and
+> manual entry as a fallback all ship with it. If field use shows zxing missing
+> codes that ML Kit would catch, swapping the decoder is a change to
+> `QrFrameDecoder` alone — nothing else touches decoding.
 
 ---
 

@@ -13,6 +13,8 @@
     <string name="tickets_detail_title">Tu entrada</string>
     <string name="tickets_manual_code">Código manual: %1$s</string>
     <string name="tickets_qr_disabled">Esta entrada está %1$s — el código QR está deshabilitado.</string>
+    <string name="tickets_qr_description">Código QR de la entrada</string>
+    <string name="tickets_qr_failed">No se pudo dibujar el código QR. Muestra el código de abajo en la entrada.</string>
     <string name="tickets_checked_in">Registrada a las %1$s</string>
     <string name="tickets_status_issued">Válida</string>
     <string name="tickets_status_checked_in">Registrada</string>
