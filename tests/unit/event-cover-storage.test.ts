@@ -1,11 +1,11 @@
 import { vi } from 'vitest';
-import { retiredCoverWhere } from '@/lib/event-cleanup';
+import { retiredCoverWhere, selectOrphanCovers } from '@/lib/event-cleanup';
 
 // event-cover.ts pulls in Prisma-free helpers only, but event-cleanup.ts does
 // reach for the client at module scope.
 vi.mock('@/lib/prisma', () => ({ prisma: {} }));
 
-const { isStoredEventCover } = await import('@/lib/storage/event-cover');
+const { isStoredEventCover, storedCoverKey } = await import('@/lib/storage/event-cover');
 
 const BLOB = 'https://abc123xyz.public.blob.vercel-storage.com/events/1750000000-uuid.webp';
 
@@ -50,6 +50,73 @@ describe('isStoredEventCover', () => {
     expect(isStoredEventCover('   ')).toBe(false);
     expect(isStoredEventCover(null)).toBe(false);
     expect(isStoredEventCover(undefined)).toBe(false);
+  });
+});
+
+describe('storedCoverKey', () => {
+  it('reduces both URL shapes of the same poster to one key', () => {
+    // The store lists a pathname, the row holds whatever put() returned. They
+    // have to meet somewhere for the sweep to compare them at all.
+    expect(storedCoverKey(BLOB)).toBe('1750000000-uuid.webp');
+    expect(storedCoverKey('/uploads/events/1750000000-uuid.webp')).toBe('1750000000-uuid.webp');
+  });
+
+  it('refuses to key anything we did not store', () => {
+    expect(storedCoverKey('https://teatro.cl/afiches/hamlet.jpg')).toBeNull();
+    expect(storedCoverKey('')).toBeNull();
+    expect(storedCoverKey(null)).toBeNull();
+  });
+});
+
+describe('selectOrphanCovers', () => {
+  const cutoff = new Date('2026-08-03T00:00:00Z');
+  const old = new Date('2026-08-01T00:00:00Z');
+  const fresh = new Date('2026-08-03T12:00:00Z');
+
+  it('collects a file no event points at once it is old enough', () => {
+    const orphans = selectOrphanCovers(
+      [{ key: 'abandoned.webp', uploadedAt: old }],
+      new Set<string>(),
+      cutoff
+    );
+    expect(orphans.map((o) => o.key)).toEqual(['abandoned.webp']);
+  });
+
+  // The one that matters: a poster is uploaded the moment the file is chosen,
+  // so an unreferenced file may simply belong to a form still being filled in.
+  it('leaves a recent upload alone even though nothing references it yet', () => {
+    const orphans = selectOrphanCovers(
+      [{ key: 'still-in-the-form.webp', uploadedAt: fresh }],
+      new Set<string>(),
+      cutoff
+    );
+    expect(orphans).toEqual([]);
+  });
+
+  it('never collects a file an event still points at, however old', () => {
+    const orphans = selectOrphanCovers(
+      [{ key: 'in-use.webp', uploadedAt: new Date('2020-01-01T00:00:00Z') }],
+      new Set(['in-use.webp']),
+      cutoff
+    );
+    expect(orphans).toEqual([]);
+  });
+
+  it('judges each file on its own', () => {
+    const orphans = selectOrphanCovers(
+      [
+        { key: 'in-use.webp', uploadedAt: old },
+        { key: 'abandoned.webp', uploadedAt: old },
+        { key: 'fresh.webp', uploadedAt: fresh },
+      ],
+      new Set(['in-use.webp']),
+      cutoff
+    );
+    expect(orphans.map((o) => o.key)).toEqual(['abandoned.webp']);
+  });
+
+  it('collects nothing when the store is empty', () => {
+    expect(selectOrphanCovers([], new Set(['in-use.webp']), cutoff)).toEqual([]);
   });
 });
 

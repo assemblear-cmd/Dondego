@@ -1,7 +1,12 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { hasDirectLink } from '@/lib/data/showQuery';
-import { deleteStoredCovers, isStoredEventCover } from '@/lib/storage/event-cover';
+import {
+  deleteStoredCovers,
+  isStoredEventCover,
+  listStoredCovers,
+  storedCoverKey,
+} from '@/lib/storage/event-cover';
 
 export const DEFAULT_EVENT_CLEANUP_RETENTION_DAYS = 0;
 export const UNDATED_SHOW_RETENTION_DAYS = 30;
@@ -15,14 +20,28 @@ export const UNDATED_SHOW_RETENTION_DAYS = 30;
  */
 export const DEFAULT_EVENT_COVER_RETENTION_DAYS = 30;
 
+/**
+ * How long an uploaded poster may sit unattached before it counts as
+ * abandoned. The upload happens the moment a file is chosen, well before the
+ * form is saved, so this window is the only thing standing between the sweep
+ * and a poster belonging to a form somebody still has open. Generous on
+ * purpose — an organizer filling in a listing over a lunch break is ordinary,
+ * and the cost of waiting a day is a few hundred kilobytes.
+ */
+export const DEFAULT_ORPHAN_UPLOAD_HOURS = 24;
+
 /** Posters removed per run, so one cron invocation stays within its budget. */
 const COVER_DELETE_BATCH = 200;
+
+/** Files examined per sweep. A short listing just defers the rest to the next run. */
+const ORPHAN_SCAN_LIMIT = 1000;
 
 export type EventCleanupOptions = {
   dryRun?: boolean;
   now?: Date;
   retentionDays?: number;
   coverRetentionDays?: number;
+  orphanUploadHours?: number;
 };
 
 export type EventCleanupResult = {
@@ -45,6 +64,13 @@ export type EventCleanupResult = {
     /** Finished events still holding a poster we stored. */
     matched: number;
     /** Posters removed from storage and cleared off the row. */
+    deleted: number;
+  };
+  orphanUploads: {
+    /** Files in the store this sweep looked at. */
+    scanned: number;
+    /** Of those: old enough to judge, and referenced by no event. */
+    matched: number;
     deleted: number;
   };
 };
@@ -126,6 +152,40 @@ export function retiredCoverWhere(coverCutoff: Date): Prisma.EventWhereInput {
   };
 }
 
+/**
+ * Which listed files are abandoned: old enough to judge, and referenced by no
+ * event. Kept pure and separate from the queries around it, because this is
+ * the decision that deletes things.
+ */
+export function selectOrphanCovers<T extends { key: string; uploadedAt: Date }>(
+  stored: T[],
+  referencedKeys: Set<string>,
+  uploadedBefore: Date
+): T[] {
+  return stored.filter(
+    (cover) => cover.uploadedAt < uploadedBefore && !referencedKeys.has(cover.key)
+  );
+}
+
+/**
+ * Every poster key any event points at. Read in full, never paginated: a
+ * partial listing of the *store* just defers files to the next run, but a
+ * partial set of *references* would make live posters look abandoned.
+ */
+async function referencedCoverKeys(): Promise<Set<string>> {
+  const rows = await prisma.event.findMany({
+    where: { NOT: { coverImage: '' } },
+    select: { coverImage: true },
+  });
+
+  const keys = new Set<string>();
+  for (const row of rows) {
+    const key = storedCoverKey(row.coverImage);
+    if (key) keys.add(key);
+  }
+  return keys;
+}
+
 export async function runEventCleanup(options: EventCleanupOptions = {}): Promise<EventCleanupResult> {
   const now = options.now ?? new Date();
   const retentionDays = parseRetentionDays(
@@ -139,6 +199,10 @@ export async function runEventCleanup(options: EventCleanupOptions = {}): Promis
       DEFAULT_EVENT_COVER_RETENTION_DAYS
   );
   const coverCutoff = cleanupCutoff(now, coverRetentionDays);
+  const orphanHours = parseRetentionDays(
+    options.orphanUploadHours ?? process.env.EVENT_UPLOAD_ORPHAN_HOURS ?? DEFAULT_ORPHAN_UPLOAD_HOURS
+  );
+  const orphanCutoff = new Date(now.getTime() - orphanHours * 60 * 60 * 1000);
   const dryRun = options.dryRun ?? false;
   const showWhere = staleShowWhere(cutoff, undatedCutoff);
   const pastWhere = pastShowWhere(cutoff, undatedCutoff);
@@ -173,6 +237,20 @@ export async function runEventCleanup(options: EventCleanupOptions = {}): Promis
     })
   ).filter((event) => isStoredEventCover(event.coverImage));
 
+  // Uploads that never made it onto an event: the file is written the moment
+  // one is chosen, so an organizer who picks a poster and then picks another
+  // leaves the first referenced by nothing. Nothing walking event rows can find
+  // those — only the store itself knows they exist.
+  //
+  // List the store *before* reading the references, never the other way round.
+  // A file uploaded between the two steps is then missing from the listing and
+  // simply waits for the next run; reversed, it would be in the listing and
+  // absent from the reference set, and get deleted while in use.
+  const storedCovers = await listStoredCovers(ORPHAN_SCAN_LIMIT);
+  const orphanCandidates = storedCovers.length
+    ? selectOrphanCovers(storedCovers, await referencedCoverKeys(), orphanCutoff)
+    : [];
+
   if (dryRun) {
     return {
       cutoff: cutoff.toISOString(),
@@ -184,6 +262,11 @@ export async function runEventCleanup(options: EventCleanupOptions = {}): Promis
         completedMatched,
       },
       covers: { matched: retiredCovers.length, deleted: 0 },
+      orphanUploads: {
+        scanned: storedCovers.length,
+        matched: orphanCandidates.length,
+        deleted: 0,
+      },
     };
   }
 
@@ -217,6 +300,10 @@ export async function runEventCleanup(options: EventCleanupOptions = {}): Promis
     });
   }
 
+  const orphansDeleted = orphanCandidates.length
+    ? (await deleteStoredCovers(orphanCandidates.map((cover) => cover.url))).length
+    : 0;
+
   return {
     cutoff: cutoff.toISOString(),
     dryRun,
@@ -232,5 +319,10 @@ export async function runEventCleanup(options: EventCleanupOptions = {}): Promis
       completedMatched,
     },
     covers: { matched: retiredCovers.length, deleted: clearedIds.length },
+    orphanUploads: {
+      scanned: storedCovers.length,
+      matched: orphanCandidates.length,
+      deleted: orphansDeleted,
+    },
   };
 }
