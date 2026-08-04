@@ -13,6 +13,8 @@
     <string name="tickets_detail_title">Your ticket</string>
     <string name="tickets_manual_code">Manual code: %1$s</string>
     <string name="tickets_qr_disabled">This ticket is %1$s — the QR code is disabled.</string>
+    <string name="tickets_qr_description">Ticket QR code</string>
+    <string name="tickets_qr_failed">The QR code could not be drawn. Show the code below at the door.</string>
     <string name="tickets_checked_in">Checked in at %1$s</string>
     <string name="tickets_status_issued">Valid</string>
     <string name="tickets_status_checked_in">Checked in</string>

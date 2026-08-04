@@ -8,6 +8,7 @@ import { qrPayloadForToken } from '@/lib/tickets/tokens';
 import { formatDateTime } from '@/lib/format';
 import { Card, Container } from '@/components/ui';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
+import { TicketScreenAwake } from '@/components/tickets/TicketScreenAwake';
 
 export const dynamic = 'force-dynamic';
 
@@ -51,8 +52,12 @@ export default async function TicketDetailPage({ params }: { params: { id: strin
     live && qrEnabled
       ? await QRCode.toString(qrPayloadForToken(ticket.token), {
           type: 'svg',
-          errorCorrectionLevel: 'M',
-          margin: 2,
+          // Q (25%) over M (15%): a ticket QR is read off a scratched,
+          // half-reflective phone screen, and the payload is short enough that
+          // the extra redundancy costs only a few modules.
+          errorCorrectionLevel: 'Q',
+          // Below 4 modules of quiet zone many readers stop locking on.
+          margin: 4,
         })
       : null;
 
@@ -77,12 +82,17 @@ export default async function TicketDetailPage({ params }: { params: { id: strin
           </p>
         ) : qrSvg ? (
           <>
+            {/* The screen is the ticket: keep it awake while the QR shows. */}
+            <TicketScreenAwake />
             <div
               className="mx-auto w-64 max-w-full rounded bg-white p-2 [&_svg]:h-auto [&_svg]:w-full"
               // QR SVG is generated server-side by the qrcode library from our
               // own token — no user-controlled markup.
               dangerouslySetInnerHTML={{ __html: qrSvg }}
             />
+            <p className="text-xs text-muted">
+              Turn your screen brightness up before you reach the door.
+            </p>
             <p className="break-all text-xs text-muted">
               Manual code: {qrPayloadForToken(ticket.token)}
             </p>

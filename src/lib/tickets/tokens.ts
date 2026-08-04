@@ -7,6 +7,11 @@ export const QR_PREFIX = 'DGO1.';
 
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
 
+// Zero-width joiners, bidi marks and the BOM ride along when a code is copied
+// out of a chat app or a PDF. They are invisible, so a human sees a valid code
+// that never matches.
+const INVISIBLE = /[​-‏‪-‮⁠-⁤﻿]/g;
+
 export function generateTicketToken(): string {
   return randomBytes(24).toString('base64url');
 }
@@ -25,26 +30,59 @@ export function ticketQrPayload(status: string, token: string): string | null {
 }
 
 /**
+ * Strips what surrounds a code on its way in: invisible marks, wrapping
+ * quotes or brackets, and whitespace. The token itself is case-sensitive
+ * base64url, so nothing here changes case.
+ */
+function clean(input: string): string {
+  return input
+    .replace(INVISIBLE, '')
+    .trim()
+    .replace(/^["'`<([]+/, '')
+    .replace(/["'`>)\]]+$/, '')
+    .trim();
+}
+
+/** Case-insensitive match on the "DGO1." prefix only — the token keeps its case. */
+function stripPrefix(value: string): string | null {
+  return value.slice(0, QR_PREFIX.length).toUpperCase() === QR_PREFIX
+    ? value.slice(QR_PREFIX.length).trim()
+    : null;
+}
+
+/**
  * Extracts a ticket token from whatever the scanner produced: the canonical
  * "DGO1.<token>" payload, a bare token pasted manually, or a URL that carries
- * a token query/path segment. Returns null when nothing token-shaped is found.
+ * the token in its query, fragment, or last path segment. Returns null when
+ * nothing token-shaped is found.
  */
 export function extractToken(input: string): string | null {
-  const raw = input.trim();
+  const raw = clean(input);
   if (!raw) return null;
 
-  if (raw.startsWith(QR_PREFIX)) {
-    const token = raw.slice(QR_PREFIX.length).trim();
-    return TOKEN_PATTERN.test(token) ? token : null;
+  const unprefixed = stripPrefix(raw);
+  if (unprefixed !== null) {
+    return TOKEN_PATTERN.test(unprefixed) ? unprefixed : null;
   }
 
   if (raw.includes('://')) {
     try {
       const url = new URL(raw);
-      const fromQuery = url.searchParams.get('token');
-      if (fromQuery && TOKEN_PATTERN.test(fromQuery)) return fromQuery;
-      const lastSegment = url.pathname.split('/').filter(Boolean).pop() ?? '';
-      return TOKEN_PATTERN.test(lastSegment) ? lastSegment : null;
+      // The fragment never reaches searchParams, and some QR generators park
+      // the payload there to keep it out of server logs.
+      const hash = url.hash.replace(/^#/, '');
+      const candidates = [
+        url.searchParams.get('token'),
+        new URLSearchParams(hash).get('token'),
+        hash,
+        url.pathname.split('/').filter(Boolean).pop() ?? '',
+      ];
+      for (const candidate of candidates) {
+        if (!candidate) continue;
+        const value = stripPrefix(candidate) ?? candidate;
+        if (TOKEN_PATTERN.test(value)) return value;
+      }
+      return null;
     } catch {
       return null;
     }

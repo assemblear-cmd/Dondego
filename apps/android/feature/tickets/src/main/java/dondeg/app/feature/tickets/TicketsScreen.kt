@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -349,9 +350,11 @@ private fun TicketDetailView(detail: TicketDetail, onBack: () -> Unit) {
             TicketStatusChip(status = detail.status)
 
             val payload = detail.qrPayload
-            if (payload != null) {
-                // Generated once per payload; only the server-issued string is encoded.
-                val qrBitmap = remember(payload) { encodeQrBitmap(payload).asImageBitmap() }
+            // Generated once per payload; only the server-issued string is encoded.
+            val qrBitmap = remember(payload) { payload?.let(::encodeQrBitmap)?.asImageBitmap() }
+            if (payload != null && qrBitmap != null) {
+                // The screen is the ticket: keep it lit and awake while it shows.
+                KeepScreenBrightForQr()
                 Surface(
                     color = Color.White,
                     shape = RoundedCornerShape(12.dp),
@@ -359,13 +362,29 @@ private fun TicketDetailView(detail: TicketDetail, onBack: () -> Unit) {
                 ) {
                     Image(
                         bitmap = qrBitmap,
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.tickets_qr_description),
+                        // The bitmap is one pixel per QR module, so it is scaled
+                        // up a long way here; nearest-neighbour keeps the module
+                        // edges hard instead of smearing them into grey.
+                        filterQuality = FilterQuality.None,
                         modifier = Modifier
                             .padding(12.dp)
                             .size(260.dp)
                             .clip(RoundedCornerShape(4.dp)),
                     )
                 }
+                Text(
+                    text = stringResource(R.string.tickets_manual_code, payload),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else if (payload != null) {
+                // Encoding failed: the manual code still gets the holder in.
+                Text(
+                    text = stringResource(R.string.tickets_qr_failed),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 Text(
                     text = stringResource(R.string.tickets_manual_code, payload),
                     style = MaterialTheme.typography.bodySmall,
