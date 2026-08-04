@@ -79,9 +79,25 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const bytes = Buffer.from(await file.arrayBuffer());
-  await mkdir(UPLOAD_DIR, { recursive: true });
-  await writeFile(path.join(UPLOAD_DIR, filename), bytes);
+  // No Blob store configured. On a local dev server this writes a poster the
+  // server will happily serve; anywhere else it is a misconfiguration —
+  // Vercel's filesystem is read-only, so the write throws EROFS. Catch it and
+  // answer like the Blob path does, because an unhandled throw here reaches the
+  // organizer as a bare 500 with nothing to do about it.
+  try {
+    const bytes = Buffer.from(await file.arrayBuffer());
+    await mkdir(UPLOAD_DIR, { recursive: true });
+    await writeFile(path.join(UPLOAD_DIR, filename), bytes);
+  } catch (error) {
+    console.error(
+      'Poster write to disk failed. Set BLOB_READ_WRITE_TOKEN to store posters in Vercel Blob:',
+      error
+    );
+    return NextResponse.json(
+      { error: 'Could not store the poster image. Try again, or paste an image URL instead.' },
+      { status: 502 }
+    );
+  }
 
   return NextResponse.json({ url: `${EVENT_COVER_UPLOAD_PREFIX}${filename}` }, { status: 201 });
 }
