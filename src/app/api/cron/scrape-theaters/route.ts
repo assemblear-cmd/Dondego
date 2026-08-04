@@ -26,8 +26,25 @@ export async function GET(req: NextRequest) {
       upserted: acc.upserted + r.upserted,
       skippedLinkless: acc.skippedLinkless + r.skippedLinkless,
       failed: acc.failed + (r.ok ? 0 : 1),
+      // Prices as checked against each source's own wording. A non-zero
+      // `priceCorrected` or `priceRejected` on the daily run means a scraper
+      // has started misreading prices; the offending rows are in `results`.
+      priceOk: acc.priceOk + r.prices.ok,
+      priceCorrected: acc.priceCorrected + r.prices.corrected,
+      priceRejected: acc.priceRejected + r.prices.rejected,
+      priceUnverified: acc.priceUnverified + r.prices.unverified,
     }),
-    { theaters: 0, found: 0, upserted: 0, skippedLinkless: 0, failed: 0 }
+    {
+      theaters: 0,
+      found: 0,
+      upserted: 0,
+      skippedLinkless: 0,
+      failed: 0,
+      priceOk: 0,
+      priceCorrected: 0,
+      priceRejected: 0,
+      priceUnverified: 0,
+    }
   );
 
   return NextResponse.json({
