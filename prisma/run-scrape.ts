@@ -21,20 +21,49 @@ async function main() {
     }
   }
 
+  // Prices the source's own wording contradicted. Printed in full: a scraper
+  // that starts misreading prices is worth seeing every line of.
+  const flagged = results.filter((r) => r.priceIssues.length > 0);
+  if (flagged.length > 0) {
+    console.log('Price checks:');
+    for (const r of flagged) {
+      for (const issue of r.priceIssues) {
+        console.log(`  ${r.theater} · ${issue}`);
+      }
+    }
+  }
+
   const totals = results.reduce(
     (acc, r) => ({
       found: acc.found + r.found,
       upserted: acc.upserted + r.upserted,
       skipped: acc.skipped + r.skippedLinkless,
       failed: acc.failed + (r.ok ? 0 : 1),
+      priceOk: acc.priceOk + r.prices.ok,
+      priceCorrected: acc.priceCorrected + r.prices.corrected,
+      priceRejected: acc.priceRejected + r.prices.rejected,
+      priceUnverified: acc.priceUnverified + r.prices.unverified,
     }),
-    { found: 0, upserted: 0, skipped: 0, failed: 0 }
+    {
+      found: 0,
+      upserted: 0,
+      skipped: 0,
+      failed: 0,
+      priceOk: 0,
+      priceCorrected: 0,
+      priceRejected: 0,
+      priceUnverified: 0,
+    }
   );
   console.log(
     `Scrape complete in ${Math.round((Date.now() - startedAt) / 1000)}s: ` +
       `${results.length} sources, ${totals.found} events found, ` +
       `${totals.upserted} upserted, ${totals.skipped} skipped without an event link, ` +
       `${totals.failed} sources failed/empty-with-error.`
+  );
+  console.log(
+    `Prices vs source: ${totals.priceOk} confirmed, ${totals.priceCorrected} corrected, ` +
+      `${totals.priceRejected} dropped, ${totals.priceUnverified} with nothing to check against.`
   );
 }
 
