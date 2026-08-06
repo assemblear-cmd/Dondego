@@ -122,6 +122,16 @@ export const promoItemActionSchema = z.object({
   notes: z.string().max(1000).optional().or(z.literal('')),
 });
 
+// Admin-scheduled homepage tile placement: the event is named by whatever
+// link was pasted, the window by two instants the browser already resolved to
+// UTC.
+export const adminTilePlacementSchema = z.object({
+  position: z.coerce.number().int().min(1).max(99),
+  eventRef: z.string().trim().min(1, 'Paste a link to the event.').max(2000),
+  startAt: z.string().min(1, 'Pick when the placement starts.'),
+  endAt: z.string().min(1, 'Pick when the placement ends.'),
+});
+
 export const payoutActionSchema = z.object({
   action: z.enum(['start_review', 'approve', 'reject', 'mark_paid']),
   notes: z.string().max(1000).optional().or(z.literal('')),

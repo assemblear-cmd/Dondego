@@ -24,7 +24,8 @@ type MosaicTile =
 // One slot per featured category, plus one backfilled event: eight tiles is
 // the shortest mosaic the 9-column grid can close while still opening with the
 // hero. Paid placements only cover positions 1..7 (see HomepageTile).
-const MOSAIC_SLOTS = FEATURED_EVENT_CATEGORIES.length + 1;
+// Exported because the admin promotions board draws the same grid.
+export const MOSAIC_SLOTS = FEATURED_EVENT_CATEGORIES.length + 1;
 
 function buildCategoryMosaic(
   items: ListedShow[],

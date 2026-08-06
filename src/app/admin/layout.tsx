@@ -1,9 +1,9 @@
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { getCurrentUser } from '@/lib/auth';
 import { isAdmin } from '@/lib/authz';
 import { Card, Container } from '@/components/ui';
+import { AdminNav } from '@/components/admin/AdminNav';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Admin' };
@@ -38,18 +38,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <Container className="py-8">
-      <nav className="mb-8 flex flex-wrap items-center gap-2 border-b border-black/10 pb-4 dark:border-white/10">
-        <span className="mr-2 text-sm font-extrabold uppercase tracking-wide text-coral">Admin</span>
-        {NAV.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className="rounded px-3 py-1.5 text-sm font-semibold text-body no-underline transition hover:bg-black/5 hover:text-ink dark:hover:bg-white/10"
-          >
-            {item.label}
-          </Link>
-        ))}
-      </nav>
+      <AdminNav items={NAV} />
       {children}
     </Container>
   );

@@ -2,12 +2,16 @@ import { prisma } from '@/lib/prisma';
 import { formatMoney } from '@/lib/money';
 import { formatDateTime } from '@/lib/format';
 import { Card } from '@/components/ui';
+import { MOSAIC_SLOTS } from '@/components/home/Mosaic';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
+import { HomepageTileBoard } from '@/components/admin/HomepageTileBoard';
 import { PromoItemActions } from '@/components/admin/PromoItemActions';
+import { getTileBoard } from '@/lib/promotion/board';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AdminPromotionsPage() {
+  const slots = await getTileBoard(MOSAIC_SLOTS);
   const orders = await prisma.promotionOrder.findMany({
     include: {
       event: { select: { id: true, title: true } },
@@ -31,6 +35,10 @@ export default async function AdminPromotionsPage() {
         Paid homepage tile placements and promo services. Approve a placement to schedule it (it
         goes LIVE automatically inside its window); reject to free the slot.
       </p>
+
+      <HomepageTileBoard slots={slots} />
+
+      <h2 className="text-lg font-bold text-ink">Promotion orders</h2>
 
       {orders.length === 0 ? (
         <Card className="p-8 text-center text-muted">No promotion orders yet.</Card>
