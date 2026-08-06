@@ -93,3 +93,47 @@ describe('poster on the admin event page', () => {
     expect(html).toContain('bg-black');
   });
 });
+
+describe('event facts on the admin event page', () => {
+  beforeEach(() => {
+    findMany.mockReset();
+    findUnique.mockReset();
+  });
+
+  async function renderDetail(overrides: Partial<typeof EVENT> = {}) {
+    findUnique.mockResolvedValue({ ...EVENT, ...overrides, ticketTypes: [], moderationLogs: [] });
+    return renderPage(AdminEventDetailPage({ params: { id: 'evt_1' } }));
+  }
+
+  it('gives the start and the end a row each, as date then time', async () => {
+    const html = await renderDetail();
+    expect(html).toContain('Starts');
+    expect(html).toContain('Ends');
+    expect(html).toContain('Thu, Aug 20, 2026');
+    expect(html).toContain('9:00 AM');
+    expect(html).toContain('10:30 AM');
+    // The single "start → end" line the two rows replaced.
+    expect(html).not.toContain('→');
+  });
+
+  it('says the place once and links it to Maps', async () => {
+    const html = await renderDetail();
+    expect(html).not.toContain('Santiago, Santiago');
+    expect(html).toContain('https://www.google.com/maps/search/?api=1&amp;query=Santiago');
+  });
+
+  it('does not repeat the city the address already names', async () => {
+    const html = await renderDetail({
+      venue: 'Centro GAM',
+      address: 'Alameda 227, Santiago',
+      city: 'Santiago',
+    });
+    expect(html).toContain('Alameda 227, Santiago, Centro GAM');
+  });
+
+  it('renders the description once, in its own block', async () => {
+    const html = await renderDetail({ description: 'One line only' });
+    expect(html.match(/One line only/g)).toHaveLength(1);
+    expect(html).toContain('whitespace-pre-line break-words');
+  });
+});

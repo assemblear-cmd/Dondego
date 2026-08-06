@@ -1,13 +1,25 @@
+import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { eventFinance } from '@/lib/finance/ledger';
 import { formatMoney, formatPriceLabel } from '@/lib/money';
-import { formatDateTime } from '@/lib/format';
+import { formatDate, formatDateTime, formatTime } from '@/lib/format';
+import { eventLocationParts, eventMapsUrl, LOCATION_TBA } from '@/lib/event-display';
 import { Card, TitlePoster } from '@/components/ui';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
 import { ModerationActions } from '@/components/admin/ModerationActions';
 
 export const dynamic = 'force-dynamic';
+
+/** One label/value row of the facts grid, so the values line up in a column. */
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <>
+      <dt className="font-semibold text-ink">{label}</dt>
+      <dd className="min-w-0 break-words text-body">{children}</dd>
+    </>
+  );
+}
 
 export default async function AdminEventDetailPage({ params }: { params: { id: string } }) {
   const event = await prisma.event.findUnique({
@@ -25,6 +37,13 @@ export default async function AdminEventDetailPage({ params }: { params: { id: s
   if (!event) notFound();
 
   const finance = await eventFinance(event.id);
+
+  // City first, then the street, then the venue name — and only the parts that
+  // add something. `venue` is copied from the address whenever the organizer
+  // leaves it blank, so the raw three columns often read "Santiago, Santiago,
+  // Santiago".
+  const location = eventLocationParts(event, ['city', 'address', 'venue']);
+  const mapsUrl = eventMapsUrl(event, ['city', 'address', 'venue']);
 
   return (
     <div className="space-y-6">
@@ -49,37 +68,61 @@ export default async function AdminEventDetailPage({ params }: { params: { id: s
           )}
         </div>
 
-        <div className="min-w-0 flex-1 space-y-2">
-          <p className="text-body">
-            <span className="font-semibold text-ink">When:</span> {formatDateTime(event.startsAt)} →{' '}
-            {formatDateTime(event.endsAt)}
-          </p>
-          <p className="text-body">
-            <span className="font-semibold text-ink">Where:</span> {event.venue}, {event.address},{' '}
-            {event.city}
-          </p>
-          <p className="text-body">
-            <span className="font-semibold text-ink">Type:</span> {event.isFree ? 'Free' : 'Paid'}
-            {event.isFree &&
-              ` · scanner add-on ${event.scannerAddonPaid ? 'active' : 'not purchased'}`}
-          </p>
-          <p className="text-body">
-            <span className="font-semibold text-ink">Organizer:</span> {event.organizer.name} (
-            {event.organizer.email})
-          </p>
-          <p className="text-body">
-            <span className="font-semibold text-ink">Contact:</span>{' '}
-            {event.contactName ?? '—'} · {event.contactEmail ?? '—'} · {event.contactPhone ?? '—'}
-          </p>
-          <p className="whitespace-pre-line text-body">
-            <span className="font-semibold text-ink">Description:</span> {event.description}
-          </p>
-          {event.moderationNotes && (
-            <p className="text-body">
-              <span className="font-semibold text-ink">Moderation notes:</span>{' '}
-              {event.moderationNotes}
+        <div className="min-w-0 flex-1 space-y-4">
+          <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-1.5">
+            {/* Start and end sit one under the other, each as date then time:
+                a moderator checks that the event ends after it starts, and two
+                full timestamps chained by an arrow made that a reading task. */}
+            <Fact label="Starts">
+              {formatDate(event.startsAt)}
+              <span className="ml-2 text-muted">{formatTime(event.startsAt)}</span>
+            </Fact>
+            <Fact label="Ends">
+              {formatDate(event.endsAt)}
+              <span className="ml-2 text-muted">{formatTime(event.endsAt)}</span>
+            </Fact>
+            <Fact label="Where">
+              {location.join(', ') || LOCATION_TBA}
+              {mapsUrl && (
+                <>
+                  {' · '}
+                  <a
+                    href={mapsUrl}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="underline decoration-dotted underline-offset-2 hover:text-ink"
+                  >
+                    Google Maps
+                  </a>
+                </>
+              )}
+            </Fact>
+            <Fact label="Type">
+              {event.isFree ? 'Free' : 'Paid'}
+              {event.isFree &&
+                ` · scanner add-on ${event.scannerAddonPaid ? 'active' : 'not purchased'}`}
+            </Fact>
+            <Fact label="Organizer">
+              {event.organizer.name} ({event.organizer.email})
+            </Fact>
+            <Fact label="Contact">
+              {event.contactName ?? '—'} · {event.contactEmail ?? '—'} · {event.contactPhone ?? '—'}
+            </Fact>
+            {event.moderationNotes && (
+              <Fact label="Moderation notes">{event.moderationNotes}</Fact>
+            )}
+          </dl>
+
+          {/* The description gets its own block rather than trailing a bold
+              label on one line: it is the longest field on the page, and
+              `break-words` keeps a pasted wall of text inside the card instead
+              of stretching the layout. */}
+          <div className="space-y-1">
+            <p className="font-semibold text-ink">Description</p>
+            <p className="whitespace-pre-line break-words text-body">
+              {event.description.trim() || '—'}
             </p>
-          )}
+          </div>
         </div>
       </Card>
 

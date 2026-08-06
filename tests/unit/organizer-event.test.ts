@@ -1,5 +1,10 @@
 import { ticketQrEnabled } from '@/lib/authz';
-import { eventLocationLine, LOCATION_TBA } from '@/lib/event-display';
+import {
+  eventLocationLine,
+  eventLocationParts,
+  eventMapsUrl,
+  LOCATION_TBA,
+} from '@/lib/event-display';
 import { defaultEventSchedule, defaultScheduleFormValues } from '@/lib/organizer/defaults';
 import { organizerEventCreateSchema } from '@/lib/organizer/validation';
 
@@ -93,6 +98,54 @@ describe('eventLocationLine', () => {
 
   it('falls back instead of rendering stray separators', () => {
     expect(eventLocationLine({ venue: '', address: '', city: '' })).toBe(LOCATION_TBA);
+  });
+});
+
+describe('eventLocationParts', () => {
+  it('collapses the columns an organizer filled with the same word', () => {
+    // What "address: Santiago" produces: the create route copies it into the
+    // venue, and the city already defaults to Santiago.
+    expect(eventLocationParts({ venue: 'Santiago', address: 'Santiago', city: 'Santiago' })).toEqual(
+      ['Santiago']
+    );
+  });
+
+  it('drops a city the address already spells out', () => {
+    expect(
+      eventLocationParts(
+        { venue: 'Centro GAM', address: 'Av. B. O’Higgins 227, Santiago', city: 'Santiago' },
+        ['city', 'address', 'venue']
+      )
+    ).toEqual(['Av. B. O’Higgins 227, Santiago', 'Centro GAM']);
+  });
+
+  it('keeps the parts that each say something, in the requested order', () => {
+    expect(
+      eventLocationParts({ venue: 'Santa Lucía', address: 'Bebush house 123', city: 'Santiago' }, [
+        'city',
+        'address',
+        'venue',
+      ])
+    ).toEqual(['Santiago', 'Bebush house 123', 'Santa Lucía']);
+  });
+
+  it('does not treat a coincidental substring as the same place', () => {
+    expect(eventLocationParts({ venue: 'Sala Serena', address: '', city: 'La Serena' })).toEqual([
+      'Sala Serena',
+      'La Serena',
+    ]);
+  });
+});
+
+describe('eventMapsUrl', () => {
+  it('searches Maps for the deduplicated location', () => {
+    expect(eventMapsUrl({ venue: 'Santiago', address: 'Santiago', city: 'Santiago' })).toBe(
+      'https://www.google.com/maps/search/?api=1&query=Santiago'
+    );
+  });
+
+  it('has nothing to link to when the location is empty', () => {
+    expect(eventMapsUrl({ venue: '', address: '', city: '' })).toBeNull();
   });
 });
 
