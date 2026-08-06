@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/Input';
 import { Field } from '@/components/ui/Field';
 import { Card } from '@/components/ui/Card';
 import { Container } from '@/components/ui/Container';
+import { LinkButton } from '@/components/ui/LinkButton';
 import Link from 'next/link';
 
 interface AuthFormProps {
@@ -28,11 +29,17 @@ export function AuthForm({ mode }: AuthFormProps) {
     setError('');
     setLoading(true);
 
+    // Read straight off the form: a password manager can fill these fields
+    // without React ever seeing a change event, and those values must still
+    // be the ones we submit.
+    const fields = new FormData(e.currentTarget);
+    const filled = (key: string, fallback: string) => (fields.get(key) as string | null) || fallback;
+
     const endpoint = mode === 'register' ? '/api/auth/register' : '/api/auth/login';
     const payload =
       mode === 'register'
-        ? { name, email, password }
-        : { email, password };
+        ? { name: filled('name', name), email: filled('email', email), password: filled('password', password) }
+        : { email: filled('email', email), password: filled('password', password) };
 
     try {
       const res = await fetch(endpoint, {
@@ -78,6 +85,7 @@ export function AuthForm({ mode }: AuthFormProps) {
               <Field label="Full name" htmlFor="name">
                 <Input
                   id="name"
+                  name="name"
                   type="text"
                   autoComplete="name"
                   required
@@ -91,6 +99,7 @@ export function AuthForm({ mode }: AuthFormProps) {
             <Field label="Email address" htmlFor="email">
               <Input
                 id="email"
+                name="email"
                 type="email"
                 autoComplete="email"
                 required
@@ -103,6 +112,7 @@ export function AuthForm({ mode }: AuthFormProps) {
             <Field label="Password" htmlFor="password">
               <Input
                 id="password"
+                name="password"
                 type="password"
                 autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
                 required
@@ -123,23 +133,22 @@ export function AuthForm({ mode }: AuthFormProps) {
             </Button>
           </form>
 
-          <p className="mt-6 text-center text-sm text-muted">
-            {mode === 'login' ? (
-              <>
-                New to Afisha?{' '}
-                <Link href={otherModeHref} className="text-coral hover:underline font-medium">
-                  Create an account
-                </Link>
-              </>
-            ) : (
-              <>
-                Already have an account?{' '}
-                <Link href={otherModeHref} className="text-coral hover:underline font-medium">
-                  Log in
-                </Link>
-              </>
-            )}
-          </p>
+          {/* The header no longer carries a Sign up button — logging in is the
+              single door, and visitors without an account find it here. */}
+          {mode === 'login' ? (
+            <div className="mt-6 border-t border-ink/10 pt-6">
+              <LinkButton href={otherModeHref} variant="secondary" size="lg" className="w-full">
+                Sign up
+              </LinkButton>
+            </div>
+          ) : (
+            <p className="mt-6 text-center text-sm text-muted">
+              Already have an account?{' '}
+              <Link href={otherModeHref} className="text-coral hover:underline font-medium">
+                Log in
+              </Link>
+            </p>
+          )}
         </Card>
       </div>
     </Container>
