@@ -1,4 +1,5 @@
 import { Card } from '@/components/ui';
+import { AddSourceForm } from '@/components/admin/AddSourceForm';
 import { formatDateTime } from '@/lib/format';
 import { getHiddenShowCounts, getSourceHealth, isProblem, type SourceStatus } from '@/lib/data/sourceHealth';
 
@@ -38,12 +39,15 @@ export default async function AdminSourcesPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-ink">Sources</h1>
-        <p className="mt-1 text-sm text-muted">
-          Scrape health per venue, {formatDateTime(report.generatedAt)}. A source counts as stale
-          after {report.staleHours}h without a successful run; the scrape cron runs daily at 06:00 UTC.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-ink">Sources</h1>
+          <p className="mt-1 text-sm text-muted">
+            Scrape health per venue, {formatDateTime(report.generatedAt)}. A source counts as stale
+            after {report.staleHours}h without a successful run; the scrape cron runs daily at 06:00 UTC.
+          </p>
+        </div>
+        <AddSourceForm />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

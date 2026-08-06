@@ -1,6 +1,11 @@
 import { prisma } from '@/lib/prisma';
 import { hasDirectLink } from '@/lib/data/showQuery';
 import { amountToMinorUnits } from '@/lib/money';
+import {
+  auditScrapedPrice,
+  emptyPriceAuditTally,
+  type PriceAuditTally,
+} from '@/lib/scrapers/priceAudit';
 import { normalizeEventCategories } from '@/lib/taxonomy';
 
 // A single repertoire entry as pulled from a theater's site, before it is
@@ -78,7 +83,7 @@ function nodeToShow(node: any, pageUrl: string): ScrapedShow | null {
   };
 }
 
-function extractJsonLdEventsFromHtml(html: string, pageUrl: string): ScrapedShow[] {
+export function extractJsonLdEventsFromHtml(html: string, pageUrl: string): ScrapedShow[] {
   const blocks = [
     ...html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi),
   ];
@@ -854,6 +859,10 @@ export interface ScrapeResult {
   upserted: number;
   /** Entries dropped because the source gave no direct link to the event. */
   skippedLinkless: number;
+  /** How each price fared against the source's own wording before it was written. */
+  prices: PriceAuditTally;
+  /** One line per corrected or dropped price, for the scrape report. */
+  priceIssues: string[];
   error?: string;
 }
 
@@ -904,12 +913,19 @@ async function scrapeOne(
       const shows = await scraper.fetchShows(theater);
       let upserted = 0;
       let skippedLinkless = 0;
+      const prices = emptyPriceAuditTally();
+      const priceIssues: string[] = [];
       for (const s of shows) {
         const sourceUrl = directEventUrl(s);
         if (!sourceUrl) {
           skippedLinkless++;
           continue;
         }
+        // Nothing reaches a Show row without its price being checked against
+        // the wording the source printed. See lib/scrapers/priceAudit.ts.
+        const price = auditScrapedPrice(s);
+        prices[price.verdict]++;
+        if (price.reason) priceIssues.push(`${s.title}: ${price.reason}`);
         await prisma.show.upsert({
           where: { theaterId_externalId: { theaterId: theater.id, externalId: s.externalId } },
           create: {
@@ -922,8 +938,8 @@ async function scrapeOne(
             venue: s.venue ?? null,
             category: s.category ?? 'teatro',
             categories: s.categories ?? normalizeEventCategories(s.category),
-            priceText: s.priceText ?? null,
-            priceCents: s.priceCents ?? null,
+            priceText: price.priceText,
+            priceCents: price.priceCents,
             currency: s.currency ?? 'CLP',
             sourceUrl,
             imageUrl: s.imageUrl ?? null,
@@ -938,8 +954,8 @@ async function scrapeOne(
             endsAt: s.endsAt ?? null,
             venue: s.venue ?? null,
             categories: s.categories ?? normalizeEventCategories(s.category),
-            priceText: s.priceText ?? null,
-            priceCents: s.priceCents ?? null,
+            priceText: price.priceText,
+            priceCents: price.priceCents,
             currency: s.currency ?? 'CLP',
             sourceUrl,
             imageUrl: s.imageUrl ?? null,
@@ -953,14 +969,31 @@ async function scrapeOne(
         where: { id: theater.id },
         data: { lastScrapedAt: now, lastScrapeOk: true, lastError: null },
       });
-      return { theater: theater.slug, ok: true, found: shows.length, upserted, skippedLinkless };
+      return {
+        theater: theater.slug,
+        ok: true,
+        found: shows.length,
+        upserted,
+        skippedLinkless,
+        prices,
+        priceIssues,
+      };
     } catch (e) {
       const error = e instanceof Error ? e.message : String(e);
       await prisma.theater.update({
         where: { id: theater.id },
         data: { lastScrapedAt: now, lastScrapeOk: false, lastError: error.slice(0, 500) },
       });
-      return { theater: theater.slug, ok: false, found: 0, upserted: 0, skippedLinkless: 0, error };
+      return {
+        theater: theater.slug,
+        ok: false,
+        found: 0,
+        upserted: 0,
+        skippedLinkless: 0,
+        prices: emptyPriceAuditTally(),
+        priceIssues: [],
+        error,
+      };
     }
   }
 }
