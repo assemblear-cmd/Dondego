@@ -83,7 +83,7 @@ function nodeToShow(node: any, pageUrl: string): ScrapedShow | null {
   };
 }
 
-function extractJsonLdEventsFromHtml(html: string, pageUrl: string): ScrapedShow[] {
+export function extractJsonLdEventsFromHtml(html: string, pageUrl: string): ScrapedShow[] {
   const blocks = [
     ...html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi),
   ];
