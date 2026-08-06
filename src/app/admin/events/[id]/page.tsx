@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { eventFinance } from '@/lib/finance/ledger';
 import { formatMoney, formatPriceLabel } from '@/lib/money';
 import { formatDateTime } from '@/lib/format';
-import { Card } from '@/components/ui';
+import { Card, TitlePoster } from '@/components/ui';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
 import { ModerationActions } from '@/components/admin/ModerationActions';
 
@@ -33,35 +33,54 @@ export default async function AdminEventDetailPage({ params }: { params: { id: s
         <StatusBadge status={event.status} />
       </div>
 
-      <Card className="space-y-2 p-5 text-sm">
-        <p className="text-body">
-          <span className="font-semibold text-ink">When:</span> {formatDateTime(event.startsAt)} →{' '}
-          {formatDateTime(event.endsAt)}
-        </p>
-        <p className="text-body">
-          <span className="font-semibold text-ink">Where:</span> {event.venue}, {event.address},{' '}
-          {event.city}
-        </p>
-        <p className="text-body">
-          <span className="font-semibold text-ink">Type:</span> {event.isFree ? 'Free' : 'Paid'}
-          {event.isFree && ` · scanner add-on ${event.scannerAddonPaid ? 'active' : 'not purchased'}`}
-        </p>
-        <p className="text-body">
-          <span className="font-semibold text-ink">Organizer:</span> {event.organizer.name} (
-          {event.organizer.email})
-        </p>
-        <p className="text-body">
-          <span className="font-semibold text-ink">Contact:</span>{' '}
-          {event.contactName ?? '—'} · {event.contactEmail ?? '—'} · {event.contactPhone ?? '—'}
-        </p>
-        <p className="whitespace-pre-line text-body">
-          <span className="font-semibold text-ink">Description:</span> {event.description}
-        </p>
-        {event.moderationNotes && (
+      <Card className="flex flex-col gap-4 p-5 text-sm sm:flex-row">
+        {/* The artwork is half of what a moderator approves, so it sits next to
+            the facts instead of below them. TitlePoster stays underneath as the
+            fallback for a missing or broken image URL. */}
+        <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded bg-neutral-900 sm:w-56">
+          <TitlePoster title={event.title} />
+          {event.coverImage && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              alt={`${event.title} poster`}
+              src={event.coverImage}
+              className="absolute inset-0 z-10 h-full w-full object-cover"
+            />
+          )}
+        </div>
+
+        <div className="min-w-0 flex-1 space-y-2">
           <p className="text-body">
-            <span className="font-semibold text-ink">Moderation notes:</span> {event.moderationNotes}
+            <span className="font-semibold text-ink">When:</span> {formatDateTime(event.startsAt)} →{' '}
+            {formatDateTime(event.endsAt)}
           </p>
-        )}
+          <p className="text-body">
+            <span className="font-semibold text-ink">Where:</span> {event.venue}, {event.address},{' '}
+            {event.city}
+          </p>
+          <p className="text-body">
+            <span className="font-semibold text-ink">Type:</span> {event.isFree ? 'Free' : 'Paid'}
+            {event.isFree &&
+              ` · scanner add-on ${event.scannerAddonPaid ? 'active' : 'not purchased'}`}
+          </p>
+          <p className="text-body">
+            <span className="font-semibold text-ink">Organizer:</span> {event.organizer.name} (
+            {event.organizer.email})
+          </p>
+          <p className="text-body">
+            <span className="font-semibold text-ink">Contact:</span>{' '}
+            {event.contactName ?? '—'} · {event.contactEmail ?? '—'} · {event.contactPhone ?? '—'}
+          </p>
+          <p className="whitespace-pre-line text-body">
+            <span className="font-semibold text-ink">Description:</span> {event.description}
+          </p>
+          {event.moderationNotes && (
+            <p className="text-body">
+              <span className="font-semibold text-ink">Moderation notes:</span>{' '}
+              {event.moderationNotes}
+            </p>
+          )}
+        </div>
       </Card>
 
       <section>
