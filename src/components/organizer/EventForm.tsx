@@ -64,8 +64,9 @@ type EventFormProps = { locale?: Locale } & (
 
 /**
  * Name in, event out. The title and the publish button are the whole required
- * path; description, schedule, tickets, picture and rules sit in collapsed
- * blocks the organizer opens only if they have something to put there.
+ * path; description, schedule, place, tickets, picture and rules sit in
+ * collapsed blocks the organizer opens only if they have something to put
+ * there.
  */
 export function EventForm(props: EventFormProps) {
   const locale = props.locale ?? defaultLocale;
@@ -222,6 +223,13 @@ export function EventForm(props: EventFormProps) {
             disabled={busy !== null}
           />
         </div>
+      </Disclosure>
+
+      <Disclosure
+        title="Place"
+        summary={values.address ? `${values.address}, ${values.city}` : values.city}
+        defaultOpen={Boolean(values.address)}
+      >
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_14rem]">
           <Field label="Address">
             <Input
