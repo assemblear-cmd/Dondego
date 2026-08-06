@@ -1,5 +1,6 @@
-import { ticketQrEnabled } from '@/lib/authz';
+import { scannerEnabledForEvent } from '@/lib/authz';
 import { eventLocationLine, LOCATION_TBA } from '@/lib/event-display';
+import { ticketQrPayload } from '@/lib/tickets/tokens';
 import { defaultEventSchedule, defaultScheduleFormValues } from '@/lib/organizer/defaults';
 import { organizerEventCreateSchema } from '@/lib/organizer/validation';
 
@@ -96,13 +97,16 @@ describe('eventLocationLine', () => {
   });
 });
 
-describe('ticketQrEnabled', () => {
-  it('is off for a free event published without the scanner add-on', () => {
-    expect(ticketQrEnabled({ isFree: true, scannerAddonPaid: false })).toBe(false);
+describe('scannerEnabledForEvent', () => {
+  it('gates scanning, not issuing: a free event needs the paid add-on', () => {
+    expect(scannerEnabledForEvent({ isFree: true, scannerAddonPaid: false })).toBe(false);
+    expect(scannerEnabledForEvent({ isFree: true, scannerAddonPaid: true })).toBe(true);
+    expect(scannerEnabledForEvent({ isFree: false, scannerAddonPaid: false })).toBe(true);
   });
 
-  it('is on for paid events and for free events that bought the add-on', () => {
-    expect(ticketQrEnabled({ isFree: false, scannerAddonPaid: false })).toBe(true);
-    expect(ticketQrEnabled({ isFree: true, scannerAddonPaid: true })).toBe(true);
+  it('still issues a QR for a free event whose organizer skipped the add-on', () => {
+    // The add-on buys the door scanner. The ticket, and its QR, exist either
+    // way — that is what gets emailed to the attendee.
+    expect(ticketQrPayload('ISSUED', 'tok_free_event_demo')).toBe('DGO1.tok_free_event_demo');
   });
 });

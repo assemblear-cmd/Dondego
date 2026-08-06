@@ -4,6 +4,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { ApiError, errorHandler } from '@/lib/api-error';
 import { ticketCheckoutSchema } from '@/lib/organizer/validation';
 import { issueTicketsForOrder } from '@/lib/payments/finalize';
+import { sendTicketEmailsForOrder } from '@/lib/email/ticket-delivery';
 import { createStripeCheckoutSession, getAppUrl } from '@/lib/payments/stripe';
 import { clientIp, consumeRateLimit, tooManyRequests } from '@/lib/rate-limit';
 
@@ -127,7 +128,11 @@ export async function POST(req: NextRequest) {
     });
 
     if (order.status === 'PAID') {
-      // Free order — tickets already issued, no Stripe involved.
+      // Free order — tickets already issued, no Stripe involved. The QR
+      // tickets are mailed outside the transaction; delivery never throws, so
+      // a mail outage costs the email, not the tickets (they stay readable
+      // under /account/tickets with `emailSentAt` left null).
+      await sendTicketEmailsForOrder(order.id);
       return NextResponse.json({ orderId: order.id, free: true }, { status: 201 });
     }
 

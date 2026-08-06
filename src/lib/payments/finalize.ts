@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { postRefundLedger, postTicketSaleLedger } from '@/lib/finance/ledger';
 import { generateTicketToken } from '@/lib/tickets/tokens';
+import { sendTicketEmailsForOrder } from '@/lib/email/ticket-delivery';
 
 // Webhook-driven finalization. Everything here is idempotent: the webhook
 // route dedupes Stripe event ids first, payments already PAID short-circuit,
@@ -64,6 +65,11 @@ export async function handleSessionCompleted(sessionId: string, paymentIntentId:
   const payment = await loadPaymentBySession(sessionId);
   if (!payment || payment.status === 'PAID') return;
 
+  // Mailed after the transaction commits — email is network I/O and has no
+  // business holding a DB transaction open.
+  const ticketOrderId =
+    payment.kind === 'TICKET_ORDER' && payment.order ? payment.order.id : null;
+
   await prisma.$transaction(async (tx) => {
     await tx.payment.update({
       where: { id: payment.id },
@@ -116,6 +122,11 @@ export async function handleSessionCompleted(sessionId: string, paymentIntentId:
       }
     }
   });
+
+  if (ticketOrderId) {
+    // Idempotent per ticket, so a webhook redelivery mails nothing twice.
+    await sendTicketEmailsForOrder(ticketOrderId);
+  }
 }
 
 /** checkout.session.expired / async_payment_failed → cancel the pending order
