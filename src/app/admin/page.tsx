@@ -7,7 +7,19 @@ import { StatusBadge } from '@/components/organizer/StatusBadge';
 
 export const dynamic = 'force-dynamic';
 
-export default async function AdminDashboardPage() {
+// The money totals are reference numbers, not something an admin acts on every
+// visit, so they sit behind their own sub-tab instead of above the queues.
+const TABS = [
+  { key: 'overview', label: 'Overview' },
+  { key: 'money', label: 'Money' },
+];
+
+export default async function AdminDashboardPage({
+  searchParams,
+}: {
+  searchParams: { tab?: string };
+}) {
+  const activeTab = TABS.find((tab) => tab.key === searchParams.tab) ?? TABS[0];
   const [
     pendingEvents,
     pendingPromoItems,
@@ -111,103 +123,123 @@ export default async function AdminDashboardPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {queues.map((queue) => (
-          <Link key={queue.href} href={queue.href} className="no-underline">
-            <Card className="p-5 transition hover:border-coral">
-              <p className="text-3xl font-extrabold text-ink">{queue.count}</p>
-              <p className="text-sm text-muted">{queue.label} awaiting review</p>
-            </Card>
+      <div className="flex flex-wrap gap-2">
+        {TABS.map((tab) => (
+          <Link
+            key={tab.key}
+            href={`/admin?tab=${tab.key}`}
+            className={
+              tab.key === activeTab.key
+                ? 'rounded bg-coral px-3 py-1.5 text-sm font-semibold text-white no-underline'
+                : 'rounded border border-black/10 px-3 py-1.5 text-sm font-semibold text-body no-underline hover:border-coral dark:border-white/15'
+            }
+          >
+            {tab.label}
           </Link>
         ))}
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {money.map((stat) => (
-          <Card key={stat.label} className="p-4">
-            <p className="text-lg font-bold text-ink">{stat.value}</p>
-            <p className="text-xs text-muted">{stat.label}</p>
-          </Card>
-        ))}
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-3">
-        {eventLists.map((list) => (
-          <section key={list.title}>
-            <div className="mb-3 flex items-baseline justify-between gap-2">
-              <h2 className="text-lg font-bold text-ink">{list.title}</h2>
-              <Link href={list.href} className="text-sm font-semibold text-coral no-underline hover:underline">
-                See all →
+      {activeTab.key === 'money' ? (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {money.map((stat) => (
+            <Card key={stat.label} className="p-4">
+              <p className="text-lg font-bold text-ink">{stat.value}</p>
+              <p className="text-xs text-muted">{stat.label}</p>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {queues.map((queue) => (
+              <Link key={queue.href} href={queue.href} className="no-underline">
+                <Card className="p-5 transition hover:border-coral">
+                  <p className="text-3xl font-extrabold text-ink">{queue.count}</p>
+                  <p className="text-sm text-muted">{queue.label} awaiting review</p>
+                </Card>
               </Link>
-            </div>
-            {list.events.length === 0 ? (
-              <Card className="p-6 text-sm text-muted">{list.empty}</Card>
-            ) : (
-              <Card className="divide-y divide-black/5 p-0 dark:divide-white/10">
-                {list.events.map((event) => (
-                  <Link
-                    key={event.id}
-                    href={`/admin/events/${event.id}`}
-                    className="flex items-start justify-between gap-3 p-3 text-sm no-underline"
-                  >
-                    <span className="min-w-0">
-                      <span className="block truncate font-semibold text-ink">{event.title}</span>
-                      <span className="mt-0.5 block truncate text-muted">
-                        {formatDateTime(event.startsAt)} · {event.organizer.email}
-                      </span>
-                    </span>
-                    <StatusBadge status={event.status} />
+            ))}
+          </div>
+    
+          <div className="grid gap-6 lg:grid-cols-3">
+            {eventLists.map((list) => (
+              <section key={list.title}>
+                <div className="mb-3 flex items-baseline justify-between gap-2">
+                  <h2 className="text-lg font-bold text-ink">{list.title}</h2>
+                  <Link href={list.href} className="text-sm font-semibold text-coral no-underline hover:underline">
+                    See all →
                   </Link>
-                ))}
-              </Card>
-            )}
-          </section>
-        ))}
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section>
-          <h2 className="mb-3 text-lg font-bold text-ink">Recent ticket sales</h2>
-          {recentOrders.length === 0 ? (
-            <Card className="p-6 text-sm text-muted">No paid orders yet.</Card>
-          ) : (
-            <Card className="divide-y divide-black/5 p-0 dark:divide-white/10">
-              {recentOrders.map((order) => (
-                <div key={order.id} className="flex items-center justify-between gap-3 p-3 text-sm">
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold text-ink">{order.event.title}</p>
-                    <p className="text-xs text-muted">{formatDateTime(order.createdAt)}</p>
-                  </div>
-                  <span className="shrink-0 font-bold text-ink">
-                    {formatMoney(order.totalCents, order.currency)}
-                  </span>
                 </div>
-              ))}
-            </Card>
-          )}
-        </section>
-
-        <section>
-          <h2 className="mb-3 text-lg font-bold text-ink">Recent scan activity</h2>
-          {recentScans.length === 0 ? (
-            <Card className="p-6 text-sm text-muted">No scans yet.</Card>
-          ) : (
-            <Card className="divide-y divide-black/5 p-0 dark:divide-white/10">
-              {recentScans.map((scan) => (
-                <div key={scan.id} className="flex items-center justify-between gap-3 p-3 text-sm">
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold text-ink">{scan.event.title}</p>
-                    <p className="text-xs text-muted">
-                      {scan.scannedBy.email} · {formatDateTime(scan.createdAt)}
-                    </p>
-                  </div>
-                  <StatusBadge status={scan.result} />
-                </div>
-              ))}
-            </Card>
-          )}
-        </section>
-      </div>
+                {list.events.length === 0 ? (
+                  <Card className="p-6 text-sm text-muted">{list.empty}</Card>
+                ) : (
+                  <Card className="divide-y divide-black/5 p-0 dark:divide-white/10">
+                    {list.events.map((event) => (
+                      <Link
+                        key={event.id}
+                        href={`/admin/events/${event.id}`}
+                        className="flex items-start justify-between gap-3 p-3 text-sm no-underline"
+                      >
+                        <span className="min-w-0">
+                          <span className="block truncate font-semibold text-ink">{event.title}</span>
+                          <span className="mt-0.5 block truncate text-muted">
+                            {formatDateTime(event.startsAt)} · {event.organizer.email}
+                          </span>
+                        </span>
+                        <StatusBadge status={event.status} />
+                      </Link>
+                    ))}
+                  </Card>
+                )}
+              </section>
+            ))}
+          </div>
+    
+          <div className="grid gap-6 lg:grid-cols-2">
+            <section>
+              <h2 className="mb-3 text-lg font-bold text-ink">Recent ticket sales</h2>
+              {recentOrders.length === 0 ? (
+                <Card className="p-6 text-sm text-muted">No paid orders yet.</Card>
+              ) : (
+                <Card className="divide-y divide-black/5 p-0 dark:divide-white/10">
+                  {recentOrders.map((order) => (
+                    <div key={order.id} className="flex items-center justify-between gap-3 p-3 text-sm">
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-ink">{order.event.title}</p>
+                        <p className="text-xs text-muted">{formatDateTime(order.createdAt)}</p>
+                      </div>
+                      <span className="shrink-0 font-bold text-ink">
+                        {formatMoney(order.totalCents, order.currency)}
+                      </span>
+                    </div>
+                  ))}
+                </Card>
+              )}
+            </section>
+    
+            <section>
+              <h2 className="mb-3 text-lg font-bold text-ink">Recent scan activity</h2>
+              {recentScans.length === 0 ? (
+                <Card className="p-6 text-sm text-muted">No scans yet.</Card>
+              ) : (
+                <Card className="divide-y divide-black/5 p-0 dark:divide-white/10">
+                  {recentScans.map((scan) => (
+                    <div key={scan.id} className="flex items-center justify-between gap-3 p-3 text-sm">
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-ink">{scan.event.title}</p>
+                        <p className="text-xs text-muted">
+                          {scan.scannedBy.email} · {formatDateTime(scan.createdAt)}
+                        </p>
+                      </div>
+                      <StatusBadge status={scan.result} />
+                    </div>
+                  ))}
+                </Card>
+              )}
+            </section>
+          </div>
+        </>
+      )}
     </div>
   );
 }
