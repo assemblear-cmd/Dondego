@@ -4,6 +4,7 @@ import type { EventStatus, Prisma } from '@prisma/client';
 import { formatDateTime } from '@/lib/format';
 import { Card } from '@/components/ui';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
+import { EventPosterThumb } from '@/components/organizer/EventPosterThumb';
 
 export const dynamic = 'force-dynamic';
 
@@ -60,6 +61,9 @@ export default async function AdminEventsPage({
         <div className="space-y-2">
           {events.map((event) => (
             <Card key={event.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
+              <Link href={`/admin/events/${event.id}`} className="shrink-0 no-underline">
+                <EventPosterThumb eventId={event.id} title={event.title} coverImage={event.coverImage} />
+              </Link>
               <div className="min-w-0 flex-1">
                 <Link
                   href={`/admin/events/${event.id}`}
