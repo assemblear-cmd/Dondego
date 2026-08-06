@@ -1,0 +1,95 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+
+// Both admin pages are Server Components that read Prisma directly, so the
+// database is the only thing that needs standing in for.
+const { findMany, findUnique } = vi.hoisted(() => ({
+  findMany: vi.fn(),
+  findUnique: vi.fn(),
+}));
+
+vi.mock('@/lib/prisma', () => ({ prisma: { event: { findMany, findUnique } } }));
+// The detail page renders the client-side moderation buttons, which reach for
+// the app router that only exists inside a real Next render.
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock('@/lib/finance/ledger', () => ({
+  eventFinance: vi.fn(async () => ({
+    soldTickets: 0,
+    checkedInTickets: 0,
+    grossClp: 0,
+    commissionClp: 0,
+  })),
+}));
+
+import AdminEventsPage from '@/app/admin/events/page';
+import AdminEventDetailPage from '@/app/admin/events/[id]/page';
+
+const EVENT = {
+  id: 'evt_1',
+  title: 'Lecture',
+  description: 'Test',
+  venue: 'Santiago',
+  address: 'Santiago',
+  city: 'Santiago',
+  startsAt: new Date('2026-08-20T13:00:00Z'),
+  endsAt: new Date('2026-08-20T14:30:00Z'),
+  coverImage: 'https://example.com/poster.jpg',
+  status: 'IN_REVIEW' as const,
+  isFree: true,
+  scannerAddonPaid: false,
+  contactName: null,
+  contactEmail: null,
+  contactPhone: null,
+  moderationNotes: null,
+  organizer: { name: 'Serg', email: 'organizer@example.com' },
+};
+
+async function renderPage(element: Promise<JSX.Element>) {
+  return renderToStaticMarkup(await element);
+}
+
+describe('poster on the moderation list', () => {
+  beforeEach(() => {
+    findMany.mockReset();
+    findUnique.mockReset();
+  });
+
+  it('renders the artwork for an event that has one', async () => {
+    findMany.mockResolvedValue([EVENT]);
+    const html = await renderPage(AdminEventsPage({ searchParams: {} }));
+    expect(html).toContain('https://example.com/poster.jpg');
+  });
+
+  it('falls back to the black title poster when there is no artwork', async () => {
+    findMany.mockResolvedValue([{ ...EVENT, coverImage: '' }]);
+    const html = await renderPage(AdminEventsPage({ searchParams: {} }));
+    expect(html).not.toContain('<img');
+    // TitlePoster sets the title on a black card, so the row is never blank.
+    expect(html).toContain('bg-black');
+  });
+});
+
+describe('poster on the admin event page', () => {
+  beforeEach(() => {
+    findMany.mockReset();
+    findUnique.mockReset();
+  });
+
+  it('renders the artwork beside the event facts', async () => {
+    findUnique.mockResolvedValue({ ...EVENT, ticketTypes: [], moderationLogs: [] });
+    const html = await renderPage(AdminEventDetailPage({ params: { id: 'evt_1' } }));
+    expect(html).toContain('https://example.com/poster.jpg');
+    expect(html).toContain('Lecture poster');
+  });
+
+  it('falls back to the black title poster when there is no artwork', async () => {
+    findUnique.mockResolvedValue({
+      ...EVENT,
+      coverImage: '',
+      ticketTypes: [],
+      moderationLogs: [],
+    });
+    const html = await renderPage(AdminEventDetailPage({ params: { id: 'evt_1' } }));
+    expect(html).not.toContain('<img');
+    expect(html).toContain('bg-black');
+  });
+});
