@@ -1,3 +1,7 @@
+import {
+  PENDING_TICKET_EMAIL_MAX_AGE_DAYS,
+  pendingTicketEmailWhere,
+} from '@/lib/email/ticket-delivery';
 import { escapeHtml, QR_CONTENT_ID, renderTicketEmail } from '@/lib/email/ticket-email';
 import { formatDate, formatTime } from '@/lib/format';
 
@@ -74,6 +78,26 @@ describe('renderTicketEmail', () => {
     expect(html).toContain('Free entry');
     expect(html).not.toContain('Free entry —');
     expect(text).toContain('Ticket: Free entry\n');
+  });
+});
+
+describe('pendingTicketEmailWhere', () => {
+  const now = new Date('2026-08-08T12:00:00.000Z');
+
+  it('picks up only undelivered live tickets for events that have not ended', () => {
+    expect(pendingTicketEmailWhere(now)).toEqual({
+      emailSentAt: null,
+      status: { in: ['ISSUED', 'CHECKED_IN'] },
+      event: { endsAt: { gte: now } },
+      createdAt: { gte: new Date('2026-07-25T12:00:00.000Z') },
+    });
+  });
+
+  it('stops chasing tickets older than the retry window', () => {
+    expect(PENDING_TICKET_EMAIL_MAX_AGE_DAYS).toBe(14);
+    expect(pendingTicketEmailWhere(now, 2).createdAt).toEqual({
+      gte: new Date('2026-08-06T12:00:00.000Z'),
+    });
   });
 });
 
