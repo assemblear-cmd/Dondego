@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { formatMoney } from '@/lib/money';
 import { formatDateTime } from '@/lib/format';
-import { Card, LinkButton } from '@/components/ui';
+import { Card, Disclosure, LinkButton } from '@/components/ui';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
 
 export const dynamic = 'force-dynamic';
@@ -122,14 +122,18 @@ export default async function AdminDashboardPage() {
         ))}
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {money.map((stat) => (
-          <Card key={stat.label} className="p-4">
-            <p className="text-lg font-bold text-ink">{stat.value}</p>
-            <p className="text-xs text-muted">{stat.label}</p>
-          </Card>
-        ))}
-      </div>
+      {/* Money is reference data, not a queue — folded away so the lists an
+          admin actually acts on sit higher up the page. */}
+      <Disclosure title="Money" summary={`Gross ${formatMoney(gross)}`}>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {money.map((stat) => (
+            <Card key={stat.label} className="p-4">
+              <p className="text-lg font-bold text-ink">{stat.value}</p>
+              <p className="text-xs text-muted">{stat.label}</p>
+            </Card>
+          ))}
+        </div>
+      </Disclosure>
 
       <div className="grid gap-6 lg:grid-cols-3">
         {eventLists.map((list) => (
