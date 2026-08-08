@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import QRCode from 'qrcode';
 import { prisma } from '@/lib/prisma';
 import { eventLocationLine } from '@/lib/event-display';
@@ -40,6 +41,34 @@ async function qrAttachmentFor(token: string) {
   }
 }
 
+/** A ticket is worth mailing while it can still get someone through a door. */
+const LIVE_STATUSES = ['ISSUED', 'CHECKED_IN'] as const;
+
+/** How far back the retry sweep looks. Past that, a ticket that never sent is
+ *  a support case, not something to keep re-attempting forever. */
+export const PENDING_TICKET_EMAIL_MAX_AGE_DAYS = 14;
+
+/** Default batch per sweep — also the daily ceiling of Resend's free tier. */
+export const PENDING_TICKET_EMAIL_BATCH = 100;
+
+/**
+ * Which tickets the retry sweep picks up: never delivered, still live, for an
+ * event that has not ended yet, and issued recently enough to be worth
+ * chasing. Pure, so the rule is unit-testable without a database.
+ */
+export function pendingTicketEmailWhere(
+  now: Date,
+  maxAgeDays: number = PENDING_TICKET_EMAIL_MAX_AGE_DAYS
+): Prisma.TicketWhereInput {
+  return {
+    emailSentAt: null,
+    status: { in: [...LIVE_STATUSES] },
+    // A ticket for an event that is already over helps nobody.
+    event: { endsAt: { gte: now } },
+    createdAt: { gte: new Date(now.getTime() - maxAgeDays * 24 * 60 * 60 * 1000) },
+  };
+}
+
 /**
  * Emails every not-yet-delivered live ticket of an order. Returns how many
  * emails the provider accepted.
@@ -49,14 +78,47 @@ export async function sendTicketEmailsForOrder(orderId: string): Promise<number>
     console.warn(`[email] Mail not configured — no ticket emails sent for order ${orderId}.`);
     return 0;
   }
+  return deliverTickets({ orderId, emailSentAt: null, status: { in: [...LIVE_STATUSES] } });
+}
 
+/**
+ * Retry sweep behind the cron target: picks up tickets whose email never left
+ * — mail was unconfigured at issue time, or the provider was down — and sends
+ * them. Idempotent against everything already stamped `emailSentAt`.
+ */
+export async function sendPendingTicketEmails(
+  options: { now?: Date; limit?: number; maxAgeDays?: number } = {}
+): Promise<{ matched: number; sent: number; skipped: boolean }> {
+  const limit = options.limit ?? PENDING_TICKET_EMAIL_BATCH;
+  const where = pendingTicketEmailWhere(options.now ?? new Date(), options.maxAgeDays);
+
+  if (!emailConfigured()) {
+    // Reported rather than silently zero: "nothing was pending" and "mail is
+    // switched off" are different states, and only one of them needs a human.
+    const matched = await prisma.ticket.count({ where }).catch(() => 0);
+    console.warn(`[email] Mail not configured — ${matched} ticket(s) awaiting delivery.`);
+    return { matched, sent: 0, skipped: true };
+  }
+
+  const matched = await prisma.ticket.count({ where });
+  const sent = await deliverTickets(where, limit);
+  if (matched > limit) {
+    // A bounded batch must never read as "everything is delivered".
+    console.warn(
+      `[email] Retry sweep capped at ${limit}; ${matched - limit} left for the next run.`
+    );
+  }
+  return { matched, sent, skipped: false };
+}
+
+async function deliverTickets(where: Prisma.TicketWhereInput, take?: number): Promise<number> {
   try {
     const tickets = await prisma.ticket.findMany({
-      where: {
-        orderId,
-        emailSentAt: null,
-        status: { in: ['ISSUED', 'CHECKED_IN'] },
-      },
+      where,
+      take,
+      // Oldest first, so a capped batch drains the backlog instead of
+      // re-reading the same head every run.
+      orderBy: { createdAt: 'asc' },
       include: {
         event: {
           select: { title: true, startsAt: true, venue: true, address: true, city: true },
@@ -105,7 +167,7 @@ export async function sendTicketEmailsForOrder(orderId: string): Promise<number>
 
     return sent;
   } catch (error) {
-    console.error(`[email] Ticket delivery failed for order ${orderId}:`, error);
+    console.error('[email] Ticket delivery failed:', error);
     return 0;
   }
 }
