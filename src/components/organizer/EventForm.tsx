@@ -238,14 +238,14 @@ export function EventForm(props: EventFormProps) {
 
       <Disclosure
         title="Tickets"
-        summary={paid ? 'Paid — set a price' : 'Free entry, no QR tickets'}
+        summary={paid ? 'Paid — set a price' : 'Free entry, QR tickets by email'}
       >
         <Field label="Event type">
           <Select
             value={values.eventType}
             onChange={(e) => set('eventType', e.target.value as 'paid' | 'free')}
           >
-            <option value="free">Free (no QR tickets, scanner is a paid add-on)</option>
+            <option value="free">Free (QR tickets by email, scanner is a paid add-on)</option>
             <option value="paid">Paid (tickets via Stripe, QR scanner included)</option>
           </Select>
         </Field>

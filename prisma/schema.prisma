@@ -203,12 +203,19 @@ model Ticket {
   attendeeEmail String?
   status        TicketStatus @default(ISSUED)
   checkedInAt   DateTime?
+  // Stamped once the ticket email (QR + event details) left the building, so a
+  // retried webhook or a re-run delivery never mails the same ticket twice.
+  // Stays null when mail is not configured or the send failed — nothing is
+  // marked delivered on trust, and re-running delivery for the order picks
+  // exactly those tickets up.
+  emailSentAt   DateTime?
   scans         TicketScan[]
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
 
   @@index([eventId, status])
   @@index([ownerUserId])
+  @@index([orderId, emailSentAt])
 }
 
 enum ScanResult {

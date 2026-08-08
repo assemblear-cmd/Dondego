@@ -2,7 +2,6 @@ import { notFound, redirect } from 'next/navigation';
 import QRCode from 'qrcode';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
-import { ticketQrEnabled } from '@/lib/authz';
 import { eventLocationLine } from '@/lib/event-display';
 import { qrPayloadForToken } from '@/lib/tickets/tokens';
 import { formatDateTime } from '@/lib/format';
@@ -13,8 +12,9 @@ import { TicketScreenAwake } from '@/components/tickets/TicketScreenAwake';
 export const dynamic = 'force-dynamic';
 
 // The QR encodes only the random ticket token (no personal data); staff scan
-// it in the in-app scanner, which verifies against the DB server-side. Events
-// with no scanner (free, add-on not bought) get no QR at all.
+// it in the in-app scanner, which verifies against the DB server-side. Every
+// live ticket has one, free events included — the paid scanner add-on decides
+// whether the door can scan it, not whether the ticket exists.
 export default async function TicketDetailPage({ params }: { params: { id: string } }) {
   const user = await getCurrentUser();
   if (!user) redirect(`/login?redirect=/account/tickets/${params.id}`);
@@ -29,8 +29,6 @@ export default async function TicketDetailPage({ params }: { params: { id: strin
           venue: true,
           address: true,
           city: true,
-          isFree: true,
-          scannerAddonPaid: true,
         },
       },
       ticketType: { select: { name: true } },
@@ -47,19 +45,17 @@ export default async function TicketDetailPage({ params }: { params: { id: strin
   if (!owns) notFound();
 
   const live = ticket.status === 'ISSUED' || ticket.status === 'CHECKED_IN';
-  const qrEnabled = ticketQrEnabled(ticket.event);
-  const qrSvg =
-    live && qrEnabled
-      ? await QRCode.toString(qrPayloadForToken(ticket.token), {
-          type: 'svg',
-          // Q (25%) over M (15%): a ticket QR is read off a scratched,
-          // half-reflective phone screen, and the payload is short enough that
-          // the extra redundancy costs only a few modules.
-          errorCorrectionLevel: 'Q',
-          // Below 4 modules of quiet zone many readers stop locking on.
-          margin: 4,
-        })
-      : null;
+  const qrSvg = live
+    ? await QRCode.toString(qrPayloadForToken(ticket.token), {
+        type: 'svg',
+        // Q (25%) over M (15%): a ticket QR is read off a scratched,
+        // half-reflective phone screen, and the payload is short enough that
+        // the extra redundancy costs only a few modules.
+        errorCorrectionLevel: 'Q',
+        // Below 4 modules of quiet zone many readers stop locking on.
+        margin: 4,
+      })
+    : null;
 
   return (
     <Container className="max-w-lg py-10">
@@ -76,11 +72,11 @@ export default async function TicketDetailPage({ params }: { params: { id: strin
           <StatusBadge status={ticket.status} />
         </div>
 
-        {!live ? (
+        {!live || !qrSvg ? (
           <p className="text-sm text-muted">
             This ticket is {ticket.status.toLowerCase()} — the QR code is disabled.
           </p>
-        ) : qrSvg ? (
+        ) : (
           <>
             {/* The screen is the ticket: keep it awake while the QR shows. */}
             <TicketScreenAwake />
@@ -102,10 +98,6 @@ export default async function TicketDetailPage({ params }: { params: { id: strin
               </p>
             )}
           </>
-        ) : (
-          <p className="text-sm text-muted">
-            Free entry — no QR code needed. Your name is on the list, just turn up.
-          </p>
         )}
       </Card>
     </Container>
