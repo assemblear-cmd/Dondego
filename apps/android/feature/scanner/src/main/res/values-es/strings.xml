@@ -11,7 +11,6 @@
     <string name="scanner_pick_event">Elige un evento para registrar entradas</string>
     <string name="scanner_back">Volver a eventos</string>
     <string name="scanner_tba">Fecha por confirmar</string>
-    <string name="scanner_disabled">Este evento gratis requiere el complemento de escáner</string>
     <string name="scanner_manual_title">Ingresa un código de entrada</string>
     <string name="scanner_manual_hint">Código de entrada (DGO1.…)</string>
     <string name="scanner_manual_note">Úsalo cuando la cámara no pueda leer el QR, por ejemplo con una pantalla trizada. El registro se verifica en el servidor de todos modos.</string>
