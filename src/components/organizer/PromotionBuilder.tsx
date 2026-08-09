@@ -42,14 +42,10 @@ const DURATIONS = [
 
 export function PromotionBuilder({
   eventId,
-  isFree,
-  scannerAddonPaid,
   tiles,
   services,
 }: {
   eventId: string;
-  isFree: boolean;
-  scannerAddonPaid: boolean;
   tiles: Tile[];
   services: Service[];
 }) {
@@ -62,9 +58,9 @@ export function PromotionBuilder({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const visibleServices = services.filter((service) =>
-    service.code === 'scanner_addon' ? isFree && !scannerAddonPaid : true
-  );
+  // The scanner add-on is no longer sold: check-in works on every event,
+  // free ones included. Retired rows can still exist in older databases.
+  const visibleServices = services.filter((service) => service.code !== 'scanner_addon');
 
   const startAtIso = useMemo(() => {
     if (!date) return null;
@@ -245,9 +241,6 @@ export function PromotionBuilder({
             </label>
           ))}
         </div>
-        {isFree && scannerAddonPaid && (
-          <p className="mt-3 text-xs text-muted">Scanner add-on is already active for this event.</p>
-        )}
       </Card>
 
       <Card className="flex flex-wrap items-center justify-between gap-4 p-5">

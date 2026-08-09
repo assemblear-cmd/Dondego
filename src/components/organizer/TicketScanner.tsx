@@ -19,7 +19,6 @@ type ScannerEvent = {
   id: string;
   title: string;
   startsAt: string;
-  scannerEnabled: boolean;
 };
 
 type ScanOutcome = {
@@ -315,13 +314,6 @@ export function TicketScanner({ events }: { events: ScannerEvent[] }) {
             ))}
           </Select>
         </Field>
-
-        {selectedEvent && !selectedEvent.scannerEnabled && (
-          <p className="mt-3 text-sm font-semibold text-amber-700 dark:text-amber-400">
-            Scanning is disabled for this free event. Purchase the scanner add-on (CLP 20,000) on
-            the event&apos;s Promotion page to enable check-in.
-          </p>
-        )}
       </Card>
 
       <Card className="p-5">
@@ -342,7 +334,7 @@ export function TicketScanner({ events }: { events: ScannerEvent[] }) {
                 variant="primary"
                 size="sm"
                 onClick={startCamera}
-                disabled={!selectedEvent?.scannerEnabled}
+                disabled={!selectedEvent}
               >
                 Start camera
               </Button>
@@ -402,7 +394,7 @@ export function TicketScanner({ events }: { events: ScannerEvent[] }) {
               />
             </Field>
           </div>
-          <Button type="submit" variant="primary" disabled={busy || !selectedEvent?.scannerEnabled}>
+          <Button type="submit" variant="primary" disabled={busy || !selectedEvent}>
             {busy ? 'Checking…' : 'Verify'}
           </Button>
         </form>

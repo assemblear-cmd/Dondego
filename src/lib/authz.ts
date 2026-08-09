@@ -134,24 +134,9 @@ export async function scannableEvents(user: SessionUser) {
       title: true,
       startsAt: true,
       isFree: true,
-      scannerAddonPaid: true,
       status: true,
     },
     orderBy: { startsAt: 'desc' },
     take: 100,
   });
-}
-
-/**
- * Whether the in-app scanner may check tickets in at the door. Paid events
- * always have it; free events need the paid add-on.
- *
- * This gates *scanning*, never issuing: every ticket carries a QR code and is
- * emailed to its attendee, free events included (see
- * `src/lib/email/ticket-delivery.ts`). A free organizer who skipped the add-on
- * still hands out real tickets — they just check them by eye at the door until
- * they buy it.
- */
-export function scannerEnabledForEvent(event: { isFree: boolean; scannerAddonPaid: boolean }) {
-  return !event.isFree || event.scannerAddonPaid;
 }

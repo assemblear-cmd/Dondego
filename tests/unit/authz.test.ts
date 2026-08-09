@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasScanPermission, isAdmin, isOrganizer, scannerEnabledForEvent } from '@/lib/authz';
+import { hasScanPermission, isAdmin, isOrganizer } from '@/lib/authz';
 
 describe('role helpers', () => {
   it('recognizes admins', () => {
@@ -44,16 +44,5 @@ describe('scanner permission', () => {
     expect(hasScanPermission({ ...base, role: 'visitor', grantStatus: null })).toBe(false);
     // Being an organizer of *other* events grants nothing here.
     expect(hasScanPermission({ ...base, role: 'organizer', grantStatus: null })).toBe(false);
-  });
-});
-
-describe('scanner availability per event', () => {
-  it('paid events always have the scanner', () => {
-    expect(scannerEnabledForEvent({ isFree: false, scannerAddonPaid: false })).toBe(true);
-  });
-
-  it('free events need the paid add-on', () => {
-    expect(scannerEnabledForEvent({ isFree: true, scannerAddonPaid: false })).toBe(false);
-    expect(scannerEnabledForEvent({ isFree: true, scannerAddonPaid: true })).toBe(true);
   });
 });

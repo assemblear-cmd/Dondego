@@ -88,9 +88,12 @@ model Event {
 
   status           EventStatus @default(PUBLISHED)
   shortDescription String?
-  // Free events sell 0-priced tickets without Stripe; their scanner is a paid
-  // add-on (`scannerAddonPaid`). Paid events always have the scanner enabled.
+  // Free events issue 0-priced tickets without Stripe. Check-in works the
+  // same for them as for paid events.
   isFree           Boolean     @default(false)
+  // Retired: the scanner used to be a paid add-on for free events. Nothing
+  // reads it any more; kept so historical rows survive and no schema push is
+  // needed to drop it.
   scannerAddonPaid Boolean     @default(false)
   contactName      String?
   contactEmail     String?
@@ -342,8 +345,8 @@ model HomepageTilePlacement {
 
 model PromoService {
   id          String               @id @default(cuid())
-  // Stable code: "instagram_post" | "instagram_story" | "telegram_repost" |
-  // "scanner_addon".
+  // Stable code: "instagram_post" | "instagram_story" | "telegram_repost".
+  // "scanner_addon" is retired — its row survives with isActive false.
   code        String               @unique
   name        String
   description String?

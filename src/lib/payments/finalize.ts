@@ -111,14 +111,6 @@ export async function handleSessionCompleted(sessionId: string, paymentIntentId:
             data: { status: 'PENDING_REVIEW' },
           });
         }
-        // The scanner add-on activates immediately on payment; admins can
-        // still mark the request FULFILLED for bookkeeping.
-        if (item.promoService?.code === 'scanner_addon') {
-          await tx.event.update({
-            where: { id: promo.eventId },
-            data: { scannerAddonPaid: true },
-          });
-        }
       }
     }
   });

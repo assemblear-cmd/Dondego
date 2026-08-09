@@ -10,9 +10,13 @@ import { createStripeCheckoutSession, getAppUrl, type CheckoutLineItem } from '@
 import { consumeRateLimit, tooManyRequests } from '@/lib/rate-limit';
 
 // One promotion order can combine a homepage tile placement and promo
-// services (Instagram post/story, Telegram repost, scanner add-on) in a
-// single Stripe Checkout. Slot conflicts are rejected inside a transaction
-// that locks the tile row, so two organizers can't buy the same hours.
+// services (Instagram post/story, Telegram repost) in a single Stripe
+// Checkout. Slot conflicts are rejected inside a transaction that locks the
+// tile row, so two organizers can't buy the same hours.
+//
+// The scanner add-on is no longer part of this: check-in is enabled for every
+// event. Its PromoService row is retired (`isActive: false`), so the lookup
+// below rejects the code like any other unavailable service.
 
 function assertHourAligned(date: Date) {
   if (date.getUTCMinutes() !== 0 || date.getUTCSeconds() !== 0 || date.getUTCMilliseconds() !== 0) {
@@ -49,16 +53,6 @@ export async function POST(req: NextRequest) {
     if (services.length !== new Set(serviceCodes).size) {
       throw new ApiError(400, 'One or more promo services are unavailable.');
     }
-    const scannerAddon = services.find((service) => service.code === 'scanner_addon');
-    if (scannerAddon) {
-      if (!event.isFree) {
-        throw new ApiError(400, 'The scanner add-on applies to free events only.');
-      }
-      if (event.scannerAddonPaid) {
-        throw new ApiError(400, 'The scanner add-on is already active for this event.');
-      }
-    }
-
     let placementInput: {
       tileId: string;
       tileName: string;

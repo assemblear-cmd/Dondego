@@ -27,6 +27,9 @@ export const PROMO_SERVICES: Array<{
   description: string;
   priceClp: number;
   sortOrder: number;
+  // Retired services keep their row (older orders reference it) but drop out
+  // of every list an organizer can buy from.
+  isActive?: boolean;
 }> = [
   {
     code: 'instagram_post',
@@ -50,11 +53,15 @@ export const PROMO_SERVICES: Array<{
     sortOrder: 3,
   },
   {
+    // Retired: QR check-in is enabled for every event, free ones included, so
+    // there is nothing left to sell here. Kept so a sync switches existing
+    // databases off rather than leaving the service on sale.
     code: 'scanner_addon',
     name: 'Scanner add-on (free events)',
-    description: 'Enables the QR check-in scanner for a free event.',
+    description: 'Retired — QR check-in is enabled for every event.',
     priceClp: 20000,
     sortOrder: 4,
+    isActive: false,
   },
 ];
 
@@ -75,7 +82,13 @@ export async function syncCommerceDefaults(prisma: PrismaClient): Promise<void> 
     await prisma.promoService.upsert({
       where: { code: service.code },
       create: service,
-      update: { name: service.name, description: service.description, sortOrder: service.sortOrder },
+      update: {
+        name: service.name,
+        description: service.description,
+        sortOrder: service.sortOrder,
+        // Synced too, so retiring a service here takes it off sale everywhere.
+        isActive: service.isActive ?? true,
+      },
     });
   }
 }

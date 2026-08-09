@@ -60,8 +60,6 @@ export default async function AdminEventDetailPage({ params }: { params: { id: s
           </p>
           <p className="text-body">
             <span className="font-semibold text-ink">Type:</span> {event.isFree ? 'Free' : 'Paid'}
-            {event.isFree &&
-              ` · scanner add-on ${event.scannerAddonPaid ? 'active' : 'not purchased'}`}
           </p>
           <p className="text-body">
             <span className="font-semibold text-ink">Organizer:</span> {event.organizer.name} (

@@ -1,5 +1,5 @@
 import { getCurrentUser } from '@/lib/auth';
-import { scannableEvents, scannerEnabledForEvent } from '@/lib/authz';
+import { scannableEvents } from '@/lib/authz';
 import { TicketScanner } from '@/components/organizer/TicketScanner';
 
 export const dynamic = 'force-dynamic';
@@ -18,7 +18,6 @@ export default async function AdminScannerPage() {
           id: event.id,
           title: event.title,
           startsAt: event.startsAt.toISOString(),
-          scannerEnabled: scannerEnabledForEvent(event),
         }))}
       />
     </div>

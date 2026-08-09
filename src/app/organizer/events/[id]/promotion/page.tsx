@@ -66,8 +66,6 @@ export default async function OrganizerPromotionPage({
       ) : (
         <PromotionBuilder
           eventId={event.id}
-          isFree={event.isFree}
-          scannerAddonPaid={event.scannerAddonPaid}
           tiles={tiles.map((tile) => ({
             id: tile.id,
             position: tile.position,

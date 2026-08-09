@@ -1,11 +1,15 @@
 import { NextResponse } from 'next/server';
 import { errorHandler } from '@/lib/api-error';
-import { requireUser, scannableEvents, scannerEnabledForEvent } from '@/lib/authz';
+import { requireUser, scannableEvents } from '@/lib/authz';
 
 // Scanner event picker. Any signed-in user may call it; the query itself
 // returns only events the caller can scan (admin, event organizer, or active
-// staff grant). `scannerEnabled` reflects the paid-event / free-add-on rule.
-// Actual authorization for a scan is re-checked server-side in performScan.
+// staff grant). Actual authorization for a scan is re-checked server-side in
+// performScan.
+//
+// `scannerEnabled` used to carry the paid-event / free-add-on rule. Check-in
+// no longer depends on it, but the field stays in the response — shipped
+// Android builds read it, and dropping it would break their event picker.
 
 export async function GET() {
   try {
@@ -18,7 +22,7 @@ export async function GET() {
         title: event.title,
         startsAt: event.startsAt.toISOString(),
         isFree: event.isFree,
-        scannerEnabled: scannerEnabledForEvent(event),
+        scannerEnabled: true,
       })),
     });
   } catch (error) {

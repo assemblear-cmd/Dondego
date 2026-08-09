@@ -117,9 +117,7 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
             <p className="text-xs text-muted">Organizer net</p>
           </Card>
           <Card className="p-4">
-            <p className="text-lg font-bold text-ink">
-              {event.isFree ? (event.scannerAddonPaid ? 'Add-on active' : 'Add-on required') : 'Included'}
-            </p>
+            <p className="text-lg font-bold text-ink">Enabled</p>
             <p className="text-xs text-muted">Scanner</p>
           </Card>
         </div>

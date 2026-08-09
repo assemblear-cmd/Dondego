@@ -1,7 +1,7 @@
 import type { ScanResult, TicketStatus } from '@prisma/client';
 import type { SessionUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { canScanEvent, scannerEnabledForEvent } from '@/lib/authz';
+import { canScanEvent } from '@/lib/authz';
 import { extractToken } from '@/lib/tickets/tokens';
 
 export type ScanDecisionInput = {
@@ -69,7 +69,7 @@ export type PerformScanInput = {
 export async function performScan(user: SessionUser, input: PerformScanInput): Promise<ScanOutcome> {
   const event = await prisma.event.findUnique({
     where: { id: input.eventId },
-    select: { id: true, title: true, isFree: true, scannerAddonPaid: true, organizerId: true },
+    select: { id: true, title: true, isFree: true, organizerId: true },
   });
   if (!event) return { result: 'INVALID', message: 'Event not found.' };
 
@@ -91,17 +91,8 @@ export async function performScan(user: SessionUser, input: PerformScanInput): P
     return { result: 'NO_ACCESS', message: SCAN_MESSAGES.NO_ACCESS };
   }
 
-  if (!scannerEnabledForEvent(event)) {
-    // Free event without the paid scanner add-on: the flow is disabled, and
-    // the UI explains how to enable it. Recorded as NO_ACCESS in history.
-    await record('NO_ACCESS', null, 'Scanner add-on not purchased for free event');
-    return {
-      result: 'NO_ACCESS',
-      message:
-        'Scanning is disabled for this free event. Purchase the scanner add-on (CLP 20,000) under Promotion to enable check-in.',
-    };
-  }
-
+  // Check-in is not gated on the event being paid: a free event issues real
+  // QR tickets and must be able to check them in at the door.
   const token = extractToken(input.rawValue);
   if (!token) {
     await record('INVALID', null, 'Unparseable QR/token input');
