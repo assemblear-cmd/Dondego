@@ -3,8 +3,10 @@ package dondeg.app.core.network
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.HTTP
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
@@ -91,6 +93,77 @@ interface DondeGoApi {
 
     @POST("api/scan")
     suspend fun scan(@Body body: ScanRequest): ScanOutcomeDto
+
+    // --- Organizer console: reads (Bearer required) ---
+    //
+    // The web console renders these numbers from Prisma inside Server
+    // Components, so /api/v1/organizer/* exists to hand mobile the same data.
+
+    @GET("api/v1/organizer/summary")
+    suspend fun organizerSummary(): OrganizerSummaryResponse
+
+    @GET("api/v1/organizer/events")
+    suspend fun organizerEvents(): OrganizerEventsResponse
+
+    @GET("api/v1/organizer/events/{id}")
+    suspend fun organizerEvent(@Path("id") id: String): OrganizerEventDetailResponse
+
+    @GET("api/v1/organizer/events/{id}/finance")
+    suspend fun organizerEventFinance(@Path("id") id: String): OrganizerFinanceResponse
+
+    @GET("api/v1/organizer/payouts")
+    suspend fun organizerPayouts(): OrganizerPayoutsResponse
+
+    // --- Organizer console: mutations ---
+    //
+    // These deliberately target the *web* console routes rather than a /v1
+    // copy: they already accept `Authorization: Bearer` through
+    // getCurrentUser(), so validation, the moderation state machine and every
+    // ledger write keep exactly one implementation for both clients.
+
+    @POST("api/organizer/events")
+    suspend fun createOrganizerEvent(
+        @Body body: OrganizerEventRequest,
+    ): OrganizerEventMutationResponse
+
+    @PATCH("api/organizer/events/{id}")
+    suspend fun updateOrganizerEvent(
+        @Path("id") id: String,
+        @Body body: OrganizerEventRequest,
+    ): OrganizerEventMutationResponse
+
+    @DELETE("api/organizer/events/{id}")
+    suspend fun deleteOrganizerEvent(@Path("id") id: String): OkResponse
+
+    @POST("api/organizer/events/{id}/submit")
+    suspend fun submitOrganizerEvent(@Path("id") id: String): OkResponse
+
+    @POST("api/organizer/events/{id}/ticket-types")
+    suspend fun createTicketType(
+        @Path("id") id: String,
+        @Body body: TicketTypeRequest,
+    ): TicketTypeMutationResponse
+
+    @PATCH("api/organizer/ticket-types/{id}")
+    suspend fun updateTicketType(
+        @Path("id") id: String,
+        @Body body: TicketTypeRequest,
+    ): TicketTypeMutationResponse
+
+    @POST("api/organizer/events/{id}/access")
+    suspend fun grantScannerAccess(
+        @Path("id") id: String,
+        @Body body: ScannerGrantRequest,
+    ): ScannerGrantMutationResponse
+
+    @DELETE("api/organizer/access/{id}")
+    suspend fun revokeScannerAccess(@Path("id") id: String): OkResponse
+
+    @POST("api/organizer/payouts")
+    suspend fun requestPayout(@Body body: PayoutCreateRequest): PayoutMutationResponse
+
+    @DELETE("api/organizer/payouts/{id}")
+    suspend fun cancelPayout(@Path("id") id: String): OkResponse
 }
 
 // --- Shared envelopes ---
@@ -335,3 +408,251 @@ data class TicketDetailDto(
     val qrPayload: String? = null,
     val event: TicketEventDto,
 )
+
+// --- Organizer DTOs ---------------------------------------------------------
+//
+// Amounts are whole CLP as the ledger stores them. Timestamps arrive as ISO-8601
+// instants; the *form* fields (startsAt/endsAt, sales windows) are instead the
+// naive `yyyy-MM-ddTHH:mm` strings the web organizer form round-trips, so an
+// event edited in the app lands on the same instant as one edited in a browser.
+
+@Serializable
+data class OrganizerBalancesDto(
+    val grossClp: Long = 0,
+    val commissionClp: Long = 0,
+    val netClp: Long = 0,
+    val pendingClp: Long = 0,
+    val availableClp: Long = 0,
+    val paidOutClp: Long = 0,
+)
+
+@Serializable
+data class EventFinanceDto(
+    val soldTickets: Int = 0,
+    val checkedInTickets: Int = 0,
+    val grossClp: Long = 0,
+    val commissionClp: Long = 0,
+    val netClp: Long = 0,
+    val paidOutClp: Long = 0,
+    val availableClp: Long = 0,
+    val isCompleted: Boolean = false,
+)
+
+@Serializable
+data class OrganizerEventDto(
+    val id: String,
+    val title: String,
+    val status: String = "DRAFT",
+    val startsAt: String? = null,
+    val endsAt: String? = null,
+    val isFree: Boolean = false,
+    val coverImage: String? = null,
+    val editable: Boolean = false,
+    val ticketTypeCount: Int = 0,
+    val soldTickets: Int = 0,
+    // Detail-only extras; absent from the list endpoint.
+    val shortDescription: String = "",
+    val description: String = "",
+    val category: String = "otros",
+    val venue: String = "",
+    val address: String = "",
+    val city: String = "",
+    val rules: String = "",
+    val contactName: String = "",
+    val contactEmail: String = "",
+    val contactPhone: String = "",
+    val moderationNotes: String? = null,
+    val completedAt: String? = null,
+    val isPublished: Boolean = false,
+    val submittable: Boolean = false,
+    val deletable: Boolean = false,
+    val archived: Boolean = false,
+)
+
+@Serializable
+data class OrganizerTicketTypeDto(
+    val id: String,
+    val name: String = "",
+    val description: String = "",
+    val priceClp: Long = 0,
+    val currency: String = "CLP",
+    val quantity: Int = 0,
+    val sold: Int = 0,
+    val perOrderLimit: Int? = null,
+    val salesStartAt: String? = null,
+    val salesEndAt: String? = null,
+    val status: String = "ACTIVE",
+)
+
+@Serializable
+data class ScannerGrantDto(
+    val id: String,
+    val email: String = "",
+    val status: String = "INVITED",
+    val createdAt: String = "",
+)
+
+@Serializable
+data class PayoutRequestDto(
+    val id: String,
+    val eventId: String = "",
+    val eventTitle: String = "",
+    val amountClp: Long = 0,
+    val status: String = "PENDING",
+    val notes: String? = null,
+    val adminNotes: String? = null,
+    val createdAt: String = "",
+    val paidAt: String? = null,
+    val cancellable: Boolean = false,
+)
+
+@Serializable
+data class PromotionOrderDto(
+    val id: String,
+    val eventTitle: String = "",
+    val itemCount: Int = 0,
+    val totalClp: Long = 0,
+    val status: String = "PENDING_PAYMENT",
+    val createdAt: String = "",
+)
+
+@Serializable
+data class LedgerEntryDto(
+    val id: String,
+    val type: String = "ADJUSTMENT",
+    val amountClp: Long = 0,
+    val description: String? = null,
+    val createdAt: String = "",
+)
+
+@Serializable
+data class CompletedEventDto(val id: String, val title: String = "")
+
+@Serializable
+data class OrganizerSummaryResponse(
+    val balances: OrganizerBalancesDto = OrganizerBalancesDto(),
+    val soldTickets: Int = 0,
+    val checkedInTickets: Int = 0,
+    val events: List<OrganizerEventDto> = emptyList(),
+    val payouts: List<PayoutRequestDto> = emptyList(),
+    val promotionOrders: List<PromotionOrderDto> = emptyList(),
+)
+
+@Serializable
+data class OrganizerEventsResponse(val events: List<OrganizerEventDto> = emptyList())
+
+@Serializable
+data class OrganizerEventDetailResponse(
+    val event: OrganizerEventDto,
+    val finance: EventFinanceDto = EventFinanceDto(),
+    val ticketTypes: List<OrganizerTicketTypeDto> = emptyList(),
+    val scannerAccess: List<ScannerGrantDto> = emptyList(),
+)
+
+@Serializable
+data class OrganizerFinanceResponse(
+    val eventId: String,
+    val eventTitle: String = "",
+    val eventStatus: String = "DRAFT",
+    val finance: EventFinanceDto = EventFinanceDto(),
+    val ledger: List<LedgerEntryDto> = emptyList(),
+    val payouts: List<PayoutRequestDto> = emptyList(),
+)
+
+@Serializable
+data class OrganizerPayoutsResponse(
+    val balances: OrganizerBalancesDto = OrganizerBalancesDto(),
+    val payouts: List<PayoutRequestDto> = emptyList(),
+    val completedEvents: List<CompletedEventDto> = emptyList(),
+)
+
+// --- Organizer mutation payloads --------------------------------------------
+//
+// No property defaults on request bodies: kotlinx.serialization omits values
+// equal to a default, and the backend's zod schemas treat "absent" as "leave
+// unchanged". Optional text is sent as "" (which the schemas accept and which
+// clears the field); nulls are dropped by `explicitNulls = false`, so a null
+// simply means "don't touch this one".
+
+@Serializable
+data class OrganizerEventTicketRequest(
+    val name: String,
+    val price: Long,
+    val quantity: Int,
+    val currency: String,
+)
+
+@Serializable
+data class OrganizerEventRequest(
+    val title: String,
+    val shortDescription: String,
+    val description: String,
+    val category: String,
+    val address: String,
+    val city: String,
+    val startsAt: String,
+    val endsAt: String,
+    /** "free" or "paid" — the backend derives `isFree` from this. */
+    val eventType: String,
+    val coverImage: String,
+    val rules: String,
+    val contactName: String,
+    val contactEmail: String,
+    val contactPhone: String,
+    /** Create-only: a first ticket type declared straight from the form. */
+    val ticket: OrganizerEventTicketRequest? = null,
+    /** Create-only: write the draft and hand it to moderation in one request. */
+    val publish: Boolean? = null,
+)
+
+@Serializable
+data class OrganizerEventMutationResponse(val event: OrganizerEventRefDto)
+
+@Serializable
+data class OrganizerEventRefDto(val id: String, val status: String = "DRAFT")
+
+@Serializable
+data class TicketTypeRequest(
+    val name: String,
+    val description: String,
+    val price: Long,
+    val currency: String,
+    val quantity: Int,
+    val status: String,
+    val perOrderLimit: Int? = null,
+    val salesStartAt: String? = null,
+    val salesEndAt: String? = null,
+)
+
+@Serializable
+data class TicketTypeMutationResponse(val ticketType: TicketTypeRefDto)
+
+@Serializable
+data class TicketTypeRefDto(val id: String, val status: String = "ACTIVE")
+
+@Serializable
+data class ScannerGrantRequest(val email: String)
+
+@Serializable
+data class ScannerGrantMutationResponse(val grant: ScannerGrantRefDto)
+
+@Serializable
+data class ScannerGrantRefDto(val id: String, val status: String = "INVITED")
+
+@Serializable
+data class PayoutCreateRequest(
+    val eventId: String,
+    /** Omitted → the backend pays out the whole available balance. */
+    val amountClp: Long? = null,
+    val notes: String? = null,
+)
+
+@Serializable
+data class PayoutMutationResponse(val payout: PayoutRefDto)
+
+@Serializable
+data class PayoutRefDto(val id: String, val status: String = "PENDING")
+
+/** `{ "ok": true }` — the shape every organizer delete/submit route returns. */
+@Serializable
+data class OkResponse(val ok: Boolean = true)

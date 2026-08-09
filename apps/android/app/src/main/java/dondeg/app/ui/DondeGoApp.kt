@@ -45,6 +45,10 @@ import dondeg.app.feature.discover.DiscoverScreen
 import dondeg.app.feature.discover.EventsScreen
 import dondeg.app.feature.discover.SavedScreen
 import dondeg.app.feature.eventdetail.EventDetailScreen
+import dondeg.app.feature.organizer.OrganizerEventFormScreen
+import dondeg.app.feature.organizer.OrganizerEventScreen
+import dondeg.app.feature.organizer.OrganizerEventsScreen
+import dondeg.app.feature.organizer.OrganizerPayoutsScreen
 import dondeg.app.feature.organizer.OrganizerScreen
 import dondeg.app.feature.scanner.ScannerScreen
 import dondeg.app.feature.tickets.TicketsScreen
@@ -56,6 +60,13 @@ private const val ROUTE_TICKETS = "tickets"
 private const val ROUTE_ACCOUNT = "account"
 private const val ROUTE_YOUR_EVENTS = "your_events"
 private const val ROUTE_ORGANIZER = "organizer"
+// Distinct literal prefixes, so "organizer_event_new" can never be matched as
+// an id by the "organizer_event/{id}" pattern.
+private const val ROUTE_ORGANIZER_EVENTS = "organizer_events"
+private const val ROUTE_ORGANIZER_EVENT = "organizer_event/{id}"
+private const val ROUTE_ORGANIZER_EVENT_NEW = "organizer_event_new"
+private const val ROUTE_ORGANIZER_EVENT_EDIT = "organizer_event_edit/{id}"
+private const val ROUTE_ORGANIZER_PAYOUTS = "organizer_payouts"
 private const val ROUTE_SCANNER = "scanner"
 private const val ROUTE_ADMIN = "admin"
 private const val ROUTE_AUTH = "auth"
@@ -232,10 +243,72 @@ fun DondeGoApp(container: DondeGoAppContainer) {
                 }
                 composable(ROUTE_ORGANIZER) {
                     OrganizerScreen(
+                        repository = container.organizerRepository,
                         session = session,
                         onSignIn = { navController.navigate(ROUTE_AUTH) },
                         onOpenWeb = { uriHandler.openUri(container.webUrl("/organizer")) },
                         onGoToScanner = { navController.navigate(ROUTE_SCANNER) },
+                        onOpenEvents = { navController.navigate(ROUTE_ORGANIZER_EVENTS) },
+                        onOpenEvent = { id -> navController.navigate("organizer_event/$id") },
+                        onCreateEvent = { navController.navigate(ROUTE_ORGANIZER_EVENT_NEW) },
+                        onOpenPayouts = { navController.navigate(ROUTE_ORGANIZER_PAYOUTS) },
+                    )
+                }
+                composable(ROUTE_ORGANIZER_EVENTS) {
+                    OrganizerEventsScreen(
+                        repository = container.organizerRepository,
+                        onBack = { navController.popBackStack() },
+                        onOpenEvent = { id -> navController.navigate("organizer_event/$id") },
+                        onCreateEvent = { navController.navigate(ROUTE_ORGANIZER_EVENT_NEW) },
+                    )
+                }
+                composable(
+                    route = ROUTE_ORGANIZER_EVENT,
+                    arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                ) { backStackEntry ->
+                    OrganizerEventScreen(
+                        repository = container.organizerRepository,
+                        eventId = backStackEntry.arguments?.getString("id").orEmpty(),
+                        onBack = { navController.popBackStack() },
+                        onEdit = { id -> navController.navigate("organizer_event_edit/$id") },
+                        onGoToScanner = { navController.navigate(ROUTE_SCANNER) },
+                        // The event no longer exists, so its screen must not
+                        // stay on the back stack for a Back press to return to.
+                        onDeleted = {
+                            navController.popBackStack(ROUTE_ORGANIZER, inclusive = false)
+                        },
+                    )
+                }
+                composable(ROUTE_ORGANIZER_EVENT_NEW) {
+                    OrganizerEventFormScreen(
+                        repository = container.organizerRepository,
+                        eventId = null,
+                        onBack = { navController.popBackStack() },
+                        onSaved = { id ->
+                            navController.navigate("organizer_event/$id") {
+                                popUpTo(ROUTE_ORGANIZER_EVENT_NEW) { inclusive = true }
+                            }
+                        },
+                    )
+                }
+                composable(
+                    route = ROUTE_ORGANIZER_EVENT_EDIT,
+                    arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                ) { backStackEntry ->
+                    OrganizerEventFormScreen(
+                        repository = container.organizerRepository,
+                        eventId = backStackEntry.arguments?.getString("id").orEmpty(),
+                        onBack = { navController.popBackStack() },
+                        // Back to the event screen, which reloads and shows the
+                        // saved values rather than a stale copy.
+                        onSaved = { navController.popBackStack() },
+                    )
+                }
+                composable(ROUTE_ORGANIZER_PAYOUTS) {
+                    OrganizerPayoutsScreen(
+                        repository = container.organizerRepository,
+                        onBack = { navController.popBackStack() },
+                        onOpenEvent = { id -> navController.navigate("organizer_event/$id") },
                     )
                 }
                 composable(ROUTE_SCANNER) {

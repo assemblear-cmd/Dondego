@@ -6,7 +6,152 @@
     <string name="organizer_upgrade_title">Organizer tools</string>
     <string name="organizer_upgrade_body">Your account is a visitor account. Create an organizer account to publish events and sell tickets.</string>
     <string name="organizer_dashboard_title">Organizer dashboard</string>
-    <string name="organizer_dashboard_body">Create and edit events, manage ticket types, request payouts, and grant scanner access. Full event management runs on the DondeGO web dashboard for now; the app mirrors your published events and check-in.</string>
-    <string name="organizer_open_web">Open organizer dashboard</string>
-    <string name="organizer_scan">Go to scanner</string>
+    <string name="organizer_open_web">Open on the web</string>
+    <string name="organizer_scan">Scan tickets</string>
+
+    <!-- Shared -->
+    <string name="organizer_retry">Try again</string>
+    <string name="organizer_back">Back</string>
+    <string name="organizer_refresh">Refresh</string>
+    <string name="organizer_save">Save</string>
+    <string name="organizer_cancel">Cancel</string>
+    <string name="organizer_delete">Delete</string>
+    <string name="organizer_error_title">Something went wrong</string>
+    <string name="organizer_tba">Date to be announced</string>
+    <string name="organizer_saving">Saving…</string>
+
+    <!-- Event status labels: mirror src/lib/event-status.ts -->
+    <string name="organizer_status_draft">Created</string>
+    <string name="organizer_status_in_review">In review</string>
+    <string name="organizer_status_published">Published</string>
+    <string name="organizer_status_rejected">Publication rejected</string>
+    <string name="organizer_status_archived">Archived</string>
+    <string name="organizer_status_unknown">Unknown</string>
+
+    <!-- Dashboard -->
+    <string name="organizer_create_event">Create event</string>
+    <string name="organizer_payouts">Payouts</string>
+    <string name="organizer_stat_tickets_sold">Tickets sold</string>
+    <string name="organizer_stat_checked_in">Checked in</string>
+    <string name="organizer_stat_gross">Gross revenue</string>
+    <string name="organizer_stat_commission">DondeGO commission (10%%)</string>
+    <string name="organizer_stat_net">Net revenue</string>
+    <string name="organizer_stat_pending">Pending balance</string>
+    <string name="organizer_stat_available">Available balance</string>
+    <string name="organizer_stat_paid_out">Paid out</string>
+    <string name="organizer_your_events">Your events</string>
+    <string name="organizer_all_events">All events</string>
+    <string name="organizer_no_events">No events yet. Create your first event to start selling tickets.</string>
+    <string name="organizer_payout_requests">Payout requests</string>
+    <string name="organizer_no_payouts">No payout requests yet.</string>
+    <string name="organizer_promotion_orders">Promotion orders</string>
+    <string name="organizer_no_promotions">No promotion orders yet. Homepage tiles and promo services are bought on the web.</string>
+    <string name="organizer_promotion_items">%1$d items · %2$s</string>
+    <string name="organizer_promotion_web_note">Buying promotion runs through Stripe on the web dashboard.</string>
+
+    <!-- Events list -->
+    <string name="organizer_events_title">Your events</string>
+    <string name="organizer_events_sold">%1$d sold · %2$d ticket types</string>
+    <string name="organizer_event_free">Free event</string>
+    <string name="organizer_event_paid">Paid event</string>
+
+    <!-- Event detail -->
+    <string name="organizer_tab_overview">Overview</string>
+    <string name="organizer_tab_tickets">Tickets</string>
+    <string name="organizer_tab_access">Scanner access</string>
+    <string name="organizer_tab_finance">Finance</string>
+    <string name="organizer_edit_event">Edit event</string>
+    <string name="organizer_submit_review">Submit for review</string>
+    <string name="organizer_submitted">Sent to moderation.</string>
+    <string name="organizer_rejected_title">Rejected by moderation</string>
+    <string name="organizer_rejected_body">Fix the issues and submit again.</string>
+    <string name="organizer_archived_title">Archived event record</string>
+    <string name="organizer_archived_body">The poster, ticket sales, check-in count, revenue, ledger, scans and payout history are preserved for this event.</string>
+    <string name="organizer_locked_editing">Editing is locked after the event is sent to moderation.</string>
+    <string name="organizer_stat_ticket_types">Ticket types</string>
+    <string name="organizer_stat_revenue">Revenue / donations</string>
+    <string name="organizer_stat_organizer_net">Organizer net</string>
+    <string name="organizer_delete_event">Delete event</string>
+    <string name="organizer_delete_event_body">Removes the event and its ticket types for good. This cannot be undone.</string>
+    <string name="organizer_delete_blocked">This event has tickets, orders or paid promotion attached, so its record is kept. Cancel or archive it instead of deleting.</string>
+    <string name="organizer_delete_confirm">Delete “%1$s”?</string>
+
+    <!-- Ticket types -->
+    <string name="organizer_add_ticket_type">Add ticket type</string>
+    <string name="organizer_no_ticket_types">No ticket types yet.</string>
+    <string name="organizer_ticket_sold_of">%1$d of %2$d sold</string>
+    <string name="organizer_ticket_name">Name</string>
+    <string name="organizer_ticket_description">Description</string>
+    <string name="organizer_ticket_price">Price (CLP)</string>
+    <string name="organizer_ticket_quantity">Quantity</string>
+    <string name="organizer_ticket_status">Status</string>
+    <string name="organizer_free_event_note">This is a free event: every ticket type must be priced 0. Attendees still get QR tickets and check-in works normally.</string>
+    <string name="organizer_tickets_locked">Ticket types can only be edited before the event goes to moderation.</string>
+
+    <!-- Scanner access -->
+    <string name="organizer_access_body">Grant door staff access by email. They sign in with that email and can scan tickets for this event only. If they have no account yet, the invitation links automatically the first time they open the scanner.</string>
+    <string name="organizer_access_email">Staff email</string>
+    <string name="organizer_access_grant">Grant access</string>
+    <string name="organizer_access_revoke">Revoke</string>
+    <string name="organizer_access_none">No staff invited yet.</string>
+    <string name="organizer_access_invited">Invited</string>
+    <string name="organizer_access_active">Active</string>
+    <string name="organizer_access_revoked">Revoked</string>
+
+    <!-- Finance -->
+    <string name="organizer_finance_title">Finance</string>
+    <string name="organizer_ledger">Ledger (1 token = 1 CLP)</string>
+    <string name="organizer_ledger_empty">No ledger entries yet.</string>
+    <string name="organizer_payout_request">Request payout</string>
+    <string name="organizer_payout_request_amount">Request payout of %1$s</string>
+    <string name="organizer_payout_locked">Payouts unlock after DondeGO marks the event completed. Until then the net revenue stays in the pending balance.</string>
+    <string name="organizer_payout_none_available">No available balance for this event.</string>
+    <string name="organizer_payout_cancel">Cancel request</string>
+    <string name="organizer_payouts_title">Payouts</string>
+    <string name="organizer_payouts_body">Payouts are requested per completed event from its Finance tab. DondeGO reviews each request and transfers manually.</string>
+    <string name="organizer_balance_pending">Pending balance</string>
+    <string name="organizer_balance_available">Available balance</string>
+    <string name="organizer_balance_paid_out">Paid out</string>
+    <string name="organizer_balance_lifetime">Lifetime net revenue</string>
+    <string name="organizer_payout_requested_at">Requested %1$s</string>
+    <string name="organizer_payout_paid_at">Paid %1$s</string>
+    <string name="organizer_payout_admin_note">Admin: %1$s</string>
+
+    <!-- Payout status labels -->
+    <string name="organizer_payout_status_pending">Pending</string>
+    <string name="organizer_payout_status_in_review">In review</string>
+    <string name="organizer_payout_status_approved">Approved</string>
+    <string name="organizer_payout_status_processing">Processing</string>
+    <string name="organizer_payout_status_paid">Paid</string>
+    <string name="organizer_payout_status_rejected">Rejected</string>
+    <string name="organizer_payout_status_cancelled">Cancelled</string>
+    <string name="organizer_payout_status_failed">Failed</string>
+
+    <!-- Event form -->
+    <string name="organizer_form_create_title">Create event</string>
+    <string name="organizer_form_edit_title">Edit event</string>
+    <string name="organizer_form_name">Event name</string>
+    <string name="organizer_form_name_hint">The only required field — everything else has a sensible default.</string>
+    <string name="organizer_form_short_description">Short description</string>
+    <string name="organizer_form_description">Description</string>
+    <string name="organizer_form_category">Category</string>
+    <string name="organizer_form_address">Address</string>
+    <string name="organizer_form_city">City</string>
+    <string name="organizer_form_starts">Starts</string>
+    <string name="organizer_form_ends">Ends</string>
+    <string name="organizer_form_type">Ticket type</string>
+    <string name="organizer_form_free">Free</string>
+    <string name="organizer_form_paid">Paid</string>
+    <string name="organizer_form_cover">Poster image URL</string>
+    <string name="organizer_form_rules">House rules</string>
+    <string name="organizer_form_contact_name">Contact name</string>
+    <string name="organizer_form_contact_email">Contact email</string>
+    <string name="organizer_form_contact_phone">Contact phone</string>
+    <string name="organizer_form_first_ticket">First ticket type</string>
+    <string name="organizer_form_save_draft">Save draft</string>
+    <string name="organizer_form_publish">Save and submit</string>
+    <string name="organizer_form_name_required">Give the event a name.</string>
+    <string name="organizer_form_date_note">Times use the same clock as the web dashboard.</string>
+    <string name="organizer_form_pick_date">Pick date</string>
+    <string name="organizer_form_pick_time">Pick time</string>
 </resources>

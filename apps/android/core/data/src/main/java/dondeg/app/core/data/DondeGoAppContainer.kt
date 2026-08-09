@@ -26,6 +26,7 @@ class DondeGoAppContainer(
     val authRepository = AuthRepository(networkModule.api, sessionRepository)
     val ticketsRepository = TicketsRepository(networkModule.api)
     val scannerRepository = ScannerRepository(networkModule.api)
+    val organizerRepository = OrganizerRepository(networkModule.api)
     val likesRepository = LikesRepository(networkModule.api, sessionRepository)
     val preferencesRepository = PreferencesRepository(networkModule.api)
 
