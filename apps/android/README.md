@@ -47,8 +47,20 @@ apps/android/
 - **Scanner**: server-authorized event picker + manual token entry against
   `POST /api/scan`; all `ScanResult` states rendered; double-scan protection
   stays atomic on the backend.
-- **Organizer / Admin**: role-gated; open the web dashboard/console in a
-  Custom Tab (no ledger/moderation state machine on the device).
+- **Organizer console** (native): dashboard with ledger-derived balances, the
+  event list, and per-event overview / ticket types / scanner access / finance
+  tabs. Create and edit events, submit to moderation, delete an event with no
+  history, add and edit ticket types, grant and revoke door-staff access,
+  request and cancel payouts. Access matches the web exactly — any signed-in
+  account may organize, and per-event ownership is enforced server-side.
+  - Reads use `GET /api/v1/organizer/*`; **writes reuse the web console's own
+    `/api/organizer/*` routes**, which already accept `Authorization: Bearer`.
+    That keeps validation, the moderation state machine and every ledger write
+    in one implementation. No balance is ever computed on the device.
+  - Buying promotion (homepage tiles / promo services) stays on the web: it is
+    a Stripe checkout. The app lists existing promotion orders read-only.
+- **Admin**: role-gated; opens the web console in a Custom Tab (no moderation
+  state machine on the device).
 
 ### Deferred (documented in the plan)
 

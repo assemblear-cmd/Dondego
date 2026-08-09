@@ -6,7 +6,152 @@
     <string name="organizer_upgrade_title">Herramientas de organizador</string>
     <string name="organizer_upgrade_body">Tu cuenta es de visitante. Crea una cuenta de organizador para publicar eventos y vender entradas.</string>
     <string name="organizer_dashboard_title">Panel del organizador</string>
-    <string name="organizer_dashboard_body">Crea y edita eventos, gestiona tipos de entrada, solicita pagos y otorga acceso al escáner. Por ahora la gestión completa se realiza en el panel web de DondeGO; la app refleja tus eventos publicados y el control de acceso.</string>
-    <string name="organizer_open_web">Abrir panel del organizador</string>
-    <string name="organizer_scan">Ir al escáner</string>
+    <string name="organizer_open_web">Abrir en la web</string>
+    <string name="organizer_scan">Escanear entradas</string>
+
+    <!-- Comunes -->
+    <string name="organizer_retry">Reintentar</string>
+    <string name="organizer_back">Volver</string>
+    <string name="organizer_refresh">Actualizar</string>
+    <string name="organizer_save">Guardar</string>
+    <string name="organizer_cancel">Cancelar</string>
+    <string name="organizer_delete">Eliminar</string>
+    <string name="organizer_error_title">Algo salió mal</string>
+    <string name="organizer_tba">Fecha por confirmar</string>
+    <string name="organizer_saving">Guardando…</string>
+
+    <!-- Estados del evento: reflejan src/lib/event-status.ts -->
+    <string name="organizer_status_draft">Creado</string>
+    <string name="organizer_status_in_review">En moderación</string>
+    <string name="organizer_status_published">Publicado</string>
+    <string name="organizer_status_rejected">Publicación rechazada</string>
+    <string name="organizer_status_archived">Archivado</string>
+    <string name="organizer_status_unknown">Desconocido</string>
+
+    <!-- Panel -->
+    <string name="organizer_create_event">Crear evento</string>
+    <string name="organizer_payouts">Pagos</string>
+    <string name="organizer_stat_tickets_sold">Entradas vendidas</string>
+    <string name="organizer_stat_checked_in">Ingresados</string>
+    <string name="organizer_stat_gross">Ingresos brutos</string>
+    <string name="organizer_stat_commission">Comisión DondeGO (10%%)</string>
+    <string name="organizer_stat_net">Ingresos netos</string>
+    <string name="organizer_stat_pending">Saldo pendiente</string>
+    <string name="organizer_stat_available">Saldo disponible</string>
+    <string name="organizer_stat_paid_out">Pagado</string>
+    <string name="organizer_your_events">Tus eventos</string>
+    <string name="organizer_all_events">Todos los eventos</string>
+    <string name="organizer_no_events">Aún no tienes eventos. Crea el primero para empezar a vender entradas.</string>
+    <string name="organizer_payout_requests">Solicitudes de pago</string>
+    <string name="organizer_no_payouts">Aún no hay solicitudes de pago.</string>
+    <string name="organizer_promotion_orders">Órdenes de promoción</string>
+    <string name="organizer_no_promotions">Aún no hay órdenes de promoción. Los espacios de portada y los servicios se compran en la web.</string>
+    <string name="organizer_promotion_items">%1$d ítems · %2$s</string>
+    <string name="organizer_promotion_web_note">La compra de promoción se realiza con Stripe en el panel web.</string>
+
+    <!-- Lista de eventos -->
+    <string name="organizer_events_title">Tus eventos</string>
+    <string name="organizer_events_sold">%1$d vendidas · %2$d tipos de entrada</string>
+    <string name="organizer_event_free">Evento gratuito</string>
+    <string name="organizer_event_paid">Evento pagado</string>
+
+    <!-- Detalle del evento -->
+    <string name="organizer_tab_overview">Resumen</string>
+    <string name="organizer_tab_tickets">Entradas</string>
+    <string name="organizer_tab_access">Acceso al escáner</string>
+    <string name="organizer_tab_finance">Finanzas</string>
+    <string name="organizer_edit_event">Editar evento</string>
+    <string name="organizer_submit_review">Enviar a moderación</string>
+    <string name="organizer_submitted">Enviado a moderación.</string>
+    <string name="organizer_rejected_title">Rechazado por moderación</string>
+    <string name="organizer_rejected_body">Corrige los problemas y vuelve a enviarlo.</string>
+    <string name="organizer_archived_title">Registro de evento archivado</string>
+    <string name="organizer_archived_body">Se conservan el afiche, las ventas, los ingresos, el libro contable, los escaneos y el historial de pagos de este evento.</string>
+    <string name="organizer_locked_editing">La edición se bloquea cuando el evento pasa a moderación.</string>
+    <string name="organizer_stat_ticket_types">Tipos de entrada</string>
+    <string name="organizer_stat_revenue">Ingresos / donaciones</string>
+    <string name="organizer_stat_organizer_net">Neto del organizador</string>
+    <string name="organizer_delete_event">Eliminar evento</string>
+    <string name="organizer_delete_event_body">Elimina el evento y sus tipos de entrada de forma definitiva. No se puede deshacer.</string>
+    <string name="organizer_delete_blocked">Este evento tiene entradas, órdenes o promoción pagada asociadas, así que su registro se conserva. Cancélalo o archívalo en vez de eliminarlo.</string>
+    <string name="organizer_delete_confirm">¿Eliminar «%1$s»?</string>
+
+    <!-- Tipos de entrada -->
+    <string name="organizer_add_ticket_type">Agregar tipo de entrada</string>
+    <string name="organizer_no_ticket_types">Aún no hay tipos de entrada.</string>
+    <string name="organizer_ticket_sold_of">%1$d de %2$d vendidas</string>
+    <string name="organizer_ticket_name">Nombre</string>
+    <string name="organizer_ticket_description">Descripción</string>
+    <string name="organizer_ticket_price">Precio (CLP)</string>
+    <string name="organizer_ticket_quantity">Cantidad</string>
+    <string name="organizer_ticket_status">Estado</string>
+    <string name="organizer_free_event_note">Este evento es gratuito: todos los tipos de entrada deben costar 0. Las personas igual reciben su entrada con QR y el control de acceso funciona normalmente.</string>
+    <string name="organizer_tickets_locked">Los tipos de entrada solo se editan antes de que el evento pase a moderación.</string>
+
+    <!-- Acceso al escáner -->
+    <string name="organizer_access_body">Otorga acceso al personal de puerta por correo. Inician sesión con ese correo y pueden escanear entradas solo de este evento. Si aún no tienen cuenta, la invitación se vincula automáticamente la primera vez que abren el escáner.</string>
+    <string name="organizer_access_email">Correo del personal</string>
+    <string name="organizer_access_grant">Otorgar acceso</string>
+    <string name="organizer_access_revoke">Revocar</string>
+    <string name="organizer_access_none">Aún no has invitado a nadie.</string>
+    <string name="organizer_access_invited">Invitado</string>
+    <string name="organizer_access_active">Activo</string>
+    <string name="organizer_access_revoked">Revocado</string>
+
+    <!-- Finanzas -->
+    <string name="organizer_finance_title">Finanzas</string>
+    <string name="organizer_ledger">Libro contable (1 token = 1 CLP)</string>
+    <string name="organizer_ledger_empty">Aún no hay movimientos.</string>
+    <string name="organizer_payout_request">Solicitar pago</string>
+    <string name="organizer_payout_request_amount">Solicitar pago de %1$s</string>
+    <string name="organizer_payout_locked">Los pagos se habilitan cuando DondeGO marca el evento como completado. Hasta entonces el neto queda en el saldo pendiente.</string>
+    <string name="organizer_payout_none_available">No hay saldo disponible para este evento.</string>
+    <string name="organizer_payout_cancel">Cancelar solicitud</string>
+    <string name="organizer_payouts_title">Pagos</string>
+    <string name="organizer_payouts_body">Los pagos se solicitan por evento completado desde su pestaña de Finanzas. DondeGO revisa cada solicitud y transfiere manualmente.</string>
+    <string name="organizer_balance_pending">Saldo pendiente</string>
+    <string name="organizer_balance_available">Saldo disponible</string>
+    <string name="organizer_balance_paid_out">Pagado</string>
+    <string name="organizer_balance_lifetime">Ingresos netos históricos</string>
+    <string name="organizer_payout_requested_at">Solicitado %1$s</string>
+    <string name="organizer_payout_paid_at">Pagado %1$s</string>
+    <string name="organizer_payout_admin_note">Admin: %1$s</string>
+
+    <!-- Estados de pago -->
+    <string name="organizer_payout_status_pending">Pendiente</string>
+    <string name="organizer_payout_status_in_review">En revisión</string>
+    <string name="organizer_payout_status_approved">Aprobado</string>
+    <string name="organizer_payout_status_processing">Procesando</string>
+    <string name="organizer_payout_status_paid">Pagado</string>
+    <string name="organizer_payout_status_rejected">Rechazado</string>
+    <string name="organizer_payout_status_cancelled">Cancelado</string>
+    <string name="organizer_payout_status_failed">Fallido</string>
+
+    <!-- Formulario de evento -->
+    <string name="organizer_form_create_title">Crear evento</string>
+    <string name="organizer_form_edit_title">Editar evento</string>
+    <string name="organizer_form_name">Nombre del evento</string>
+    <string name="organizer_form_name_hint">El único campo obligatorio: todo lo demás tiene un valor por defecto.</string>
+    <string name="organizer_form_short_description">Descripción corta</string>
+    <string name="organizer_form_description">Descripción</string>
+    <string name="organizer_form_category">Categoría</string>
+    <string name="organizer_form_address">Dirección</string>
+    <string name="organizer_form_city">Ciudad</string>
+    <string name="organizer_form_starts">Comienza</string>
+    <string name="organizer_form_ends">Termina</string>
+    <string name="organizer_form_type">Tipo de entrada</string>
+    <string name="organizer_form_free">Gratuito</string>
+    <string name="organizer_form_paid">Pagado</string>
+    <string name="organizer_form_cover">URL del afiche</string>
+    <string name="organizer_form_rules">Reglas del lugar</string>
+    <string name="organizer_form_contact_name">Nombre de contacto</string>
+    <string name="organizer_form_contact_email">Correo de contacto</string>
+    <string name="organizer_form_contact_phone">Teléfono de contacto</string>
+    <string name="organizer_form_first_ticket">Primer tipo de entrada</string>
+    <string name="organizer_form_save_draft">Guardar borrador</string>
+    <string name="organizer_form_publish">Guardar y enviar</string>
+    <string name="organizer_form_name_required">Ponle un nombre al evento.</string>
+    <string name="organizer_form_date_note">Los horarios usan el mismo reloj que el panel web.</string>
+    <string name="organizer_form_pick_date">Elegir fecha</string>
+    <string name="organizer_form_pick_time">Elegir hora</string>
 </resources>

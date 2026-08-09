@@ -19,6 +19,11 @@ class NetworkModule(
 ) {
     private val json = Json {
         ignoreUnknownKeys = true
+        // The backend validates with zod, where `.optional()` means "key
+        // absent" and an explicit null is a validation error. Dropping nulls
+        // lets a request body express "leave this field alone" by leaving the
+        // property null instead of needing a separate DTO per partial update.
+        explicitNulls = false
     }
 
     private val okHttpClient = OkHttpClient.Builder()
