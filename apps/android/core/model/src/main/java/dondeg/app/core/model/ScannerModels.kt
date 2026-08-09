@@ -5,7 +5,6 @@ data class ScannableEvent(
     val title: String,
     val startsAt: String?,
     val isFree: Boolean,
-    val scannerEnabled: Boolean,
 )
 
 // Mirrors the backend ScanResult enum. The app renders these verbatim and

@@ -239,7 +239,7 @@ private fun EventPicker(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(enabled = event.scannerEnabled) { onSelect(event) },
+                    .clickable { onSelect(event) },
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
             ) {
@@ -256,14 +256,6 @@ private fun EventPicker(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    if (!event.scannerEnabled) {
-                        Text(
-                            text = stringResource(R.string.scanner_disabled),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
                 }
             }
         }

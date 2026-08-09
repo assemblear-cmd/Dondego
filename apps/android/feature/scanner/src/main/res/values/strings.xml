@@ -11,7 +11,6 @@
     <string name="scanner_pick_event">Choose an event to check in tickets</string>
     <string name="scanner_back">Back to events</string>
     <string name="scanner_tba">Date TBA</string>
-    <string name="scanner_disabled">Scanner add-on required for this free event</string>
     <string name="scanner_manual_title">Enter a ticket code</string>
     <string name="scanner_manual_hint">Ticket code (DGO1.…)</string>
     <string name="scanner_manual_note">Use this when the camera cannot read the QR — a cracked screen, say. Check-in is verified on the server either way.</string>
