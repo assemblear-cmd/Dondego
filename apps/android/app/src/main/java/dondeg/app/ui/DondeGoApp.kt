@@ -213,8 +213,11 @@ fun DondeGoApp(container: DondeGoAppContainer) {
                         currentUserId = session?.id,
                         nativeWebUrl = { path -> container.webUrl(path) },
                         onOpenExternal = { url -> uriHandler.openUri(url) },
+                        // The organizer view of an event is a real screen now,
+                        // so this stays in the app instead of handing the
+                        // owner off to the web console in a Custom Tab.
                         onOpenOrganizer = { rawId ->
-                            uriHandler.openUri(container.webUrl("/organizer/events/$rawId"))
+                            navController.navigate("organizer_event/$rawId")
                         },
                         onBack = { navController.popBackStack() },
                     )
@@ -274,8 +277,14 @@ fun DondeGoApp(container: DondeGoAppContainer) {
                         onGoToScanner = { navController.navigate(ROUTE_SCANNER) },
                         // The event no longer exists, so its screen must not
                         // stay on the back stack for a Back press to return to.
+                        // This screen is also reachable from a public event
+                        // page, where the organizer dashboard was never on the
+                        // stack — popBackStack returns false there and would
+                        // otherwise strand the user on a deleted event.
                         onDeleted = {
-                            navController.popBackStack(ROUTE_ORGANIZER, inclusive = false)
+                            if (!navController.popBackStack(ROUTE_ORGANIZER, inclusive = false)) {
+                                navController.popBackStack()
+                            }
                         },
                     )
                 }
