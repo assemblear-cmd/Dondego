@@ -22,7 +22,11 @@ fun httpErrorMessage(error: HttpException): String {
             if (!parsed.isNullOrBlank()) return parsed
         }
     }
-    return error.message()
+    // Not every failure carries a JSON body — a route missing from the deployed
+    // backend answers with an HTML 404, and HTTP/2 responses often have an empty
+    // status line. Falling through to the code keeps error cards legible instead
+    // of rendering a blank message.
+    return error.message().ifBlank { "HTTP ${error.code()}" }
 }
 
 /** Single mapping point from Retrofit calls to the app-wide ApiResult. */
