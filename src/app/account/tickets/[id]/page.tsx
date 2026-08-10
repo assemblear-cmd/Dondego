@@ -1,15 +1,26 @@
+import Link from 'next/link';
+import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import QRCode from 'qrcode';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
+import { isAdmin } from '@/lib/authz';
 import { eventLocationLine } from '@/lib/event-display';
 import { qrPayloadForToken } from '@/lib/tickets/tokens';
+import { isTicketLive, ownsTicket } from '@/lib/tickets/my-tickets';
 import { formatDateTime } from '@/lib/format';
 import { Card, Container } from '@/components/ui';
-import { StatusBadge } from '@/components/organizer/StatusBadge';
+import { TicketStatusBadge } from '@/components/tickets/TicketStatusBadge';
 import { TicketScreenAwake } from '@/components/tickets/TicketScreenAwake';
+import { getLocale } from '@/i18n/getLocale';
+import { getDictionary } from '@/i18n/config';
 
 export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = {
+  title: 'My tickets — DondeGO',
+  robots: { index: false, follow: false },
+};
 
 // The QR encodes only the random ticket token (no personal data); staff scan
 // it in the in-app scanner, which verifies against the DB server-side. Every
@@ -19,11 +30,15 @@ export default async function TicketDetailPage({ params }: { params: { id: strin
   const user = await getCurrentUser();
   if (!user) redirect(`/login?redirect=/account/tickets/${params.id}`);
 
+  const locale = getLocale();
+  const t = getDictionary(locale).tickets;
+
   const ticket = await prisma.ticket.findUnique({
     where: { id: params.id },
     include: {
       event: {
         select: {
+          id: true,
           title: true,
           startsAt: true,
           venue: true,
@@ -32,19 +47,14 @@ export default async function TicketDetailPage({ params }: { params: { id: strin
         },
       },
       ticketType: { select: { name: true } },
-      order: { select: { buyerEmail: true, userId: true } },
+      order: { select: { id: true, buyerEmail: true, userId: true } },
     },
   });
   if (!ticket) notFound();
 
-  const owns =
-    ticket.ownerUserId === user.id ||
-    ticket.order.userId === user.id ||
-    ticket.order.buyerEmail.toLowerCase() === user.email.toLowerCase() ||
-    user.role === 'admin';
-  if (!owns) notFound();
+  if (!ownsTicket(ticket, user) && !isAdmin(user)) notFound();
 
-  const live = ticket.status === 'ISSUED' || ticket.status === 'CHECKED_IN';
+  const live = isTicketLive(ticket.status);
   const qrSvg = live
     ? await QRCode.toString(qrPayloadForToken(ticket.token), {
         type: 'svg',
@@ -59,23 +69,33 @@ export default async function TicketDetailPage({ params }: { params: { id: strin
 
   return (
     <Container className="max-w-lg py-10">
+      <Link
+        href="/account/tickets"
+        className="mb-4 inline-block text-sm font-semibold text-muted no-underline hover:text-coral"
+      >
+        ← {t.back}
+      </Link>
+
       <Card className="space-y-4 p-6 text-center">
         <div>
-          <h1 className="text-xl font-bold text-ink">{ticket.event.title}</h1>
+          <Link
+            href={`/events/${ticket.event.id}`}
+            className="text-xl font-bold text-ink no-underline hover:text-coral"
+          >
+            <h1>{ticket.event.title}</h1>
+          </Link>
           <p className="mt-1 text-sm text-muted">
-            {ticket.ticketType.name} · {formatDateTime(ticket.event.startsAt)}
+            {ticket.ticketType.name} · {formatDateTime(ticket.event.startsAt, locale)}
           </p>
           <p className="text-sm text-muted">{eventLocationLine(ticket.event)}</p>
         </div>
 
         <div className="flex justify-center">
-          <StatusBadge status={ticket.status} />
+          <TicketStatusBadge status={ticket.status} locale={locale} />
         </div>
 
         {!live || !qrSvg ? (
-          <p className="text-sm text-muted">
-            This ticket is {ticket.status.toLowerCase()} — the QR code is disabled.
-          </p>
+          <p className="text-sm text-muted">{t.qrDisabled}</p>
         ) : (
           <>
             {/* The screen is the ticket: keep it awake while the QR shows. */}
@@ -86,19 +106,28 @@ export default async function TicketDetailPage({ params }: { params: { id: strin
               // own token — no user-controlled markup.
               dangerouslySetInnerHTML={{ __html: qrSvg }}
             />
-            <p className="text-xs text-muted">
-              Turn your screen brightness up before you reach the door.
-            </p>
+            <p className="text-xs text-muted">{t.brightness}</p>
             <p className="break-all text-xs text-muted">
-              Manual code: {qrPayloadForToken(ticket.token)}
+              {t.manualCode}: {qrPayloadForToken(ticket.token)}
             </p>
             {ticket.status === 'CHECKED_IN' && ticket.checkedInAt && (
               <p className="text-sm font-semibold text-amber-700 dark:text-amber-400">
-                Checked in at {formatDateTime(ticket.checkedInAt)}
+                {t.checkedInAt} {formatDateTime(ticket.checkedInAt, locale)}
               </p>
             )}
           </>
         )}
+
+        <div className="border-t border-ink/5 pt-4 text-xs text-muted">
+          {ticket.attendeeName && (
+            <p>
+              {t.attendee}: {ticket.attendeeName}
+            </p>
+          )}
+          <p className="break-all">
+            {t.orderRef}: {ticket.order.id}
+          </p>
+        </div>
       </Card>
     </Container>
   );
