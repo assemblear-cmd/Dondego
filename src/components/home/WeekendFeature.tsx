@@ -10,9 +10,11 @@ import {
   getUpcomingShows,
   getWeekendShows,
   isEventCategory,
+  type ListedShow,
   type WeekendShow,
 } from '@/lib/data/shows';
 import { formatTime } from '@/lib/format';
+import { selectMosaicEvents } from '@/lib/mosaic';
 import { formatPriceLabel } from '@/lib/money';
 import { isNativeListedShow } from '@/lib/mobile/events';
 import { weekendEventHref, weekendWindow } from '@/lib/weekend';
@@ -69,7 +71,7 @@ function WeekendSideTile({
   );
 }
 
-export async function WeekendFeature({ excludeIds = [] }: { excludeIds?: string[] } = {}) {
+export async function WeekendFeature({ taken = [] }: { taken?: ListedShow[] } = {}) {
   const locale = getLocale();
   const nav = getHomeNav(locale);
   const t = getDictionary(locale).datePage;
@@ -77,27 +79,27 @@ export async function WeekendFeature({ excludeIds = [] }: { excludeIds?: string[
   const weekendStart = weekendDayParts(weekend.start, locale);
   const weekendEnd = weekendDayParts(weekend.end, locale);
   // The tiles flanking the card are weekend events themselves — the block is
-  // about the weekend, so its shoulders should be too. Two rules on top of
-  // that: a listing without its own link cannot be a tile (it would drop the
-  // reader on a venue homepage), and nothing already on the page qualifies —
-  // the same poster twice on one screen is a wasted slot, not a reminder.
-  const alreadyShown = new Set(excludeIds);
-  const eligible = (shows: WeekendShow[]) =>
-    shows.filter((show) => hasDirectLink(show) && !alreadyShown.has(show.id));
+  // about the weekend, so its shoulders should be too. One rule on top of that:
+  // a listing without its own link cannot be a tile, since it would drop the
+  // reader on a venue homepage.
+  const eligible = (shows: WeekendShow[]) => shows.filter(hasDirectLink);
 
-  let candidates = eligible(await getWeekendShows());
-  if (candidates.length < 2) {
+  // `taken` carries what the mosaic already spent, so the shoulders continue
+  // the page's rule rather than restarting it: different events, and different
+  // categories while the listings still have them.
+  const weekendShows = eligible(await getWeekendShows());
+  let picks = selectMosaicEvents(weekendShows, { limit: 2, taken });
+  if (picks.length < 2) {
     // The mosaic picks from the same near-term events, so on a quiet weekend it
     // can claim every one of them. Top up from the upcoming listing rather than
     // leave the card with one shoulder or none: a later event still beats a
     // gap, and it is still an event the reader has not seen on this page.
-    const seen = new Set(candidates.map((show) => show.id));
-    candidates = [
-      ...candidates,
-      ...eligible(await getUpcomingShows()).filter((show) => !seen.has(show.id)),
-    ];
+    picks = selectMosaicEvents([...weekendShows, ...eligible(await getUpcomingShows())], {
+      limit: 2,
+      taken,
+    });
   }
-  const [leftShow, rightShow] = candidates.slice(0, 2);
+  const [leftShow, rightShow] = picks;
 
   return (
     <section className="pb-6 pt-3" aria-labelledby="home-weekend-title">
