@@ -118,11 +118,15 @@ private fun EventTabs(
     onGoToScanner: () -> Unit,
 ) {
     var tab by remember { mutableStateOf(EventTab.Overview) }
-    val titles = listOf(
+    // A free event earns nothing, owes no commission and can never request a
+    // payout, so the money side of the console does not exist for it: no
+    // Finance tab, and no amounts anywhere in the tabs that remain.
+    val isFree = detail.event.isFree
+    val titles = listOfNotNull(
         EventTab.Overview to stringResource(R.string.organizer_tab_overview),
         EventTab.Tickets to stringResource(R.string.organizer_tab_tickets),
         EventTab.Access to stringResource(R.string.organizer_tab_access),
-        EventTab.Finance to stringResource(R.string.organizer_tab_finance),
+        if (isFree) null else (EventTab.Finance to stringResource(R.string.organizer_tab_finance)),
     )
 
     // The finance tab is a separate query; fetch it the first time it opens
@@ -169,14 +173,28 @@ private fun OverviewTab(
     var confirmDelete by remember { mutableStateOf(false) }
     val event = detail.event
 
-    val stats = listOf(
+    // Attendance for every event; revenue and net only where money can exist.
+    val stats = listOfNotNull(
         stringResource(R.string.organizer_stat_ticket_types) to detail.ticketTypes.size.toString(),
-        stringResource(R.string.organizer_stat_tickets_sold) to
-            detail.finance.soldTickets.toString(),
+        stringResource(
+            if (event.isFree) {
+                R.string.organizer_stat_registrations
+            } else {
+                R.string.organizer_stat_tickets_sold
+            },
+        ) to detail.finance.soldTickets.toString(),
         stringResource(R.string.organizer_stat_checked_in) to
             detail.finance.checkedInTickets.toString(),
-        stringResource(R.string.organizer_stat_revenue) to clp(detail.finance.grossClp),
-        stringResource(R.string.organizer_stat_organizer_net) to clp(detail.finance.netClp),
+        if (event.isFree) {
+            null
+        } else {
+            stringResource(R.string.organizer_stat_revenue) to clp(detail.finance.grossClp)
+        },
+        if (event.isFree) {
+            null
+        } else {
+            stringResource(R.string.organizer_stat_organizer_net) to clp(detail.finance.netClp)
+        },
     )
 
     LazyColumn(
@@ -248,7 +266,17 @@ private fun OverviewTab(
         }
 
         if (detail.archived) {
-            item { EmptyCard(stringResource(R.string.organizer_archived_body)) }
+            item {
+                EmptyCard(
+                    stringResource(
+                        if (event.isFree) {
+                            R.string.organizer_archived_body_free
+                        } else {
+                            R.string.organizer_archived_body
+                        },
+                    ),
+                )
+            }
         }
 
         item { StatGrid(stats = stats) }
@@ -383,7 +411,11 @@ private fun TicketsTab(
             item { EmptyCard(stringResource(R.string.organizer_no_ticket_types)) }
         } else {
             items(detail.ticketTypes, key = { it.id }) { type ->
-                TicketTypeRow(type = type, onClick = { if (editable) editing = type })
+                TicketTypeRow(
+                    type = type,
+                    isFreeEvent = detail.event.isFree,
+                    onClick = { if (editable) editing = type },
+                )
             }
         }
         if (editable) {
@@ -416,7 +448,11 @@ private fun TicketsTab(
 }
 
 @Composable
-private fun TicketTypeRow(type: OrganizerTicketType, onClick: () -> Unit) {
+private fun TicketTypeRow(
+    type: OrganizerTicketType,
+    isFreeEvent: Boolean,
+    onClick: () -> Unit,
+) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -443,7 +479,12 @@ private fun TicketTypeRow(type: OrganizerTicketType, onClick: () -> Unit) {
                 )
             }
             Text(
-                text = clp(type.priceClp),
+                // A free event never prints an amount, not even "$0".
+                text = if (isFreeEvent) {
+                    stringResource(R.string.organizer_ticket_free)
+                } else {
+                    clp(type.priceClp)
+                },
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onBackground,
                 fontWeight = FontWeight.Bold,

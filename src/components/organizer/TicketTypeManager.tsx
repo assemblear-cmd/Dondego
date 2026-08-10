@@ -105,7 +105,9 @@ export function TicketTypeManager({
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-ink">{tt.name}</p>
                   <p className="text-sm text-muted">
-                    {formatPriceLabel(tt.price, tt.currency)} · {tt.sold}/{tt.quantity} sold
+                    {/* A free event never prints an amount, not even "$0". */}
+                    {isFree ? 'Free' : formatPriceLabel(tt.price, tt.currency)} · {tt.sold}/
+                    {tt.quantity} sold
                     {tt.perOrderLimit ? ` · max ${tt.perOrderLimit}/order` : ''}
                   </p>
                 </div>
@@ -153,17 +155,20 @@ export function TicketTypeManager({
                 required
               />
             </Field>
-            <Field label={isFree ? 'Price (free event — fixed at 0)' : 'Price (CLP)'}>
-              <Input
-                type="number"
-                min={0}
-                step={1}
-                value={form.price}
-                onChange={(e) => setForm({ ...form, price: e.target.value })}
-                disabled={isFree}
-                required
-              />
-            </Field>
+            {/* A free event only accepts 0, which the backend enforces anyway,
+                so the price field is not shown at all. */}
+            {!isFree && (
+              <Field label="Price (CLP)">
+                <Input
+                  type="number"
+                  min={0}
+                  step={1}
+                  value={form.price}
+                  onChange={(e) => setForm({ ...form, price: e.target.value })}
+                  required
+                />
+              </Field>
+            )}
           </div>
           <Field label="Description (optional)">
             <Input

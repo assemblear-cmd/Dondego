@@ -26,8 +26,8 @@ export default async function OrganizerTicketsPage({ params }: { params: { id: s
 
       {event.isFree && (
         <p className="text-sm text-muted">
-          This is a free event: all ticket types must be priced 0. Attendees still get QR tickets;
-          check-in scanning requires the paid scanner add-on (see Promotion).
+          This is a free event: every ticket type is free. Attendees still get QR tickets and
+          check-in works normally.
         </p>
       )}
 
