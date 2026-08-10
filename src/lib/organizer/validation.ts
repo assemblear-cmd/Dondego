@@ -66,6 +66,10 @@ export const ticketCheckoutSchema = z.object({
       z.object({
         ticketTypeId: z.string().min(1),
         quantity: z.coerce.number().int().min(0).max(20),
+        // Free events issue one ticket per attendee, so an order for more than
+        // one seat names each of them (seat order). Ignored for paid orders,
+        // where every seat stays under the buyer's name.
+        attendeeNames: z.array(z.string().max(120)).max(20).optional(),
       })
     )
     .min(1),

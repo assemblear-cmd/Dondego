@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { prisma } from '@/lib/prisma';
+import { getCurrentUser } from '@/lib/auth';
 import { Container, Badge, Card, CoverPlaceholder, TitlePoster } from '@/components/ui';
 import { TicketPurchase } from '@/components/events/TicketPurchase';
 import { categoryLabel, categoryEmoji } from '@/lib/categories';
@@ -31,6 +32,10 @@ export default async function EventPage({ params }: EventPageProps) {
   });
 
   if (!event || event.status !== 'PUBLISHED' || !event.isPublished) notFound();
+
+  // Free tickets are rationed by DondeGO account, so the widget needs to know
+  // whether anyone is signed in (and can prefill their details).
+  const viewer = await getCurrentUser();
 
   const {
     id,
@@ -120,6 +125,7 @@ export default async function EventPage({ params }: EventPageProps) {
               <h2 className="text-lg font-bold text-ink mb-4">Tickets</h2>
               <TicketPurchase
                 eventId={id}
+                viewer={viewer ? { name: viewer.name, email: viewer.email } : null}
                 ticketTypes={ticketTypes
                   .filter((tt) => tt.status === 'ACTIVE' || tt.status === 'SOLD_OUT')
                   .map((tt) => ({

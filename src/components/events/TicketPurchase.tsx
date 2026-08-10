@@ -1,13 +1,25 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button, Field, Input } from '@/components/ui';
 import { formatMoney, formatPriceLabel } from '@/lib/money';
+import {
+  FREE_ACCOUNT_TICKET_LIMIT,
+  FREE_GUEST_TICKET_LIMIT,
+  freeTicketLimit,
+} from '@/lib/tickets/free-allowance';
 
 // Public ticket purchase widget for the new checkout: free orders confirm
 // instantly, paid orders redirect to Stripe Checkout. Prices are display-only
 // here — the server recomputes everything from DB rows.
+//
+// Free seats carry the allowance from src/lib/tickets/free-allowance.ts: a
+// guest may take one, a signed-in visitor up to three, and anything past the
+// first seat names the person attending on it. The widget mirrors those rules
+// so the limit is visible while choosing rather than only on submit; the
+// checkout route is what actually enforces them.
 
 type PurchasableTicketType = {
   id: string;
@@ -19,31 +31,63 @@ type PurchasableTicketType = {
   perOrderLimit: number | null;
 };
 
+/** The signed-in visitor, or null for a guest checkout. */
+type Viewer = { name: string; email: string } | null;
+
 export function TicketPurchase({
   eventId,
   ticketTypes,
+  viewer = null,
 }: {
   eventId: string;
   ticketTypes: PurchasableTicketType[];
+  viewer?: Viewer;
 }) {
   const router = useRouter();
   const [quantities, setQuantities] = useState<Record<string, number>>(
     Object.fromEntries(ticketTypes.map((tt) => [tt.id, 0]))
   );
-  const [buyerName, setBuyerName] = useState('');
-  const [buyerEmail, setBuyerEmail] = useState('');
+  // Attendee names per free ticket type, indexed by seat.
+  const [attendees, setAttendees] = useState<Record<string, string[]>>({});
+  const [buyerName, setBuyerName] = useState(viewer?.name ?? '');
+  const [buyerEmail, setBuyerEmail] = useState(viewer?.email ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const isSignedIn = viewer !== null;
+  const freeLimit = freeTicketLimit(isSignedIn);
   const currency = ticketTypes[0]?.currency ?? 'CLP';
   const totalQty = Object.values(quantities).reduce((sum, qty) => sum + qty, 0);
   const total = ticketTypes.reduce(
     (sum, tt) => sum + tt.priceCents * (quantities[tt.id] ?? 0),
     0
   );
+  // Free seats chosen so far — the allowance counts them across ticket types.
+  const freeQty = ticketTypes.reduce(
+    (sum, tt) => sum + (tt.priceCents === 0 ? quantities[tt.id] ?? 0 : 0),
+    0
+  );
+  // Only an order that costs nothing is rationed; adding a paid ticket makes
+  // this an ordinary purchase.
+  const isFreeOrder = totalQty > 0 && total === 0;
+  const needsAttendeeNames = isFreeOrder && totalQty > 1;
 
   function setQty(id: string, next: number) {
     setQuantities((prev) => ({ ...prev, [id]: next }));
+    // Drop the names of seats that no longer exist, keep the ones typed.
+    setAttendees((prev) => ({ ...prev, [id]: (prev[id] ?? []).slice(0, next) }));
+  }
+
+  function setAttendee(id: string, seat: number, name: string) {
+    setAttendees((prev) => {
+      const names = [...(prev[id] ?? [])];
+      names[seat] = name;
+      return { ...prev, [id]: names };
+    });
+  }
+
+  function attendeeNamesFor(id: string, qty: number): string[] {
+    return Array.from({ length: qty }, (_unused, seat) => attendees[id]?.[seat] ?? '');
   }
 
   async function checkout(e: React.FormEvent) {
@@ -61,6 +105,9 @@ export function TicketPurchase({
           items: Object.entries(quantities).map(([ticketTypeId, quantity]) => ({
             ticketTypeId,
             quantity,
+            ...(needsAttendeeNames && quantity > 0
+              ? { attendeeNames: attendeeNamesFor(ticketTypeId, quantity) }
+              : {}),
           })),
         }),
       });
@@ -85,8 +132,12 @@ export function TicketPurchase({
     <form onSubmit={checkout} className="flex flex-col gap-4">
       {ticketTypes.map((tt) => {
         const soldOut = tt.remaining <= 0;
-        const maxQty = Math.min(tt.remaining, tt.perOrderLimit ?? 10, 10);
+        const isFreeType = tt.priceCents === 0;
         const qty = quantities[tt.id] ?? 0;
+        // A free type is capped by the buyer's allowance, counted across every
+        // free type in the cart, not just this one.
+        const freeHeadroom = isFreeType ? qty + Math.max(0, freeLimit - freeQty) : Infinity;
+        const maxQty = Math.min(tt.remaining, tt.perOrderLimit ?? 10, 10, freeHeadroom);
         return (
           <div key={tt.id} className="flex items-center justify-between gap-3">
             <div className="min-w-0 flex-1">
@@ -121,6 +172,25 @@ export function TicketPurchase({
         );
       })}
 
+      {/* The allowance, stated before the buyer bumps into it. */}
+      {ticketTypes.some((tt) => tt.priceCents === 0 && tt.remaining > 0) && (
+        <p className="text-xs text-muted">
+          {isSignedIn ? (
+            <>
+              Free tickets: up to {FREE_ACCOUNT_TICKET_LIMIT} per account, one per attendee.
+            </>
+          ) : (
+            <>
+              Free tickets: {FREE_GUEST_TICKET_LIMIT} per person.{' '}
+              <Link href="/login" className="font-semibold text-coral">
+                Sign in
+              </Link>{' '}
+              to get up to {FREE_ACCOUNT_TICKET_LIMIT} for your group.
+            </>
+          )}
+        </p>
+      )}
+
       {totalQty > 0 && (
         <>
           <div className="border-t border-black/10 pt-3 dark:border-white/10">
@@ -131,12 +201,51 @@ export function TicketPurchase({
               </span>
             </p>
           </div>
-          <Field label="Your name">
+          <Field label={needsAttendeeNames ? 'Your name (booking contact)' : 'Your name'}>
             <Input value={buyerName} onChange={(e) => setBuyerName(e.target.value)} required minLength={2} />
           </Field>
           <Field label="Email (tickets are linked to it)">
-            <Input type="email" value={buyerEmail} onChange={(e) => setBuyerEmail(e.target.value)} required />
+            <Input
+              type="email"
+              value={buyerEmail}
+              onChange={(e) => setBuyerEmail(e.target.value)}
+              required
+            />
           </Field>
+
+          {/* One ticket, one attendee: past the first seat the buyer says who
+              each one is for, and those names go on the QR tickets. */}
+          {needsAttendeeNames && (
+            <fieldset className="flex flex-col gap-3 border-t border-black/10 pt-3 dark:border-white/10">
+              <legend className="text-sm font-semibold text-ink">Who is attending</legend>
+              <p className="text-xs text-muted">
+                Each ticket is issued to one person — name all {totalQty} attendees.
+              </p>
+              {ticketTypes.map((tt) => {
+                const qty = quantities[tt.id] ?? 0;
+                if (qty === 0) return null;
+                return Array.from({ length: qty }, (_unused, seat) => (
+                  <Field
+                    key={`${tt.id}-${seat}`}
+                    label={
+                      ticketTypes.length > 1
+                        ? `${tt.name} — attendee ${seat + 1}`
+                        : `Attendee ${seat + 1}`
+                    }
+                  >
+                    <Input
+                      value={attendees[tt.id]?.[seat] ?? ''}
+                      onChange={(e) => setAttendee(tt.id, seat, e.target.value)}
+                      required
+                      minLength={2}
+                      maxLength={120}
+                      autoComplete="off"
+                    />
+                  </Field>
+                ));
+              })}
+            </fieldset>
+          )}
         </>
       )}
 
