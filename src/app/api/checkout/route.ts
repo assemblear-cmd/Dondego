@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { ApiError, errorHandler } from '@/lib/api-error';
@@ -7,11 +8,71 @@ import { issueTicketsForOrder } from '@/lib/payments/finalize';
 import { sendTicketEmailsForOrder } from '@/lib/email/ticket-delivery';
 import { createStripeCheckoutSession, getAppUrl } from '@/lib/payments/stripe';
 import { clientIp, consumeRateLimit, tooManyRequests } from '@/lib/rate-limit';
+import { checkFreeAllowance } from '@/lib/tickets/free-allowance';
 
 // New checkout for organizer-module events. Free orders (total 0) are issued
 // immediately without Stripe; paid orders create a PENDING order + Payment and
 // redirect to Stripe Checkout. Prices always come from DB rows, and the order
 // only becomes PAID when the webhook confirms it.
+//
+// Free orders carry one extra gate: seats are rationed per attendee and per
+// email (src/lib/tickets/free-allowance.ts), because nothing else stops a
+// single visitor from emptying a free guest list.
+
+type FreeOrderItem = { ticketTypeId: string; quantity: number; attendeeNames?: string[] };
+
+/**
+ * Applies the free-ticket allowance to an order and returns the attendee name
+ * for every seat, keyed by ticket type. Throws an ApiError the buyer can act
+ * on when the order breaks a limit.
+ */
+async function resolveFreeAttendees(
+  tx: Prisma.TransactionClient,
+  input: {
+    eventId: string;
+    buyerName: string;
+    buyerEmail: string;
+    userId: string | null;
+    items: FreeOrderItem[];
+  }
+): Promise<Map<string, string[]>> {
+  // What this buyer already holds for the event. A signed-in buyer is matched
+  // by account as well as by email, so swapping in a fresh address does not
+  // reset the count. Only live tickets occupy the allowance — a cancelled or
+  // refunded one gives its seat back.
+  const held = await tx.ticket.findMany({
+    where: {
+      eventId: input.eventId,
+      status: { in: ['ISSUED', 'CHECKED_IN'] },
+      OR: [
+        { attendeeEmail: { equals: input.buyerEmail, mode: 'insensitive' } },
+        ...(input.userId ? [{ ownerUserId: input.userId }] : []),
+      ],
+    },
+    select: { attendeeName: true },
+  });
+
+  const allowance = checkFreeAllowance({
+    isSignedIn: input.userId !== null,
+    buyerName: input.buyerName,
+    quantity: input.items.reduce((sum, item) => sum + item.quantity, 0),
+    attendeeNames: input.items.flatMap((item) => item.attendeeNames ?? []),
+    alreadyIssued: held.length,
+    existingNames: held.map((ticket) => ticket.attendeeName ?? ''),
+  });
+  if (!allowance.ok) throw new ApiError(allowance.status, allowance.error);
+
+  // Names arrive in seat order across the items as the client listed them;
+  // hand each ticket type its own slice. Keying by ticket type is safe because
+  // the caller's ticket-type lookup already rejects a repeated id.
+  const byType = new Map<string, string[]>();
+  let seat = 0;
+  for (const item of input.items) {
+    byType.set(item.ticketTypeId, allowance.names.slice(seat, seat + item.quantity));
+    seat += item.quantity;
+  }
+  return byType;
+}
 
 export async function POST(req: NextRequest) {
   // Guests can check out, so the key is the IP. Each request creates DB rows
@@ -92,6 +153,18 @@ export async function POST(req: NextRequest) {
       }, 0);
       const isFreeOrder = totalCents === 0;
 
+      // Free seats are rationed per person, so a free order names its
+      // attendees; paid seats stay under the buyer's name as before.
+      const attendeeNamesByType = isFreeOrder
+        ? await resolveFreeAttendees(tx, {
+            eventId,
+            buyerName,
+            buyerEmail,
+            userId: currentUser?.id ?? null,
+            items: activeItems,
+          })
+        : undefined;
+
       const created = await tx.order.create({
         data: {
           buyerName,
@@ -121,7 +194,7 @@ export async function POST(req: NextRequest) {
       }
 
       if (isFreeOrder) {
-        await issueTicketsForOrder(tx, created);
+        await issueTicketsForOrder(tx, created, attendeeNamesByType);
       }
 
       return created;
