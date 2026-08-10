@@ -82,12 +82,16 @@ export function checkFreeAllowance(input: FreeAllowanceInput): FreeAllowanceResu
       error: `Free tickets are limited to ${plural(limit, 'ticket', 'tickets')} per email for this event.`,
     };
   }
+  // A signed-in buyer is counted by account, not just by the address typed
+  // into the form, so the message says "account" rather than blaming an email
+  // that may be brand new.
+  const holder = isSignedIn ? 'Your DondeGO account' : 'This email';
   if (alreadyIssued >= limit) {
     return {
       ok: false,
       status: 409,
       error: isSignedIn
-        ? `This email already holds the maximum of ${plural(limit, 'free ticket', 'free tickets')} for this event.`
+        ? `${holder} already holds the maximum of ${plural(limit, 'free ticket', 'free tickets')} for this event.`
         : 'This email already has a free ticket for this event. Sign in to your DondeGO account to get tickets for others.',
     };
   }
@@ -96,7 +100,7 @@ export function checkFreeAllowance(input: FreeAllowanceInput): FreeAllowanceResu
     return {
       ok: false,
       status: 409,
-      error: `This email already holds ${plural(alreadyIssued, 'free ticket', 'free tickets')} for this event — ${plural(left, 'ticket', 'tickets')} left.`,
+      error: `${holder} already holds ${plural(alreadyIssued, 'free ticket', 'free tickets')} for this event — ${plural(left, 'ticket', 'tickets')} left.`,
     };
   }
 
@@ -122,18 +126,27 @@ export function checkFreeAllowance(input: FreeAllowanceInput): FreeAllowanceResu
   }
 
   // Every seat is a different person — within this order and against whatever
-  // the same email already holds.
-  const seen = new Set(input.existingNames.map(attendeeNameKey));
+  // the buyer already holds. The two cases read differently to the buyer: one
+  // is a slip in the form they are filling, the other is a ticket that exists.
+  const held = new Set(input.existingNames.map(attendeeNameKey));
+  const inOrder = new Set<string>();
   for (const name of names) {
     const key = attendeeNameKey(name);
-    if (seen.has(key)) {
+    if (held.has(key)) {
       return {
         ok: false,
         status: 409,
         error: `"${name}" already has a ticket for this event. Each ticket goes to a different person.`,
       };
     }
-    seen.add(key);
+    if (inOrder.has(key)) {
+      return {
+        ok: false,
+        status: 400,
+        error: `"${name}" is listed on more than one ticket. Each ticket goes to a different person.`,
+      };
+    }
+    inOrder.add(key);
   }
 
   return { ok: true, names };

@@ -119,8 +119,9 @@ describe('more than one free ticket', () => {
     );
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.status).toBe(409);
-      expect(result.error).toMatch(/different person/i);
+      // A slip in the form being filled, not a ticket that already exists.
+      expect(result.status).toBe(400);
+      expect(result.error).toMatch(/listed on more than one ticket/i);
     }
   });
 
@@ -160,6 +161,7 @@ describe('the three-ticket ceiling', () => {
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.status).toBe(409);
+      expect(result.error).toMatch(/your dondego account already holds 2 free tickets/i);
       expect(result.error).toMatch(/1 ticket left/i);
     }
   });
@@ -188,7 +190,26 @@ describe('the three-ticket ceiling', () => {
       })
     );
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error).toMatch(/maximum of 3 free tickets/i);
+    if (!result.ok) {
+      expect(result.error).toMatch(/your dondego account already holds the maximum of 3 free tickets/i);
+    }
+  });
+
+  it('names the account, not the address, when the buyer switches email', () => {
+    // The checkout matches a signed-in buyer by account too, so a fresh
+    // address does not reset the count — and the message should not pin the
+    // refusal on an email that has never been used.
+    const result = checkFreeAllowance(
+      input({
+        isSignedIn: true,
+        quantity: 1,
+        attendeeNames: ['Dani Vera'],
+        alreadyIssued: 3,
+        existingNames: ['Ana Díaz', 'Bruno Soto', 'Cata Pérez'],
+      })
+    );
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).not.toMatch(/this email/i);
   });
 });
 
