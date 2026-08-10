@@ -1,7 +1,12 @@
 import Link from 'next/link';
 import { Container } from '@/components/ui';
+import { getDictionary } from '@/i18n/config';
+import { getLocale } from '@/i18n/getLocale';
 
 export function Footer() {
+  const locale = getLocale();
+  const t = getDictionary(locale).footer;
+
   return (
     <footer className="border-t border-neutral-800 bg-neutral-950 text-white/80">
       <Container>
@@ -11,51 +16,51 @@ export function Footer() {
               <p className="text-xl font-extrabold text-white">
                 Donde<span className="text-coral">GO</span>
               </p>
-              <p className="mt-2 text-sm text-white/70">Discover events that move you.</p>
+              <p className="mt-2 text-sm text-white/70">{t.tagline}</p>
             </div>
 
             <div>
-              <h3 className="text-sm font-semibold text-white">Discover</h3>
+              <h3 className="text-sm font-semibold text-white">{t.discover}</h3>
               <ul className="mt-3 space-y-2 text-sm">
                 <li>
                   <Link href="/events" className="text-white/70 hover:text-white no-underline">
-                    Browse events
+                    {t.browseEvents}
                   </Link>
                 </li>
                 <li>
                   <Link href="/events" className="text-white/70 hover:text-white no-underline">
-                    Categories
+                    {t.categories}
                   </Link>
                 </li>
               </ul>
             </div>
 
             <div>
-              <h3 className="text-sm font-semibold text-white">Organize</h3>
+              <h3 className="text-sm font-semibold text-white">{t.organize}</h3>
               <ul className="mt-3 space-y-2 text-sm">
                 <li>
                   <Link href="/register" className="text-white/70 hover:text-white no-underline">
-                    Create an event
+                    {t.createEvent}
                   </Link>
                 </li>
                 <li>
                   <Link href="/login" className="text-white/70 hover:text-white no-underline">
-                    Log in
+                    {t.login}
                   </Link>
                 </li>
               </ul>
             </div>
 
             <div>
-              <h3 className="text-sm font-semibold text-white">About</h3>
+              <h3 className="text-sm font-semibold text-white">{t.about}</h3>
               <ul className="mt-3 space-y-2 text-sm">
-                <li className="text-white/70">This is a demo MVP.</li>
+                <li className="text-white/70">{t.aboutText}</li>
               </ul>
             </div>
           </div>
 
           <div className="mt-10 border-t border-white/15 pt-6">
-            <p className="text-xs text-white/60">© 2026 DondeGO — demo project.</p>
+            <p className="text-xs text-white/60">{t.copyright}</p>
           </div>
         </div>
       </Container>

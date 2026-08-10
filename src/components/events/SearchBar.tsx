@@ -2,7 +2,8 @@
 
 import { useRouter } from 'next/navigation';
 import { Card, Input, Select, Button } from '@/components/ui';
-import { CATEGORIES } from '@/lib/categories';
+import type { Locale } from '@/i18n/config';
+import { localizedCategories } from '@/lib/categories';
 
 interface SearchBarProps {
   defaultValues?: {
@@ -11,10 +12,24 @@ interface SearchBarProps {
     date?: string;
     category?: string;
   };
+  // The form is interactive, so it runs on the client and cannot read the
+  // locale cookie itself — the page hands it the active language and its copy.
+  locale: Locale;
+  copy: {
+    what: string;
+    where: string;
+    when: string;
+    category: string;
+    queryPlaceholder: string;
+    cityPlaceholder: string;
+    allCategories: string;
+    submit: string;
+  };
 }
 
-export function SearchBar({ defaultValues = {} }: SearchBarProps) {
+export function SearchBar({ defaultValues = {}, locale, copy }: SearchBarProps) {
   const router = useRouter();
+  const categories = localizedCategories(locale);
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -43,31 +58,31 @@ export function SearchBar({ defaultValues = {} }: SearchBarProps) {
       >
         {/* What */}
         <div className="flex-[2] min-w-0">
-          <label className="sr-only" htmlFor="sb-query">What</label>
+          <label className="sr-only" htmlFor="sb-query">{copy.what}</label>
           <Input
             id="sb-query"
             name="query"
             type="text"
-            placeholder="Search events, artists, venues"
+            placeholder={copy.queryPlaceholder}
             defaultValue={defaultValues.query ?? ''}
           />
         </div>
 
         {/* Where */}
         <div className="flex-1 min-w-0">
-          <label className="sr-only" htmlFor="sb-city">Where</label>
+          <label className="sr-only" htmlFor="sb-city">{copy.where}</label>
           <Input
             id="sb-city"
             name="city"
             type="text"
-            placeholder="City"
+            placeholder={copy.cityPlaceholder}
             defaultValue={defaultValues.city ?? ''}
           />
         </div>
 
         {/* When */}
         <div className="flex-1 min-w-0">
-          <label className="sr-only" htmlFor="sb-date">When</label>
+          <label className="sr-only" htmlFor="sb-date">{copy.when}</label>
           <Input
             id="sb-date"
             name="date"
@@ -78,14 +93,14 @@ export function SearchBar({ defaultValues = {} }: SearchBarProps) {
 
         {/* Category */}
         <div className="flex-1 min-w-0">
-          <label className="sr-only" htmlFor="sb-category">Category</label>
+          <label className="sr-only" htmlFor="sb-category">{copy.category}</label>
           <Select
             id="sb-category"
             name="category"
             defaultValue={defaultValues.category ?? ''}
           >
-            <option value="">All categories</option>
-            {CATEGORIES.map((cat) => (
+            <option value="">{copy.allCategories}</option>
+            {categories.map((cat) => (
               <option key={cat.slug} value={cat.slug}>
                 {cat.emoji} {cat.label}
               </option>
@@ -94,7 +109,7 @@ export function SearchBar({ defaultValues = {} }: SearchBarProps) {
         </div>
 
         <Button type="submit" variant="primary" className="shrink-0 whitespace-nowrap">
-          🔎 Search
+          🔎 {copy.submit}
         </Button>
       </form>
     </Card>

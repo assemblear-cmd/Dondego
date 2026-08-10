@@ -4,6 +4,8 @@ import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { Container, Badge, Card, CoverPlaceholder, TitlePoster } from '@/components/ui';
 import { TicketPurchase } from '@/components/events/TicketPurchase';
+import { getDictionary } from '@/i18n/config';
+import { getLocale } from '@/i18n/getLocale';
 import { categoryLabel, categoryEmoji } from '@/lib/categories';
 import { eventLocationLine } from '@/lib/event-display';
 import { formatDateTime } from '@/lib/format';
@@ -19,7 +21,8 @@ export async function generateMetadata({ params }: EventPageProps): Promise<Meta
     where: { id: params.id },
     select: { title: true, status: true, isPublished: true },
   });
-  return { title: event?.status === 'PUBLISHED' && event.isPublished ? event.title : 'Event' };
+  const fallback = getDictionary(getLocale()).eventDetail.metaFallback;
+  return { title: event?.status === 'PUBLISHED' && event.isPublished ? event.title : fallback };
 }
 
 export default async function EventPage({ params }: EventPageProps) {
@@ -32,6 +35,9 @@ export default async function EventPage({ params }: EventPageProps) {
   });
 
   if (!event || event.status !== 'PUBLISHED' || !event.isPublished) notFound();
+
+  const locale = getLocale();
+  const t = getDictionary(locale).eventDetail;
 
   // Free tickets are rationed by DondeGO account, so the widget needs to know
   // whether anyone is signed in (and can prefill their details).
@@ -78,7 +84,7 @@ export default async function EventPage({ params }: EventPageProps) {
           <div className="lg:col-span-2 flex flex-col gap-6">
             <div>
               <Badge tone="coral" className="mb-3">
-                {categoryLabel(category)}
+                {categoryLabel(category, locale)}
               </Badge>
               <h1 className="text-3xl font-extrabold text-ink leading-tight">{title}</h1>
             </div>
@@ -88,8 +94,8 @@ export default async function EventPage({ params }: EventPageProps) {
               <div className="flex items-start gap-2">
                 <span className="text-muted w-5 shrink-0">🗓</span>
                 <span>
-                  {formatDateTime(startsAt)}
-                  {endsAt ? ` → ${formatDateTime(endsAt)}` : ''}
+                  {formatDateTime(startsAt, locale)}
+                  {endsAt ? ` → ${formatDateTime(endsAt, locale)}` : ''}
                 </span>
               </div>
               <div className="flex items-start gap-2">
@@ -98,7 +104,7 @@ export default async function EventPage({ params }: EventPageProps) {
               </div>
               <div className="flex items-start gap-2">
                 <span className="text-muted w-5 shrink-0">👤</span>
-                <span>Organized by {organizer.name}</span>
+                <span>{t.organizedBy} {organizer.name}</span>
               </div>
             </div>
 
@@ -106,14 +112,14 @@ export default async function EventPage({ params }: EventPageProps) {
                 with just a name, rather than shown as an empty heading. */}
             {description.trim() && (
               <div>
-                <h2 className="text-xl font-bold text-ink mb-3">About this event</h2>
+                <h2 className="text-xl font-bold text-ink mb-3">{t.about}</h2>
                 <p className="text-body whitespace-pre-line leading-relaxed">{description}</p>
               </div>
             )}
 
             {rules?.trim() && (
               <div>
-                <h2 className="text-xl font-bold text-ink mb-3">Rules</h2>
+                <h2 className="text-xl font-bold text-ink mb-3">{t.rules}</h2>
                 <p className="text-body whitespace-pre-line leading-relaxed">{rules}</p>
               </div>
             )}
@@ -122,9 +128,10 @@ export default async function EventPage({ params }: EventPageProps) {
           {/* RIGHT: ticket sidebar */}
           <div className="lg:sticky lg:top-24 self-start">
             <Card className="p-5">
-              <h2 className="text-lg font-bold text-ink mb-4">Tickets</h2>
+              <h2 className="text-lg font-bold text-ink mb-4">{t.tickets}</h2>
               <TicketPurchase
                 eventId={id}
+                copy={getDictionary(locale).ticketWidget}
                 viewer={viewer ? { name: viewer.name, email: viewer.email } : null}
                 ticketTypes={ticketTypes
                   .filter((tt) => tt.status === 'ACTIVE' || tt.status === 'SOLD_OUT')

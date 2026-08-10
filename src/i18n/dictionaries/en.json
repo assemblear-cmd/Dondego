@@ -1,4 +1,8 @@
 {
+  "site": {
+    "title": "DondeGO — Find your next experience",
+    "description": "Discover and book tickets to the best events near you."
+  },
   "nav": {
     "findEvents": "Find events",
     "calendar": "Calendar",
@@ -11,8 +15,31 @@
     "logout": "Log out",
     "greeting": "Hi",
     "searchPlaceholder": "Search events",
+    "searchPlaceholderShort": "where to go",
     "locationPlaceholder": "Location",
-    "searchAria": "Search"
+    "searchAria": "Search",
+    "home": "Home",
+    "menu": "Menu",
+    "mobileMenuAria": "Main menu",
+    "backToTop": "Top"
+  },
+  "theme": {
+    "toLight": "Switch to light theme",
+    "toDark": "Switch to dark theme",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "footer": {
+    "tagline": "Discover events that move you.",
+    "discover": "Discover",
+    "browseEvents": "Browse events",
+    "categories": "Categories",
+    "organize": "Organize",
+    "createEvent": "Create an event",
+    "login": "Log in",
+    "about": "About",
+    "aboutText": "This is a demo MVP.",
+    "copyright": "© 2026 DondeGO — demo project."
   },
   "home": {
     "heroBadge": "Find your scene",
@@ -24,6 +51,7 @@
     "browseByBlock": "Browse by block",
     "browseByCategory": "Browse by category",
     "comingSoon": "Coming soon",
+    "promoted": "Promoted",
     "blockTeatrosDesc": "Live repertoire",
     "blockLectures": "Lectures",
     "blockFood": "Food",
@@ -80,5 +108,77 @@
     "emptyText": "Try another category or return to the full calendar.",
     "free": "Free",
     "tba": "Time TBA"
+  },
+  "events": {
+    "metaTitle": "Browse events",
+    "eventSingular": "event",
+    "eventsCount": "events",
+    "filteredBy": "Filtered by",
+    "inCity": "in",
+    "thisWeekend": "this weekend",
+    "fromDate": "from",
+    "all": "All",
+    "allCategories": "All categories",
+    "search": "Search",
+    "searchWhat": "What",
+    "searchWhere": "Where",
+    "searchWhen": "When",
+    "searchCategory": "Category",
+    "searchPlaceholder": "Search events, artists, venues",
+    "cityPlaceholder": "City",
+    "emptyTitle": "No events match your search yet.",
+    "emptyText": "Try adjusting your filters or check back soon — new events are added all the time.",
+    "free": "Free",
+    "priceFrom": "From"
+  },
+  "eventDetail": {
+    "metaFallback": "Event",
+    "organizedBy": "Organized by",
+    "about": "About this event",
+    "rules": "Rules",
+    "tickets": "Tickets"
+  },
+  "ticketWidget": {
+    "notOnSale": "Tickets are not on sale yet.",
+    "soldOut": "Sold out",
+    "remaining": "{count} left",
+    "fewer": "Fewer {name}",
+    "more": "More {name}",
+    "freeAccountAllowance": "Free tickets: up to {limit} per account, one per attendee.",
+    "freeGuestAllowance": "Free tickets: {limit} per person.",
+    "signIn": "Sign in",
+    "freeGuestUpsell": "to get up to {limit} for your group.",
+    "total": "Total",
+    "free": "Free",
+    "buyerNameContact": "Your name (booking contact)",
+    "buyerName": "Your name",
+    "buyerEmail": "Email (tickets are linked to it)",
+    "whoIsAttending": "Who is attending",
+    "attendeeHint": "Each ticket is issued to one person — name all {count} attendees.",
+    "attendee": "Attendee {seat}",
+    "attendeeOfType": "{name} — attendee {seat}",
+    "processing": "Processing…",
+    "getFree": "Get free tickets",
+    "payWithStripe": "Pay with Stripe",
+    "checkoutFailed": "Checkout failed."
+  },
+  "auth": {
+    "loginTitle": "Log in to DondeGO",
+    "registerTitle": "Create your account",
+    "fullName": "Full name",
+    "namePlaceholder": "Jane Smith",
+    "email": "Email address",
+    "password": "Password",
+    "passwordHint": "At least 8 characters",
+    "loginCta": "Log in",
+    "registerCta": "Create account",
+    "loginLoading": "Logging in…",
+    "registerLoading": "Creating account…",
+    "noAccount": "New to DondeGO?",
+    "createAccount": "Create an account",
+    "haveAccount": "Already have an account?",
+    "login": "Log in",
+    "genericError": "Something went wrong. Please try again.",
+    "networkError": "Network error. Please try again."
   }
 }

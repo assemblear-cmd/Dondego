@@ -1,4 +1,8 @@
 {
+  "site": {
+    "title": "DondeGO — Encuentra tu próximo panorama",
+    "description": "Descubre eventos cerca de ti y compra tus entradas."
+  },
   "nav": {
     "findEvents": "Descubrir eventos",
     "calendar": "Calendario",
@@ -11,8 +15,31 @@
     "logout": "Cerrar sesión",
     "greeting": "Hola",
     "searchPlaceholder": "Buscar eventos",
+    "searchPlaceholderShort": "dónde ir",
     "locationPlaceholder": "Ubicación",
-    "searchAria": "Buscar"
+    "searchAria": "Buscar",
+    "home": "Inicio",
+    "menu": "Menú",
+    "mobileMenuAria": "Menú principal",
+    "backToTop": "Arriba"
+  },
+  "theme": {
+    "toLight": "Cambiar al tema claro",
+    "toDark": "Cambiar al tema oscuro",
+    "light": "Claro",
+    "dark": "Oscuro"
+  },
+  "footer": {
+    "tagline": "Descubre eventos que te mueven.",
+    "discover": "Descubrir",
+    "browseEvents": "Ver eventos",
+    "categories": "Categorías",
+    "organize": "Organizar",
+    "createEvent": "Crear un evento",
+    "login": "Iniciar sesión",
+    "about": "Acerca de",
+    "aboutText": "Este es un MVP de demostración.",
+    "copyright": "© 2026 DondeGO — proyecto de demostración."
   },
   "home": {
     "heroBadge": "Encuentra tu ambiente",
@@ -24,6 +51,7 @@
     "browseByBlock": "Explorar por bloque",
     "browseByCategory": "Explorar por categoría",
     "comingSoon": "Próximamente",
+    "promoted": "Promocionado",
     "blockTeatrosDesc": "Repertorio en vivo",
     "blockLectures": "Charlas",
     "blockFood": "Gastronomía",
@@ -80,5 +108,77 @@
     "emptyText": "Prueba otra categoría o vuelve al calendario completo.",
     "free": "Gratis",
     "tba": "Hora por confirmar"
+  },
+  "events": {
+    "metaTitle": "Explorar eventos",
+    "eventSingular": "evento",
+    "eventsCount": "eventos",
+    "filteredBy": "Filtrado por",
+    "inCity": "en",
+    "thisWeekend": "este fin de semana",
+    "fromDate": "desde",
+    "all": "Todos",
+    "allCategories": "Todas las categorías",
+    "search": "Buscar",
+    "searchWhat": "Qué",
+    "searchWhere": "Dónde",
+    "searchWhen": "Cuándo",
+    "searchCategory": "Categoría",
+    "searchPlaceholder": "Buscar eventos, artistas, lugares",
+    "cityPlaceholder": "Ciudad",
+    "emptyTitle": "Todavía no hay eventos que coincidan con tu búsqueda.",
+    "emptyText": "Prueba con otros filtros o vuelve pronto — agregamos eventos todo el tiempo.",
+    "free": "Gratis",
+    "priceFrom": "Desde"
+  },
+  "eventDetail": {
+    "metaFallback": "Evento",
+    "organizedBy": "Organiza",
+    "about": "Sobre este evento",
+    "rules": "Reglas",
+    "tickets": "Entradas"
+  },
+  "ticketWidget": {
+    "notOnSale": "Las entradas aún no están a la venta.",
+    "soldOut": "Agotado",
+    "remaining": "{count} disponibles",
+    "fewer": "Menos {name}",
+    "more": "Más {name}",
+    "freeAccountAllowance": "Entradas gratis: hasta {limit} por cuenta, una por asistente.",
+    "freeGuestAllowance": "Entradas gratis: {limit} por persona.",
+    "signIn": "Inicia sesión",
+    "freeGuestUpsell": "para conseguir hasta {limit} para tu grupo.",
+    "total": "Total",
+    "free": "Gratis",
+    "buyerNameContact": "Tu nombre (contacto de la reserva)",
+    "buyerName": "Tu nombre",
+    "buyerEmail": "Correo (las entradas quedan asociadas a él)",
+    "whoIsAttending": "Quiénes asisten",
+    "attendeeHint": "Cada entrada se emite a nombre de una persona — indica los {count} asistentes.",
+    "attendee": "Asistente {seat}",
+    "attendeeOfType": "{name} — asistente {seat}",
+    "processing": "Procesando…",
+    "getFree": "Obtener entradas gratis",
+    "payWithStripe": "Pagar con Stripe",
+    "checkoutFailed": "No se pudo completar la compra."
+  },
+  "auth": {
+    "loginTitle": "Inicia sesión en DondeGO",
+    "registerTitle": "Crea tu cuenta",
+    "fullName": "Nombre completo",
+    "namePlaceholder": "Juana Pérez",
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "passwordHint": "Al menos 8 caracteres",
+    "loginCta": "Iniciar sesión",
+    "registerCta": "Crear cuenta",
+    "loginLoading": "Iniciando sesión…",
+    "registerLoading": "Creando cuenta…",
+    "noAccount": "¿Nuevo en DondeGO?",
+    "createAccount": "Crea una cuenta",
+    "haveAccount": "¿Ya tienes cuenta?",
+    "login": "Inicia sesión",
+    "genericError": "Algo salió mal. Inténtalo de nuevo.",
+    "networkError": "Error de red. Inténtalo de nuevo."
   }
 }
