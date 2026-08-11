@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import QRCode from 'qrcode';
 import { prisma } from '@/lib/prisma';
@@ -59,6 +60,12 @@ export default async function TicketDetailPage({ params }: { params: { id: strin
 
   return (
     <Container className="max-w-lg py-10">
+      <Link
+        href="/organizer/tickets"
+        className="mb-4 inline-block text-sm font-semibold text-muted no-underline hover:text-coral"
+      >
+        ← My tickets
+      </Link>
       <Card className="space-y-4 p-6 text-center">
         <div>
           <h1 className="text-xl font-bold text-ink">{ticket.event.title}</h1>
