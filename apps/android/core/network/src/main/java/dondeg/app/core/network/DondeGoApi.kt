@@ -60,6 +60,17 @@ interface DondeGoApi {
     @PUT("api/v1/me/preferences")
     suspend fun updatePreferences(@Body body: PreferencesRequest): PreferencesDto
 
+    // --- Ticket checkout ---
+    //
+    // Deliberately the *web* checkout route: it reads the Bearer token through
+    // getCurrentUser(), and it is where the free-ticket allowance, the
+    // inventory reservation and the ledger writes already live. A free order
+    // comes back issued (`free: true`); a paid one comes back with a Stripe
+    // session URL, which still has to open in a browser.
+
+    @POST("api/checkout")
+    suspend fun checkout(@Body body: CheckoutRequest): CheckoutResponse
+
     // --- Account tickets (Bearer required) ---
 
     // --- Events tab: organized events + liked feed items (Bearer required) ---
@@ -339,6 +350,38 @@ data class LikeRequest(val id: String)
 
 @Serializable
 data class LikeResponse(val ok: Boolean = true, val liked: Boolean = false)
+
+// --- Checkout DTOs ---
+
+@Serializable
+data class CheckoutItem(
+    val ticketTypeId: String,
+    val quantity: Int,
+    /**
+     * Free orders issue one ticket per attendee, so anything past a single
+     * seat names each person. Ignored by the backend for paid orders.
+     */
+    val attendeeNames: List<String>? = null,
+)
+
+@Serializable
+data class CheckoutRequest(
+    val eventId: String,
+    val buyerName: String,
+    val buyerEmail: String,
+    val items: List<CheckoutItem>,
+)
+
+/**
+ * `free = true` means the tickets already exist and are readable under
+ * "My tickets"; otherwise `url` is a Stripe Checkout session to open.
+ */
+@Serializable
+data class CheckoutResponse(
+    val orderId: String,
+    val free: Boolean = false,
+    val url: String? = null,
+)
 
 // --- Ticket DTOs ---
 

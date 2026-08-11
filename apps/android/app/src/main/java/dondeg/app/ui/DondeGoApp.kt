@@ -120,8 +120,13 @@ fun DondeGoApp(container: DondeGoAppContainer) {
     fun switchTab(route: String) {
         navController.navigate(route) {
             launchSingleTop = true
-            restoreState = true
-            popUpTo(ROUTE_DISCOVER) { saveState = true }
+            // No saveState/restoreState. NavController files the saved stack
+            // under the popUpTo anchor — Discover — so restoring on the way
+            // *to* Discover handed back the very entry that was just popped:
+            // Home from an event page put you straight back on the event page.
+            // All four tabs are root screens, and a detail screen has no
+            // business outliving a tab switch, so popping is all this needs.
+            popUpTo(ROUTE_DISCOVER)
         }
     }
 
@@ -210,9 +215,12 @@ fun DondeGoApp(container: DondeGoAppContainer) {
                         kind = kind,
                         id = id,
                         repository = container.eventsRepository,
-                        currentUserId = session?.id,
+                        viewer = session,
                         nativeWebUrl = { path -> container.webUrl(path) },
                         onOpenExternal = { url -> uriHandler.openUri(url) },
+                        // A ticket taken in-app lands in the Tickets tab, so
+                        // the confirmation leads straight there.
+                        onOpenTickets = { switchTab(ROUTE_TICKETS) },
                         // The organizer view of an event is a real screen now,
                         // so this stays in the app instead of handing the
                         // owner off to the web console in a Custom Tab.

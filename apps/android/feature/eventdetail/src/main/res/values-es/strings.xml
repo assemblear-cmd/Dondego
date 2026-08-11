@@ -11,8 +11,13 @@
     <string name="event_detail_remaining">Quedan %1$d</string>
     <string name="event_detail_sold_out">Agotado</string>
     <string name="event_detail_not_on_sale">No disponible</string>
-    <string name="event_detail_buy_dondego">Comprar entradas en DondeGO</string>
-    <string name="event_detail_buy_note">El pago abre el sitio seguro de DondeGO. El pago dentro de la app llegará pronto.</string>
+    <string name="event_detail_get_tickets">Obtener entradas</string>
+    <string name="event_detail_getting_tickets">Obteniendo tus entradas…</string>
+    <string name="event_detail_buy_note">Las entradas gratis se emiten aquí mismo. Una entrada pagada abre la página de pago segura de DondeGO.</string>
+    <string name="event_detail_sign_in_note">Inicia sesión para obtener tu entrada sin salir de la app.</string>
+    <string name="event_detail_claimed">Tu entrada está lista — la encuentras en Entradas.</string>
+    <string name="event_detail_open_tickets">Ver mis entradas</string>
+    <string name="event_detail_claim_failed">No se pudo obtener tu entrada.</string>
     <string name="event_detail_open_source">Conseguir entradas en la fuente</string>
     <string name="event_detail_source_note">La venta de entradas de este evento ocurre en el sitio original, no en DondeGO.</string>
     <string name="event_detail_source_label">Fuente</string>

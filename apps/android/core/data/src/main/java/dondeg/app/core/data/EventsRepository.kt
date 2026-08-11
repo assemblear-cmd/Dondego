@@ -5,6 +5,9 @@ import dondeg.app.core.common.map
 import dondeg.app.core.model.EventDetail
 import dondeg.app.core.model.EventKind
 import dondeg.app.core.model.EventPage
+import dondeg.app.core.model.TicketClaim
+import dondeg.app.core.network.CheckoutItem
+import dondeg.app.core.network.CheckoutRequest
 import dondeg.app.core.network.DondeGoApi
 import dondeg.app.core.network.EventSummaryDto
 import dondeg.app.core.network.safeApiCall
@@ -33,6 +36,34 @@ class EventsRepository(
             total = response.total,
             hasMore = response.hasMore,
         )
+    }
+
+    /**
+     * Takes tickets for a DondeGO event without leaving the app. The backend
+     * decides what the order is worth: a free one comes back already issued,
+     * anything payable comes back as a Stripe session to open in a browser.
+     * Quantities and prices are never trusted from here — the route recomputes
+     * both from the ticket-type rows.
+     */
+    suspend fun claimTickets(
+        eventId: String,
+        buyerName: String,
+        buyerEmail: String,
+        ticketTypeId: String,
+        quantity: Int = 1,
+    ): ApiResult<TicketClaim> = safeApiCall {
+        api.checkout(
+            CheckoutRequest(
+                // The wire id carries an "event_" prefix the checkout route
+                // does not know; it keys off the raw Event row id.
+                eventId = eventId.removePrefix("event_"),
+                buyerName = buyerName,
+                buyerEmail = buyerEmail,
+                items = listOf(CheckoutItem(ticketTypeId = ticketTypeId, quantity = quantity)),
+            ),
+        )
+    }.map { response ->
+        TicketClaim(orderId = response.orderId, issued = response.free, paymentUrl = response.url)
     }
 
     suspend fun detail(kind: EventKind, id: String): ApiResult<EventDetail> = safeApiCall {
