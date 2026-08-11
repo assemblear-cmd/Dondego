@@ -28,12 +28,14 @@ export default async function AdminEventDetailPage({ params }: { params: { id: s
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-ink">{event.title}</h1>
+      <div className="flex flex-col-reverse items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
+        {/* The chip leads on a phone, the way the app puts an event's state
+            above its title; on a desktop it goes back to the right of it. */}
+        <h1 className="min-w-0 break-words text-2xl font-bold text-ink">{event.title}</h1>
         <StatusBadge status={event.status} />
       </div>
 
-      <Card className="flex flex-col gap-4 p-5 text-sm sm:flex-row">
+      <Card className="flex flex-col gap-4 p-4 text-sm sm:flex-row sm:p-5">
         {/* The artwork is half of what a moderator approves, so it sits next to
             the facts instead of below them. TitlePoster stays underneath as the
             fallback for a missing or broken image URL. */}
@@ -110,7 +112,10 @@ export default async function AdminEventDetailPage({ params }: { params: { id: s
           <h2 className="mb-3 text-lg font-bold text-ink">Ticket types</h2>
           <Card className="divide-y divide-black/5 p-0 dark:divide-white/10">
             {event.ticketTypes.map((tt) => (
-              <div key={tt.id} className="flex items-center justify-between gap-3 p-3 text-sm">
+              <div
+                key={tt.id}
+                className="flex flex-col items-start gap-1.5 p-4 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:p-3"
+              >
                 <span className="text-body">
                   {tt.name} · {formatPriceLabel(tt.priceCents, tt.currency)} · {tt.sold}/{tt.quantity}
                 </span>

@@ -37,7 +37,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   }
 
   return (
-    <Container className="py-8">
+    <Container className="py-6 sm:py-8">
       <AdminNav items={NAV} />
       {children}
     </Container>

@@ -5,7 +5,7 @@ import type { Metadata } from 'next';
 import { getCurrentUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { PATHNAME_HEADER } from '@/lib/request-path';
-import { Container } from '@/components/ui';
+import { Container, scrollStrip, scrollStripItem } from '@/components/ui';
 import { getLocale } from '@/i18n/getLocale';
 import { getOrganizerCopy } from '@/i18n/organizer';
 
@@ -42,29 +42,37 @@ export default async function OrganizerLayout({ children }: { children: React.Re
   const nav = hasEvents ? [...organizerNav, ticketsNav] : [ticketsNav];
 
   return (
-    <Container className="py-8">
-      <nav className="mb-8 flex flex-wrap items-center gap-2 border-b border-black/10 pb-4 dark:border-white/10">
-        {hasEvents && (
-          <span className="mr-2 text-sm font-extrabold uppercase tracking-wide text-coral">
-            {t.nav.section}
-          </span>
-        )}
-        {nav.map((item) => {
-          const active =
-            item.href === '/organizer' ? pathname === '/organizer' : pathname.startsWith(item.href);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={active ? 'page' : undefined}
-              className={`rounded px-3 py-1.5 text-sm font-semibold no-underline transition hover:bg-black/5 hover:text-ink dark:hover:bg-white/10 ${
-                active ? 'bg-black/5 text-ink dark:bg-white/10' : 'text-body'
-              }`}
+    <Container className="py-6 sm:py-8">
+      {/* One swipeable line on a phone, the wrapping row on wider screens —
+          the same tab row the admin console draws. */}
+      <nav className="mb-6 border-b border-black/10 pb-3 dark:border-white/10 sm:mb-8 sm:pb-4">
+        <div className={scrollStrip}>
+          {hasEvents && (
+            <span
+              className={`${scrollStripItem} mr-1 text-sm font-extrabold uppercase tracking-wide text-coral sm:mr-2`}
             >
-              {item.label}
-            </Link>
-          );
-        })}
+              {t.nav.section}
+            </span>
+          )}
+          {nav.map((item) => {
+            const active =
+              item.href === '/organizer'
+                ? pathname === '/organizer'
+                : pathname.startsWith(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                className={`${scrollStripItem} rounded px-3 py-2 text-sm font-semibold no-underline transition hover:bg-black/5 hover:text-ink dark:hover:bg-white/10 sm:py-1.5 ${
+                  active ? 'bg-black/5 text-ink dark:bg-white/10' : 'text-body'
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </div>
       </nav>
       {children}
     </Container>
