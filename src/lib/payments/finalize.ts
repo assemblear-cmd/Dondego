@@ -13,26 +13,35 @@ type OrderWithItems = Prisma.OrderGetPayload<{
   include: { items: true; event: { select: { id: true; organizerId: true } } };
 }>;
 
-/** Creates one Ticket row per purchased seat. No-op if tickets already exist. */
+/**
+ * Creates one Ticket row per purchased seat. No-op if tickets already exist.
+ *
+ * `attendeeNamesByType` names individual seats — free events issue one ticket
+ * per attendee, so the buyer supplies who each seat is for. Seats without a
+ * name (every paid order, and the webhook path that has none to hand) fall
+ * back to the buyer.
+ */
 export async function issueTicketsForOrder(
   tx: Prisma.TransactionClient,
-  order: OrderWithItems
+  order: OrderWithItems,
+  attendeeNamesByType?: Map<string, string[]>
 ): Promise<number> {
   const existing = await tx.ticket.count({ where: { orderId: order.id } });
   if (existing > 0) return 0;
 
-  const tickets = order.items.flatMap((item) =>
-    Array.from({ length: item.quantity }, () => ({
+  const tickets = order.items.flatMap((item) => {
+    const names = attendeeNamesByType?.get(item.ticketTypeId) ?? [];
+    return Array.from({ length: item.quantity }, (_unused, seat) => ({
       token: generateTicketToken(),
       orderId: order.id,
       orderItemId: item.id,
       eventId: order.eventId,
       ticketTypeId: item.ticketTypeId,
       ownerUserId: order.userId,
-      attendeeName: order.buyerName,
+      attendeeName: names[seat] ?? order.buyerName,
       attendeeEmail: order.buyerEmail,
-    }))
-  );
+    }));
+  });
   if (tickets.length > 0) {
     await tx.ticket.createMany({ data: tickets });
   }

@@ -53,6 +53,12 @@ apps/android/
   history, add and edit ticket types, grant and revoke door-staff access,
   request and cancel payouts. Access matches the web exactly — any signed-in
   account may organize, and per-event ownership is enforced server-side.
+  - **A free event gets a console without money in it**: no Finance tab, no
+    revenue/net stats on the overview, no price on a ticket type. Gross,
+    commission, net and payouts are all structurally zero there, so showing
+    them was noise. Paid events keep the full finance surface. The web console
+    (`/organizer/events/[id]`) makes the same split, and its finance page
+    redirects back for a free event so the direct URL cannot show it either.
   - Reads use `GET /api/v1/organizer/*`; **writes reuse the web console's own
     `/api/organizer/*` routes**, which already accept `Authorization: Bearer`.
     That keeps validation, the moderation state machine and every ledger write

@@ -67,8 +67,10 @@
     <string name="organizer_rejected_body">Fix the issues and submit again.</string>
     <string name="organizer_archived_title">Archived event record</string>
     <string name="organizer_archived_body">The poster, ticket sales, check-in count, revenue, ledger, scans and payout history are preserved for this event.</string>
+    <string name="organizer_archived_body_free">The poster, ticket registrations, check-in count and scan history are preserved for this event.</string>
     <string name="organizer_locked_editing">Editing is locked after the event is sent to moderation.</string>
     <string name="organizer_stat_ticket_types">Ticket types</string>
+    <string name="organizer_stat_registrations">Registrations</string>
     <string name="organizer_stat_revenue">Revenue / donations</string>
     <string name="organizer_stat_organizer_net">Organizer net</string>
     <string name="organizer_delete_event">Delete event</string>
@@ -83,9 +85,10 @@
     <string name="organizer_ticket_name">Name</string>
     <string name="organizer_ticket_description">Description</string>
     <string name="organizer_ticket_price">Price (CLP)</string>
+    <string name="organizer_ticket_free">Free</string>
     <string name="organizer_ticket_quantity">Quantity</string>
     <string name="organizer_ticket_status">Status</string>
-    <string name="organizer_free_event_note">This is a free event: every ticket type must be priced 0. Attendees still get QR tickets and check-in works normally.</string>
+    <string name="organizer_free_event_note">This is a free event: every ticket type is free. Attendees still get QR tickets and check-in works normally.</string>
     <string name="organizer_tickets_locked">Ticket types can only be edited before the event goes to moderation.</string>
 
     <!-- Scanner access -->

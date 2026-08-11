@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { isAdmin } from '@/lib/authz';
@@ -16,6 +16,10 @@ export default async function OrganizerFinancePage({ params }: { params: { id: s
 
   const event = await prisma.event.findUnique({ where: { id: params.id } });
   if (!event || (!isAdmin(user) && event.organizerId !== user.id)) notFound();
+
+  // A free event has nothing to show here — no gross, no commission, no payout.
+  // The tab is hidden in the console; this closes the direct URL too.
+  if (event.isFree) redirect(`/organizer/events/${event.id}`);
 
   const [finance, ledger, payouts] = await Promise.all([
     eventFinance(event.id),

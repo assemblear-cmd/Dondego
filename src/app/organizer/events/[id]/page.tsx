@@ -18,12 +18,17 @@ import { getLocale } from '@/i18n/getLocale';
 
 export const dynamic = 'force-dynamic';
 
-const SUB_NAV = [
-  { suffix: 'tickets', label: 'Tickets' },
-  { suffix: 'promotion', label: 'Promotion' },
-  { suffix: 'access', label: 'Scanner access' },
-  { suffix: 'finance', label: 'Finance' },
-];
+// A free event has no revenue, no commission and no payouts, so its console
+// never shows the Finance area — the whole money side of the product only
+// exists for paid events.
+function subNav(isFree: boolean) {
+  return [
+    { suffix: 'tickets', label: 'Tickets' },
+    { suffix: 'promotion', label: 'Promotion' },
+    { suffix: 'access', label: 'Scanner access' },
+    ...(isFree ? [] : [{ suffix: 'finance', label: 'Finance' }]),
+  ];
+}
 
 export default async function OrganizerEventPage({ params }: { params: { id: string } }) {
   const user = (await getCurrentUser())!;
@@ -68,14 +73,15 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
         <Card className="border border-coral/20 bg-coral/5 p-4 text-sm">
           <p className="font-semibold text-ink">Archived event record</p>
           <p className="mt-1 text-body">
-            The poster, ticket sales, check-in count, revenue/donations, ledger, scans and payout
-            history are preserved for this event.
+            {event.isFree
+              ? 'The poster, ticket registrations, check-in count and scan history are preserved for this event.'
+              : 'The poster, ticket sales, check-in count, revenue/donations, ledger, scans and payout history are preserved for this event.'}
           </p>
         </Card>
       )}
 
       <div className="flex flex-wrap gap-2">
-        {SUB_NAV.map((item) => (
+        {subNav(event.isFree).map((item) => (
           <Link
             key={item.suffix}
             href={`/organizer/events/${event.id}/${item.suffix}`}
@@ -108,14 +114,18 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
             <p className="text-lg font-bold text-ink">{finance.checkedInTickets}</p>
             <p className="text-xs text-muted">Checked in</p>
           </Card>
-          <Card className="p-4">
-            <p className="text-lg font-bold text-ink">{formatMoney(finance.grossClp)}</p>
-            <p className="text-xs text-muted">Revenue / donations</p>
-          </Card>
-          <Card className="p-4">
-            <p className="text-lg font-bold text-ink">{formatMoney(finance.netClp)}</p>
-            <p className="text-xs text-muted">Organizer net</p>
-          </Card>
+          {!event.isFree && (
+            <>
+              <Card className="p-4">
+                <p className="text-lg font-bold text-ink">{formatMoney(finance.grossClp)}</p>
+                <p className="text-xs text-muted">Revenue / donations</p>
+              </Card>
+              <Card className="p-4">
+                <p className="text-lg font-bold text-ink">{formatMoney(finance.netClp)}</p>
+                <p className="text-xs text-muted">Organizer net</p>
+              </Card>
+            </>
+          )}
           <Card className="p-4">
             <p className="text-lg font-bold text-ink">Enabled</p>
             <p className="text-xs text-muted">Scanner</p>
@@ -140,7 +150,9 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
             <p className="text-muted">
               Completed {event.completedAt ? formatDateTime(event.completedAt) : 'automatically after the event ends'}.
             </p>
-            <p className="text-muted">Available for payout: {formatMoney(finance.availableClp)}</p>
+            {!event.isFree && (
+              <p className="text-muted">Available for payout: {formatMoney(finance.availableClp)}</p>
+            )}
           </div>
         </Card>
       </div>

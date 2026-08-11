@@ -1,0 +1,52 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+
+// The organizer shell is a Server Component reading the request path, the
+// session and one Prisma count, so those three are all that need standing in.
+const db = vi.hoisted(() => ({
+  eventCount: vi.fn(),
+  pathname: { current: '/organizer/events' },
+}));
+
+vi.mock('next/headers', () => ({
+  headers: () => new Headers({ 'x-pathname': db.pathname.current }),
+}));
+vi.mock('@/lib/prisma', () => ({
+  prisma: { event: { count: db.eventCount } },
+}));
+vi.mock('@/lib/auth', () => ({
+  getCurrentUser: vi.fn(async () => ({ id: 'usr-1', email: 'buyer@example.com', role: 'user' })),
+}));
+
+import OrganizerLayout from '@/app/organizer/layout';
+
+async function renderNav(eventCount: number, pathname = '/organizer/events') {
+  db.eventCount.mockResolvedValue(eventCount);
+  db.pathname.current = pathname;
+  return renderToStaticMarkup(await OrganizerLayout({ children: null }));
+}
+
+const ORGANIZER_ONLY = ['/organizer/scanner', '/organizer/payouts', 'Organizer'];
+
+describe('the My events shell', () => {
+  it('keeps the tickets tab for someone who has never run an event', async () => {
+    const html = await renderNav(0);
+
+    expect(html).toContain('/organizer/tickets');
+    expect(html).toContain('My tickets');
+    // Nothing to organize yet, so the organizer tabs stay away.
+    for (const label of ORGANIZER_ONLY) expect(html).not.toContain(label);
+  });
+
+  it('puts the tickets tab alongside the organizer tabs', async () => {
+    const html = await renderNav(3);
+
+    for (const label of ORGANIZER_ONLY) expect(html).toContain(label);
+    expect(html).toContain('/organizer/tickets');
+  });
+
+  it('marks the open tab', async () => {
+    const html = await renderNav(0, '/organizer/tickets');
+
+    expect(html).toContain('aria-current="page"');
+  });
+});
