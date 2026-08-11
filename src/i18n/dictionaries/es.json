@@ -13,7 +13,34 @@
     "greeting": "Hola",
     "searchPlaceholder": "Buscar eventos",
     "locationPlaceholder": "Ubicación",
-    "searchAria": "Buscar"
+    "searchAria": "Buscar",
+    "mobileSearchPlaceholder": "a dónde ir",
+    "menu": "Menú"
+  },
+  "auth": {
+    "loginTitle": "Inicia sesión en DondeGO",
+    "registerTitle": "Crea tu cuenta",
+    "fullName": "Nombre completo",
+    "namePlaceholder": "Juana Pérez",
+    "email": "Correo electrónico",
+    "emailPlaceholder": "tu@ejemplo.com",
+    "password": "Contraseña",
+    "passwordHint": "Al menos 8 caracteres",
+    "loginCta": "Iniciar sesión",
+    "registerCta": "Crear cuenta",
+    "loginLoading": "Iniciando sesión…",
+    "registerLoading": "Creando cuenta…",
+    "signUp": "Registrarse",
+    "haveAccount": "¿Ya tienes cuenta?",
+    "login": "Inicia sesión",
+    "genericError": "Algo salió mal. Inténtalo de nuevo.",
+    "networkError": "Error de red. Inténtalo de nuevo."
+  },
+  "theme": {
+    "toLight": "Cambiar al tema claro",
+    "toDark": "Cambiar al tema oscuro",
+    "light": "Claro",
+    "dark": "Oscuro"
   },
   "tickets": {
     "metaTitle": "Mis entradas — DondeGO",
@@ -35,6 +62,45 @@
     "checkedInAt": "Ingresaste el",
     "orderRef": "Orden",
     "attendee": "Asistente"
+  },
+  "ticketWidget": {
+    "notOnSale": "Las entradas aún no están a la venta.",
+    "soldOut": "Agotado",
+    "remaining": "{count} disponibles",
+    "fewer": "Menos {name}",
+    "more": "Más {name}",
+    "freeAccountAllowance": "Entradas gratis: hasta {limit} por cuenta, una por asistente.",
+    "freeGuestAllowance": "Entradas gratis: {limit} por persona.",
+    "signIn": "Inicia sesión",
+    "freeGuestUpsell": "para conseguir hasta {limit} para tu grupo.",
+    "total": "Total",
+    "free": "Gratis",
+    "buyerNameContact": "Tu nombre (contacto de la reserva)",
+    "buyerName": "Tu nombre",
+    "buyerEmail": "Correo (las entradas quedan asociadas a él)",
+    "whoIsAttending": "Quiénes asisten",
+    "attendeeHint": "Cada entrada se emite a nombre de una persona — indica los {count} asistentes.",
+    "attendee": "Asistente {seat}",
+    "attendeeOfType": "{name} — asistente {seat}",
+    "processing": "Procesando…",
+    "getFree": "Obtener entradas gratis",
+    "payWithStripe": "Pagar con Stripe",
+    "checkoutFailed": "No se pudo completar la compra."
+  },
+  "events": {
+    "metaTitle": "Explorar eventos",
+    "eventSingular": "evento",
+    "eventsCount": "eventos",
+    "filteredBy": "Filtrado por",
+    "inCity": "en {city}",
+    "thisWeekend": "este fin de semana",
+    "fromDate": "desde {date}"
+  },
+  "eventDetail": {
+    "organizedBy": "Organizado por {name}",
+    "about": "Acerca de este evento",
+    "rules": "Reglas",
+    "tickets": "Entradas"
   },
   "home": {
     "heroBadge": "Encuentra tu ambiente",
@@ -102,5 +168,28 @@
     "emptyText": "Prueba otra categoría o vuelve al calendario completo.",
     "free": "Gratis",
     "tba": "Hora por confirmar"
+  },
+  "search": {
+    "what": "Qué",
+    "where": "Dónde",
+    "when": "Cuándo",
+    "category": "Categoría",
+    "queryPlaceholder": "Buscar eventos, artistas, lugares",
+    "cityPlaceholder": "Ciudad",
+    "allCategories": "Todas las categorías",
+    "submit": "Buscar",
+    "all": "Todos"
+  },
+  "footer": {
+    "tagline": "Descubre eventos que te mueven.",
+    "discover": "Descubrir",
+    "browseEvents": "Ver eventos",
+    "categories": "Categorías",
+    "organize": "Organizar",
+    "createEvent": "Crear un evento",
+    "login": "Iniciar sesión",
+    "about": "Acerca de",
+    "aboutText": "Este es un MVP de demostración.",
+    "copyright": "© 2026 DondeGO — proyecto de demostración."
   }
 }

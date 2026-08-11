@@ -16,6 +16,11 @@ vi.mock('next/navigation', () => ({
 
 import { Header } from '@/components/layout/Header';
 import { AuthForm } from '@/components/auth/AuthForm';
+import { getDictionary } from '@/i18n/config';
+
+// The locale mock above pins the render to English, so the assertions read the
+// English wording rather than the site default (Spanish).
+const authCopy = getDictionary('en').auth;
 
 describe('header for a logged-out visitor', () => {
   beforeEach(() => {
@@ -42,7 +47,7 @@ describe('header for a logged-out visitor', () => {
 
 describe('login form', () => {
   it('carries the Sign up button below the credential fields', () => {
-    const html = renderToStaticMarkup(<AuthForm mode="login" />);
+    const html = renderToStaticMarkup(<AuthForm mode="login" copy={authCopy} />);
 
     expect(html).toContain('Sign up');
     expect(html).toContain('href="/register"');
@@ -51,7 +56,7 @@ describe('login form', () => {
   });
 
   it('names the credential fields so a password manager can fill and save them', () => {
-    const html = renderToStaticMarkup(<AuthForm mode="login" />);
+    const html = renderToStaticMarkup(<AuthForm mode="login" copy={authCopy} />);
 
     expect(html).toContain('name="email"');
     expect(html).toContain('autoComplete="email"');

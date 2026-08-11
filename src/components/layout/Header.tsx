@@ -196,8 +196,8 @@ export async function Header() {
               <input
                 name="query"
                 type="text"
-                placeholder="where to go"
-                aria-label="where to go"
+                placeholder={t.mobileSearchPlaceholder}
+                aria-label={t.mobileSearchPlaceholder}
                 className="min-w-0 flex-1 bg-transparent px-1.5 text-sm font-semibold lowercase text-white placeholder:text-white/75 focus:outline-none"
               />
             </form>
@@ -213,7 +213,7 @@ export async function Header() {
             />
             <details className="relative">
               <summary
-                aria-label="Menu"
+                aria-label={t.menu}
                 className="grid h-10 w-10 cursor-pointer list-none place-items-center rounded-full text-white transition hover:text-coral [&::-webkit-details-marker]:hidden"
               >
                 <MenuIcon />
@@ -338,7 +338,7 @@ export async function Header() {
               </>
             )}
 
-            <ThemeToggle />
+            <ThemeToggle copy={getDictionary(locale).theme} />
             <LanguageMenu current={locale} />
           </nav>
         </div>

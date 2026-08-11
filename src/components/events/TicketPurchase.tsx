@@ -10,6 +10,8 @@ import {
   FREE_GUEST_TICKET_LIMIT,
   freeTicketLimit,
 } from '@/lib/tickets/free-allowance';
+import type { Dictionary } from '@/i18n/config';
+import { fill } from '@/i18n/fill';
 
 // Public ticket purchase widget for the new checkout: free orders confirm
 // instantly, paid orders redirect to Stripe Checkout. Prices are display-only
@@ -38,10 +40,13 @@ export function TicketPurchase({
   eventId,
   ticketTypes,
   viewer = null,
+  copy,
 }: {
   eventId: string;
   ticketTypes: PurchasableTicketType[];
   viewer?: Viewer;
+  /** Resolved server-side, so the widget renders in the visitor's language. */
+  copy: Dictionary['ticketWidget'];
 }) {
   const router = useRouter();
   const [quantities, setQuantities] = useState<Record<string, number>>(
@@ -112,20 +117,20 @@ export function TicketPurchase({
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? 'Checkout failed.');
+      if (!res.ok) throw new Error(data.error ?? copy.checkoutFailed);
       if (data.free) {
         router.push(`/checkout/result?order=${data.orderId}&outcome=success`);
       } else {
         window.location.href = data.url;
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Checkout failed.');
+      setError(err instanceof Error ? err.message : copy.checkoutFailed);
       setBusy(false);
     }
   }
 
   if (ticketTypes.length === 0) {
-    return <p className="text-sm text-muted">Tickets are not on sale yet.</p>;
+    return <p className="text-sm text-muted">{copy.notOnSale}</p>;
   }
 
   return (
@@ -144,14 +149,18 @@ export function TicketPurchase({
               <p className="text-sm font-medium leading-tight text-ink">{tt.name}</p>
               <p className="mt-0.5 text-xs text-muted">
                 {formatPriceLabel(tt.priceCents, tt.currency)}
-                {soldOut ? ' · Sold out' : tt.remaining <= 10 ? ` · ${tt.remaining} left` : ''}
+                {soldOut
+                  ? ` · ${copy.soldOut}`
+                  : tt.remaining <= 10
+                    ? ` · ${fill(copy.remaining, { count: tt.remaining })}`
+                    : ''}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <Button
                 variant="secondary"
                 size="sm"
-                aria-label={`Fewer ${tt.name}`}
+                aria-label={fill(copy.fewer, { name: tt.name })}
                 disabled={qty <= 0}
                 onClick={() => setQty(tt.id, Math.max(0, qty - 1))}
               >
@@ -161,7 +170,7 @@ export function TicketPurchase({
               <Button
                 variant="secondary"
                 size="sm"
-                aria-label={`More ${tt.name}`}
+                aria-label={fill(copy.more, { name: tt.name })}
                 disabled={soldOut || qty >= maxQty}
                 onClick={() => setQty(tt.id, qty + 1)}
               >
@@ -176,16 +185,14 @@ export function TicketPurchase({
       {ticketTypes.some((tt) => tt.priceCents === 0 && tt.remaining > 0) && (
         <p className="text-xs text-muted">
           {isSignedIn ? (
-            <>
-              Free tickets: up to {FREE_ACCOUNT_TICKET_LIMIT} per account, one per attendee.
-            </>
+            fill(copy.freeAccountAllowance, { limit: FREE_ACCOUNT_TICKET_LIMIT })
           ) : (
             <>
-              Free tickets: {FREE_GUEST_TICKET_LIMIT} per person.{' '}
+              {fill(copy.freeGuestAllowance, { limit: FREE_GUEST_TICKET_LIMIT })}{' '}
               <Link href="/login" className="font-semibold text-coral">
-                Sign in
+                {copy.signIn}
               </Link>{' '}
-              to get up to {FREE_ACCOUNT_TICKET_LIMIT} for your group.
+              {fill(copy.freeGuestUpsell, { limit: FREE_ACCOUNT_TICKET_LIMIT })}
             </>
           )}
         </p>
@@ -195,16 +202,16 @@ export function TicketPurchase({
         <>
           <div className="border-t border-black/10 pt-3 dark:border-white/10">
             <p className="flex items-center justify-between text-sm">
-              <span className="text-muted">Total</span>
+              <span className="text-muted">{copy.total}</span>
               <span className="font-bold text-ink">
-                {total === 0 ? 'Free' : formatMoney(total, currency)}
+                {total === 0 ? copy.free : formatMoney(total, currency)}
               </span>
             </p>
           </div>
-          <Field label={needsAttendeeNames ? 'Your name (booking contact)' : 'Your name'}>
+          <Field label={needsAttendeeNames ? copy.buyerNameContact : copy.buyerName}>
             <Input value={buyerName} onChange={(e) => setBuyerName(e.target.value)} required minLength={2} />
           </Field>
-          <Field label="Email (tickets are linked to it)">
+          <Field label={copy.buyerEmail}>
             <Input
               type="email"
               value={buyerEmail}
@@ -217,10 +224,8 @@ export function TicketPurchase({
               each one is for, and those names go on the QR tickets. */}
           {needsAttendeeNames && (
             <fieldset className="flex flex-col gap-3 border-t border-black/10 pt-3 dark:border-white/10">
-              <legend className="text-sm font-semibold text-ink">Who is attending</legend>
-              <p className="text-xs text-muted">
-                Each ticket is issued to one person — name all {totalQty} attendees.
-              </p>
+              <legend className="text-sm font-semibold text-ink">{copy.whoIsAttending}</legend>
+              <p className="text-xs text-muted">{fill(copy.attendeeHint, { count: totalQty })}</p>
               {ticketTypes.map((tt) => {
                 const qty = quantities[tt.id] ?? 0;
                 if (qty === 0) return null;
@@ -229,8 +234,8 @@ export function TicketPurchase({
                     key={`${tt.id}-${seat}`}
                     label={
                       ticketTypes.length > 1
-                        ? `${tt.name} — attendee ${seat + 1}`
-                        : `Attendee ${seat + 1}`
+                        ? fill(copy.attendeeOfType, { name: tt.name, seat: seat + 1 })
+                        : fill(copy.attendee, { seat: seat + 1 })
                     }
                   >
                     <Input
@@ -252,7 +257,7 @@ export function TicketPurchase({
       {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
 
       <Button type="submit" variant="primary" disabled={busy || totalQty === 0}>
-        {busy ? 'Processing…' : total === 0 ? 'Get free tickets' : 'Pay with Stripe'}
+        {busy ? copy.processing : total === 0 ? copy.getFree : copy.payWithStripe}
       </Button>
     </form>
   );

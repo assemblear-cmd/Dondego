@@ -9,12 +9,15 @@ import { Card } from '@/components/ui/Card';
 import { Container } from '@/components/ui/Container';
 import { LinkButton } from '@/components/ui/LinkButton';
 import Link from 'next/link';
+import type { Dictionary } from '@/i18n/config';
 
 interface AuthFormProps {
   mode: 'login' | 'register';
+  /** Resolved server-side, so the form renders in the visitor's language. */
+  copy: Dictionary['auth'];
 }
 
-export function AuthForm({ mode }: AuthFormProps) {
+export function AuthForm({ mode, copy }: AuthFormProps) {
   const searchParams = useSearchParams();
   const redirect = searchParams.get('redirect') || '/';
 
@@ -52,10 +55,10 @@ export function AuthForm({ mode }: AuthFormProps) {
         window.location.href = redirect;
       } else {
         const data = await res.json();
-        setError(data.error ?? 'Something went wrong. Please try again.');
+        setError(data.error ?? copy.genericError);
       }
     } catch {
-      setError('Network error. Please try again.');
+      setError(copy.networkError);
     } finally {
       setLoading(false);
     }
@@ -66,7 +69,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       ? `/register${redirect !== '/' ? `?redirect=${encodeURIComponent(redirect)}` : ''}`
       : `/login${redirect !== '/' ? `?redirect=${encodeURIComponent(redirect)}` : ''}`;
 
-  const heading = mode === 'login' ? 'Log in to Afisha' : 'Create your account';
+  const heading = mode === 'login' ? copy.loginTitle : copy.registerTitle;
 
   return (
     <Container>
@@ -82,7 +85,7 @@ export function AuthForm({ mode }: AuthFormProps) {
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
             {mode === 'register' && (
-              <Field label="Full name" htmlFor="name">
+              <Field label={copy.fullName} htmlFor="name">
                 <Input
                   id="name"
                   name="name"
@@ -91,12 +94,12 @@ export function AuthForm({ mode }: AuthFormProps) {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Jane Smith"
+                  placeholder={copy.namePlaceholder}
                 />
               </Field>
             )}
 
-            <Field label="Email address" htmlFor="email">
+            <Field label={copy.email} htmlFor="email">
               <Input
                 id="email"
                 name="email"
@@ -105,11 +108,11 @@ export function AuthForm({ mode }: AuthFormProps) {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
+                placeholder={copy.emailPlaceholder}
               />
             </Field>
 
-            <Field label="Password" htmlFor="password">
+            <Field label={copy.password} htmlFor="password">
               <Input
                 id="password"
                 name="password"
@@ -118,18 +121,18 @@ export function AuthForm({ mode }: AuthFormProps) {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder={mode === 'register' ? 'At least 8 characters' : ''}
+                placeholder={mode === 'register' ? copy.passwordHint : ''}
               />
             </Field>
 
             <Button type="submit" size="lg" className="w-full mt-1" disabled={loading}>
               {loading
                 ? mode === 'login'
-                  ? 'Logging in…'
-                  : 'Creating account…'
+                  ? copy.loginLoading
+                  : copy.registerLoading
                 : mode === 'login'
-                  ? 'Log in'
-                  : 'Create account'}
+                  ? copy.loginCta
+                  : copy.registerCta}
             </Button>
           </form>
 
@@ -138,14 +141,14 @@ export function AuthForm({ mode }: AuthFormProps) {
           {mode === 'login' ? (
             <div className="mt-6 border-t border-ink/10 pt-6">
               <LinkButton href={otherModeHref} variant="secondary" size="lg" className="w-full">
-                Sign up
+                {copy.signUp}
               </LinkButton>
             </div>
           ) : (
             <p className="mt-6 text-center text-sm text-muted">
-              Already have an account?{' '}
+              {copy.haveAccount}{' '}
               <Link href={otherModeHref} className="text-coral hover:underline font-medium">
-                Log in
+                {copy.login}
               </Link>
             </p>
           )}

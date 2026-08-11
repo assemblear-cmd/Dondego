@@ -13,7 +13,34 @@
     "greeting": "Hi",
     "searchPlaceholder": "Search events",
     "locationPlaceholder": "Location",
-    "searchAria": "Search"
+    "searchAria": "Search",
+    "mobileSearchPlaceholder": "where to go",
+    "menu": "Menu"
+  },
+  "auth": {
+    "loginTitle": "Log in to DondeGO",
+    "registerTitle": "Create your account",
+    "fullName": "Full name",
+    "namePlaceholder": "Jane Smith",
+    "email": "Email address",
+    "emailPlaceholder": "you@example.com",
+    "password": "Password",
+    "passwordHint": "At least 8 characters",
+    "loginCta": "Log in",
+    "registerCta": "Create account",
+    "loginLoading": "Logging in…",
+    "registerLoading": "Creating account…",
+    "signUp": "Sign up",
+    "haveAccount": "Already have an account?",
+    "login": "Log in",
+    "genericError": "Something went wrong. Please try again.",
+    "networkError": "Network error. Please try again."
+  },
+  "theme": {
+    "toLight": "Switch to light theme",
+    "toDark": "Switch to dark theme",
+    "light": "Light",
+    "dark": "Dark"
   },
   "tickets": {
     "metaTitle": "My tickets — DondeGO",
@@ -35,6 +62,45 @@
     "checkedInAt": "Checked in at",
     "orderRef": "Order",
     "attendee": "Attendee"
+  },
+  "ticketWidget": {
+    "notOnSale": "Tickets are not on sale yet.",
+    "soldOut": "Sold out",
+    "remaining": "{count} left",
+    "fewer": "Fewer {name}",
+    "more": "More {name}",
+    "freeAccountAllowance": "Free tickets: up to {limit} per account, one per attendee.",
+    "freeGuestAllowance": "Free tickets: {limit} per person.",
+    "signIn": "Sign in",
+    "freeGuestUpsell": "to get up to {limit} for your group.",
+    "total": "Total",
+    "free": "Free",
+    "buyerNameContact": "Your name (booking contact)",
+    "buyerName": "Your name",
+    "buyerEmail": "Email (tickets are linked to it)",
+    "whoIsAttending": "Who is attending",
+    "attendeeHint": "Each ticket is issued to one person — name all {count} attendees.",
+    "attendee": "Attendee {seat}",
+    "attendeeOfType": "{name} — attendee {seat}",
+    "processing": "Processing…",
+    "getFree": "Get free tickets",
+    "payWithStripe": "Pay with Stripe",
+    "checkoutFailed": "Checkout failed."
+  },
+  "events": {
+    "metaTitle": "Browse events",
+    "eventSingular": "event",
+    "eventsCount": "events",
+    "filteredBy": "Filtered by",
+    "inCity": "in {city}",
+    "thisWeekend": "this weekend",
+    "fromDate": "from {date}"
+  },
+  "eventDetail": {
+    "organizedBy": "Organized by {name}",
+    "about": "About this event",
+    "rules": "Rules",
+    "tickets": "Tickets"
   },
   "home": {
     "heroBadge": "Find your scene",
@@ -102,5 +168,28 @@
     "emptyText": "Try another category or return to the full calendar.",
     "free": "Free",
     "tba": "Time TBA"
+  },
+  "search": {
+    "what": "What",
+    "where": "Where",
+    "when": "When",
+    "category": "Category",
+    "queryPlaceholder": "Search events, artists, venues",
+    "cityPlaceholder": "City",
+    "allCategories": "All categories",
+    "submit": "Search",
+    "all": "All"
+  },
+  "footer": {
+    "tagline": "Discover events that move you.",
+    "discover": "Discover",
+    "browseEvents": "Browse events",
+    "categories": "Categories",
+    "organize": "Organize",
+    "createEvent": "Create an event",
+    "login": "Log in",
+    "about": "About",
+    "aboutText": "This is a demo MVP.",
+    "copyright": "© 2026 DondeGO — demo project."
   }
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import type { Dictionary } from '@/i18n/config';
 
 function SunIcon() {
   return (
@@ -24,7 +25,7 @@ function MoonIcon() {
 // it on <html> and persists the choice to localStorage. Until mounted it renders
 // a stable icon so SSR and the first client render agree (suppressHydrationWarning
 // covers the icon swap after mount).
-export function ThemeToggle() {
+export function ThemeToggle({ copy }: { copy: Dictionary['theme'] }) {
   const [isDark, setIsDark] = useState(false);
   const [mounted, setMounted] = useState(false);
 
@@ -48,9 +49,9 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+      aria-label={isDark ? copy.toLight : copy.toDark}
       aria-pressed={isDark}
-      title={isDark ? 'Light' : 'Dark'}
+      title={isDark ? copy.light : copy.dark}
       className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[#39364F] transition hover:text-coral"
     >
       <span suppressHydrationWarning>{mounted && isDark ? <SunIcon /> : <MoonIcon />}</span>

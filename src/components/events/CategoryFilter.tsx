@@ -1,11 +1,15 @@
 import Link from 'next/link';
-import { CATEGORIES } from '@/lib/categories';
+import { localizedCategories } from '@/lib/categories';
+import { getDictionary } from '@/i18n/config';
+import { getLocale } from '@/i18n/getLocale';
 
 interface CategoryFilterProps {
   active?: string;
 }
 
 export function CategoryFilter({ active }: CategoryFilterProps) {
+  const locale = getLocale();
+  const t = getDictionary(locale).search;
   const baseChip =
     'inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors';
   const activeChip = 'bg-coral text-white';
@@ -19,10 +23,10 @@ export function CategoryFilter({ active }: CategoryFilterProps) {
           href="/events"
           className={`${baseChip} ${!active ? activeChip : inactiveChip}`}
         >
-          ✨ All
+          ✨ {t.all}
         </Link>
 
-        {CATEGORIES.map((cat) => (
+        {localizedCategories(locale).map((cat) => (
           <Link
             key={cat.slug}
             href={`/events?category=${cat.slug}`}
