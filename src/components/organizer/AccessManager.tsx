@@ -4,15 +4,21 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, Card, Field, Input } from '@/components/ui';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
+import { formatDate } from '@/lib/format';
+import type { Locale } from '@/i18n/config';
+import { getOrganizerCopy } from '@/i18n/organizer';
 
 export function AccessManager({
   eventId,
   grants,
+  locale,
 }: {
   eventId: string;
   grants: Array<{ id: string; email: string; status: string; createdAt: string }>;
+  locale: Locale;
 }) {
   const router = useRouter();
+  const t = getOrganizerCopy(locale).access;
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -28,11 +34,11 @@ export function AccessManager({
         body: JSON.stringify({ email }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? 'Could not grant access.');
+      if (!res.ok) throw new Error(data.error ?? t.grantFailed);
       setEmail('');
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not grant access.');
+      setError(err instanceof Error ? err.message : t.grantFailed);
     } finally {
       setBusy(false);
     }
@@ -44,10 +50,10 @@ export function AccessManager({
     try {
       const res = await fetch(`/api/organizer/access/${id}`, { method: 'DELETE' });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? 'Could not revoke access.');
+      if (!res.ok) throw new Error(data.error ?? t.revokeFailed);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not revoke access.');
+      setError(err instanceof Error ? err.message : t.revokeFailed);
     } finally {
       setBusy(false);
     }
@@ -58,7 +64,7 @@ export function AccessManager({
       <Card className="p-5">
         <form onSubmit={grant} className="flex flex-wrap items-end gap-3">
           <div className="min-w-64 flex-1">
-            <Field label="Staff email">
+            <Field label={t.staffEmail}>
               <Input
                 type="email"
                 value={email}
@@ -69,14 +75,14 @@ export function AccessManager({
             </Field>
           </div>
           <Button type="submit" variant="primary" disabled={busy}>
-            {busy ? 'Granting…' : 'Grant scanner access'}
+            {busy ? t.granting : t.grant}
           </Button>
         </form>
         {error && <p className="mt-2 text-sm text-red-600 dark:text-red-400">{error}</p>}
       </Card>
 
       {grants.length === 0 ? (
-        <Card className="p-6 text-sm text-muted">No scanner access granted yet.</Card>
+        <Card className="p-6 text-sm text-muted">{t.empty}</Card>
       ) : (
         <div className="space-y-2">
           {grants.map((grantRow) => (
@@ -84,14 +90,14 @@ export function AccessManager({
               <div className="min-w-0">
                 <p className="truncate font-semibold text-ink">{grantRow.email}</p>
                 <p className="text-xs text-muted">
-                  Granted {new Date(grantRow.createdAt).toLocaleDateString()}
+                  {t.grantedOn(formatDate(grantRow.createdAt, locale))}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
-                <StatusBadge status={grantRow.status} />
+                <StatusBadge status={grantRow.status} locale={locale} kind="generic" />
                 {grantRow.status !== 'REVOKED' && (
                   <Button variant="secondary" size="sm" disabled={busy} onClick={() => revoke(grantRow.id)}>
-                    Revoke
+                    {t.revoke}
                   </Button>
                 )}
               </div>

@@ -7,6 +7,8 @@ import { formatDateTime } from '@/lib/format';
 import { Card } from '@/components/ui';
 import { PromotionBuilder } from '@/components/organizer/PromotionBuilder';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
+import { getLocale } from '@/i18n/getLocale';
+import { getOrganizerCopy } from '@/i18n/organizer';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,6 +20,8 @@ export default async function OrganizerPromotionPage({
   searchParams: { outcome?: string };
 }) {
   const user = (await getCurrentUser())!;
+  const locale = getLocale();
+  const t = getOrganizerCopy(locale);
 
   const event = await prisma.event.findUnique({ where: { id: params.id } });
   if (!event || (!isAdmin(user) && event.organizerId !== user.id)) notFound();
@@ -44,28 +48,28 @@ export default async function OrganizerPromotionPage({
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-ink">Promotion — {event.title}</h1>
+      <h1 className="text-2xl font-bold text-ink">{t.promotion.title(event.title)}</h1>
 
       {outcome === 'success' && (
         <Card className="border border-green-300 p-4 text-sm text-body dark:border-green-800">
-          Payment received (or processing). Your promotion goes to DondeGO moderation and appears
-          below once confirmed by the payment provider.
+          {t.promotion.outcomeSuccess}
         </Card>
       )}
       {outcome === 'cancelled' && (
         <Card className="border border-amber-300 p-4 text-sm text-body dark:border-amber-800">
-          Payment was cancelled. Nothing was charged.
+          {t.promotion.outcomeCancelled}
         </Card>
       )}
 
       {!promotable ? (
         <Card className="p-6 text-sm text-muted">
-          Promotion is available once the event is published. Current status:{' '}
-          <StatusBadge status={event.status} />
+          {t.promotion.notPublishedYet} {t.promotion.currentStatus}{' '}
+          <StatusBadge status={event.status} locale={locale} />
         </Card>
       ) : (
         <PromotionBuilder
           eventId={event.id}
+          locale={locale}
           tiles={tiles.map((tile) => ({
             id: tile.id,
             position: tile.position,
@@ -84,22 +88,27 @@ export default async function OrganizerPromotionPage({
 
       {placements.length > 0 && (
         <section>
-          <h2 className="mb-3 text-lg font-bold text-ink">Tile placements</h2>
+          <h2 className="mb-3 text-lg font-bold text-ink">{t.promotion.placements}</h2>
           <div className="space-y-2">
             {placements.map((placement) => (
               <Card key={placement.id} className="flex items-center justify-between gap-3 p-4 text-sm">
                 <div className="min-w-0">
                   <p className="font-semibold text-ink">
-                    {placement.tile.name} · {placement.hours}h
+                    {placement.tile.name} · {t.promotion.hoursSuffix(placement.hours)}
                   </p>
                   <p className="text-muted">
-                    {formatDateTime(placement.startAt)} → {formatDateTime(placement.endAt)} ·{' '}
+                    {formatDateTime(placement.startAt, locale)} →{' '}
+                    {formatDateTime(placement.endAt, locale)} ·{' '}
                     {formatMoney(placement.totalPriceClp)}
-                    {placement.discountPct > 0 ? ` (−${placement.discountPct}%)` : ''}
+                    {placement.discountPct > 0
+                      ? t.promotion.discountSuffix(placement.discountPct)
+                      : ''}
                   </p>
-                  {placement.adminNotes && <p className="text-muted">Note: {placement.adminNotes}</p>}
+                  {placement.adminNotes && (
+                    <p className="text-muted">{t.promotion.placementNote(placement.adminNotes)}</p>
+                  )}
                 </div>
-                <StatusBadge status={placement.status} />
+                <StatusBadge status={placement.status} locale={locale} kind="generic" />
               </Card>
             ))}
           </div>
@@ -108,24 +117,24 @@ export default async function OrganizerPromotionPage({
 
       {orders.length > 0 && (
         <section>
-          <h2 className="mb-3 text-lg font-bold text-ink">Promotion orders</h2>
+          <h2 className="mb-3 text-lg font-bold text-ink">{t.promotion.orders}</h2>
           <div className="space-y-2">
             {orders.map((order) => (
               <Card key={order.id} className="p-4 text-sm">
                 <div className="flex items-center justify-between gap-3">
                   <p className="font-semibold text-ink">{formatMoney(order.totalClp)}</p>
-                  <StatusBadge status={order.status} />
+                  <StatusBadge status={order.status} locale={locale} kind="generic" />
                 </div>
                 <ul className="mt-2 space-y-1">
                   {order.items.map((item) => (
                     <li key={item.id} className="flex items-center justify-between gap-2 text-muted">
                       <span>
                         {item.kind === 'TILE_PLACEMENT'
-                          ? 'Homepage tile placement'
-                          : item.promoService?.name ?? 'Promo service'}{' '}
+                          ? t.promotion.tilePlacementItem
+                          : item.promoService?.name ?? t.promotion.promoServiceItem}{' '}
                         · {formatMoney(item.unitPriceClp)}
                       </span>
-                      <StatusBadge status={item.status} />
+                      <StatusBadge status={item.status} locale={locale} kind="generic" />
                     </li>
                   ))}
                 </ul>

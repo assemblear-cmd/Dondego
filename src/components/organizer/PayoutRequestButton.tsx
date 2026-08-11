@@ -4,15 +4,20 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, Field, Input } from '@/components/ui';
 import { formatMoney } from '@/lib/money';
+import type { Locale } from '@/i18n/config';
+import { getOrganizerCopy } from '@/i18n/organizer';
 
 export function PayoutRequestButton({
   eventId,
   availableClp,
+  locale,
 }: {
   eventId: string;
   availableClp: number;
+  locale: Locale;
 }) {
   const router = useRouter();
+  const t = getOrganizerCopy(locale).payoutRequest;
   const [amount, setAmount] = useState(String(availableClp));
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
@@ -29,10 +34,10 @@ export function PayoutRequestButton({
         body: JSON.stringify({ eventId, amountClp: Number(amount), notes }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? 'Could not create the payout request.');
+      if (!res.ok) throw new Error(data.error ?? t.requestFailed);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not create the payout request.');
+      setError(err instanceof Error ? err.message : t.requestFailed);
     } finally {
       setBusy(false);
     }
@@ -41,10 +46,10 @@ export function PayoutRequestButton({
   return (
     <form onSubmit={request} className="space-y-3">
       <p className="text-sm text-body">
-        Available: <span className="font-bold text-ink">{formatMoney(availableClp)}</span>
+        {t.available} <span className="font-bold text-ink">{formatMoney(availableClp)}</span>
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Amount (CLP)">
+        <Field label={t.amount}>
           <Input
             type="number"
             min={1}
@@ -55,20 +60,25 @@ export function PayoutRequestButton({
             required
           />
         </Field>
-        <Field label="Notes (optional)">
-          <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Bank details, etc." />
+        <Field label={t.notes}>
+          <Input
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder={t.notesPlaceholder}
+          />
         </Field>
       </div>
       {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
       <Button type="submit" variant="primary" disabled={busy}>
-        {busy ? 'Requesting…' : 'Request payout'}
+        {busy ? t.requesting : t.request}
       </Button>
     </form>
   );
 }
 
-export function CancelPayoutButton({ payoutId }: { payoutId: string }) {
+export function CancelPayoutButton({ payoutId, locale }: { payoutId: string; locale: Locale }) {
   const router = useRouter();
+  const t = getOrganizerCopy(locale).payoutRequest;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -78,10 +88,10 @@ export function CancelPayoutButton({ payoutId }: { payoutId: string }) {
     try {
       const res = await fetch(`/api/organizer/payouts/${payoutId}`, { method: 'DELETE' });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? 'Could not cancel the payout.');
+      if (!res.ok) throw new Error(data.error ?? t.cancelFailed);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not cancel the payout.');
+      setError(err instanceof Error ? err.message : t.cancelFailed);
     } finally {
       setBusy(false);
     }
@@ -91,7 +101,7 @@ export function CancelPayoutButton({ payoutId }: { payoutId: string }) {
     <span className="inline-flex items-center gap-2">
       {error && <span className="text-xs text-red-600 dark:text-red-400">{error}</span>}
       <Button variant="secondary" size="sm" disabled={busy} onClick={cancel}>
-        {busy ? 'Cancelling…' : 'Cancel'}
+        {busy ? t.cancelling : t.cancel}
       </Button>
     </span>
   );

@@ -5,12 +5,16 @@ import { eventLocationLine } from '@/lib/event-display';
 import { formatDateTime } from '@/lib/format';
 import { Card, LinkButton } from '@/components/ui';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
+import { getLocale } from '@/i18n/getLocale';
+import { getOrganizerCopy } from '@/i18n/organizer';
 
 export const dynamic = 'force-dynamic';
 
 export default async function MyTicketsPage() {
   // The layout already sent logged-out visitors to /login.
   const user = (await getCurrentUser())!;
+  const locale = getLocale();
+  const t = getOrganizerCopy(locale);
 
   // Tickets bought while logged in (ownerUserId) plus guest purchases made
   // with the same email before registering.
@@ -32,9 +36,9 @@ export default async function MyTicketsPage() {
   if (tickets.length === 0) {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center gap-6 text-center">
-        <p className="text-lg text-muted">You don&apos;t have any tickets yet.</p>
+        <p className="text-lg text-muted">{t.myTickets.empty}</p>
         <LinkButton href="/events" variant="primary">
-          Browse events
+          {t.myTickets.browseEvents}
         </LinkButton>
       </div>
     );
@@ -42,7 +46,7 @@ export default async function MyTicketsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-ink">Your tickets</h1>
+      <h1 className="text-2xl font-bold text-ink">{t.myTickets.title}</h1>
 
       <div className="space-y-3">
         {tickets.map((ticket) => (
@@ -55,11 +59,11 @@ export default async function MyTicketsPage() {
               <div className="min-w-0">
                 <p className="truncate font-semibold text-ink">{ticket.event.title}</p>
                 <p className="text-sm text-muted">
-                  {ticket.ticketType.name} · {formatDateTime(ticket.event.startsAt)} ·{' '}
+                  {ticket.ticketType.name} · {formatDateTime(ticket.event.startsAt, locale)} ·{' '}
                   {eventLocationLine(ticket.event)}
                 </p>
               </div>
-              <StatusBadge status={ticket.status} />
+              <StatusBadge status={ticket.status} locale={locale} kind="generic" />
             </Card>
           </Link>
         ))}

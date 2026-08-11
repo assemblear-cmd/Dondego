@@ -8,6 +8,8 @@ const db = vi.hoisted(() => ({
   eventHasHistory: vi.fn(async () => true),
 }));
 
+// No locale cookie, so the console renders in the default language (Spanish).
+vi.mock('next/headers', () => ({ cookies: () => ({ get: () => undefined }) }));
 vi.mock('@/lib/prisma', () => ({
   prisma: { event: { findUnique: db.eventFindUnique } },
 }));
@@ -52,11 +54,11 @@ function stubEvent(isFree: boolean) {
 
 // Every label and link that only makes sense when money can change hands.
 const MONEY_UI = [
-  'Revenue / donations',
-  'Organizer net',
-  'Available for payout',
+  'Ingresos / donaciones',
+  'Neto del organizador',
+  'Disponible para pago',
   '/organizer/events/evt-1/finance',
-  'Finance',
+  'Finanzas',
 ];
 
 describe('the organizer console for a free event', () => {
@@ -64,11 +66,11 @@ describe('the organizer console for a free event', () => {
     stubEvent(true);
     const html = renderToStaticMarkup(await OrganizerEventPage({ params: { id: 'evt-1' } }));
 
-    expect(html).toContain('Free event');
+    expect(html).toContain('Evento gratuito');
     for (const label of MONEY_UI) expect(html).not.toContain(label);
     // A free event still has an attendance side, and it stays.
-    expect(html).toContain('Tickets sold');
-    expect(html).toContain('Checked in');
+    expect(html).toContain('Entradas vendidas');
+    expect(html).toContain('Validadas');
     expect(html).toContain('/organizer/events/evt-1/tickets');
     expect(html).toContain('/organizer/events/evt-1/access');
   });
@@ -77,7 +79,7 @@ describe('the organizer console for a free event', () => {
     stubEvent(false);
     const html = renderToStaticMarkup(await OrganizerEventPage({ params: { id: 'evt-1' } }));
 
-    expect(html).toContain('Paid event');
+    expect(html).toContain('Evento de pago');
     for (const label of MONEY_UI) expect(html).toContain(label);
   });
 });

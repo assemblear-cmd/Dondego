@@ -6,6 +6,7 @@ import { Button, DateTimePicker, Disclosure, Field, Input, Select, Textarea } fr
 import { CoverImageUploader } from '@/components/events/CoverImageUploader';
 import { defaultLocale, type Locale } from '@/i18n/config';
 import { eventCategoryLabel } from '@/i18n/homeNav';
+import { getOrganizerCopy } from '@/i18n/organizer';
 import { defaultScheduleFormValues } from '@/lib/organizer/defaults';
 import { EVENT_CATEGORIES } from '@/lib/taxonomy';
 
@@ -69,6 +70,7 @@ type EventFormProps = { locale?: Locale } & (
  */
 export function EventForm(props: EventFormProps) {
   const locale = props.locale ?? defaultLocale;
+  const t = getOrganizerCopy(locale).form;
   const router = useRouter();
   const [values, setValues] = useState<EventFormValues>(props.initial ?? emptyValues);
   const [ticket, setTicket] = useState<EventFormTicket>(EMPTY_TICKET);
@@ -99,15 +101,15 @@ export function EventForm(props: EventFormProps) {
 
   async function save(publish: boolean) {
     if (!values.title.trim()) {
-      setError('Give the event a name.');
+      setError(t.errNeedName);
       return;
     }
     if (!values.startsAt || !values.endsAt) {
-      setError('Pick a start and an end date.');
+      setError(t.errNeedDates);
       return;
     }
     if (paid && !ticket.price && props.mode === 'create') {
-      setError('A paid event needs a ticket price — open the Tickets block.');
+      setError(t.errNeedPrice);
       return;
     }
 
@@ -138,7 +140,7 @@ export function EventForm(props: EventFormProps) {
         }
       );
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? 'Could not save the event.');
+      if (!res.ok) throw new Error(data.error ?? t.errSaveFailed);
 
       if (props.mode === 'create') {
         router.push(`/organizer/events/${data.event.id}`);
@@ -147,7 +149,7 @@ export function EventForm(props: EventFormProps) {
         setBusy(null);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save the event.');
+      setError(err instanceof Error ? err.message : t.errSaveFailed);
       setBusy(null);
     }
   }
@@ -162,38 +164,38 @@ export function EventForm(props: EventFormProps) {
       }}
       className="space-y-4"
     >
-      <Field label="Name of the event">
+      <Field label={t.name}>
         <Input
           value={values.title}
           onChange={(e) => set('title', e.target.value)}
           autoFocus={props.mode === 'create'}
-          placeholder="e.g. Noche de jazz en Bellavista"
+          placeholder={t.namePlaceholder}
           required
         />
       </Field>
 
       <Disclosure
-        title="Description"
-        summary={values.description ? 'Filled in' : 'Optional'}
+        title={t.description}
+        summary={values.description ? t.filledIn : t.optional}
         defaultOpen={Boolean(values.description || values.shortDescription)}
       >
-        <Field label="Short description">
+        <Field label={t.shortDescription}>
           <Input
             value={values.shortDescription}
             onChange={(e) => set('shortDescription', e.target.value)}
             maxLength={280}
-            placeholder="One line for listings"
+            placeholder={t.shortDescriptionPlaceholder}
           />
         </Field>
-        <Field label="Full description">
+        <Field label={t.fullDescription}>
           <Textarea
             value={values.description}
             onChange={(e) => set('description', e.target.value)}
             rows={5}
-            placeholder="What happens, who is playing, what to expect"
+            placeholder={t.fullDescriptionPlaceholder}
           />
         </Field>
-        <Field label="Category">
+        <Field label={t.category}>
           <Select value={values.category} onChange={(e) => set('category', e.target.value)}>
             {categoryOptions.map(({ slug, label }) => (
               <option key={slug} value={slug}>
@@ -204,17 +206,17 @@ export function EventForm(props: EventFormProps) {
         </Field>
       </Disclosure>
 
-      <Disclosure title="Schedule" summary="Tomorrow 20:00 unless you change it">
+      <Disclosure title={t.schedule} summary={t.scheduleSummary}>
         <div className="grid gap-4 sm:grid-cols-2">
           <DateTimePicker
-            label="Starts"
+            label={t.starts}
             value={values.startsAt}
             onChange={(next) => set('startsAt', next)}
             locale={locale}
             disabled={busy !== null}
           />
           <DateTimePicker
-            label="Ends"
+            label={t.ends}
             value={values.endsAt}
             onChange={(next) => set('endsAt', next)}
             locale={locale}
@@ -223,30 +225,30 @@ export function EventForm(props: EventFormProps) {
           />
         </div>
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_14rem]">
-          <Field label="Address">
+          <Field label={t.address}>
             <Input
               value={values.address}
               onChange={(e) => set('address', e.target.value)}
-              placeholder="Street and number, or the venue name"
+              placeholder={t.addressPlaceholder}
             />
           </Field>
-          <Field label="City">
+          <Field label={t.city}>
             <Input value={values.city} onChange={(e) => set('city', e.target.value)} />
           </Field>
         </div>
       </Disclosure>
 
       <Disclosure
-        title="Tickets"
-        summary={paid ? 'Paid — set a price' : 'Free entry, QR tickets by email'}
+        title={t.tickets}
+        summary={paid ? t.ticketsPaidSummary : t.ticketsFreeSummary}
       >
-        <Field label="Event type">
+        <Field label={t.eventType}>
           <Select
             value={values.eventType}
             onChange={(e) => set('eventType', e.target.value as 'paid' | 'free')}
           >
-            <option value="free">Free (QR tickets by email, scanner is a paid add-on)</option>
-            <option value="paid">Paid (tickets via Stripe, QR scanner included)</option>
+            <option value="free">{t.freeOption}</option>
+            <option value="paid">{t.paidOption}</option>
           </Select>
         </Field>
 
@@ -255,15 +257,15 @@ export function EventForm(props: EventFormProps) {
           // disabled input showing a permanent 0 was a control that could not
           // be used, taking a third of the row to say nothing.
           <div className={`grid gap-4 ${paid ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
-            <Field label="Ticket name">
+            <Field label={t.ticketName}>
               <Input
                 value={ticket.name}
                 onChange={(e) => setTicket((prev) => ({ ...prev, name: e.target.value }))}
-                placeholder={paid ? 'General admission' : 'Free entry'}
+                placeholder={paid ? t.ticketNamePaidPlaceholder : t.ticketNameFreePlaceholder}
               />
             </Field>
             {paid && (
-              <Field label="Price (CLP)">
+              <Field label={t.price}>
                 <Input
                   type="number"
                   min={0}
@@ -272,7 +274,7 @@ export function EventForm(props: EventFormProps) {
                 />
               </Field>
             )}
-            <Field label="Capacity">
+            <Field label={t.capacity}>
               <Input
                 type="number"
                 min={1}
@@ -283,14 +285,16 @@ export function EventForm(props: EventFormProps) {
             </Field>
           </div>
         ) : (
-          <p className="text-sm text-muted">
-            Ticket types are managed on the event&apos;s Tickets page.
-          </p>
+          <p className="text-sm text-muted">{t.ticketTypesManagedElsewhere}</p>
         )}
       </Disclosure>
 
-      <Disclosure title="Picture" summary={values.coverImage ? 'Poster added' : 'Black poster with the name'}>
+      <Disclosure
+        title={t.picture}
+        summary={values.coverImage ? t.posterAdded : t.posterDefault}
+      >
         <CoverImageUploader
+          locale={locale}
           value={values.coverImage}
           onChange={(value) => set('coverImage', value)}
           onUploadingChange={setCoverUploading}
@@ -298,27 +302,27 @@ export function EventForm(props: EventFormProps) {
         />
       </Disclosure>
 
-      <Disclosure title="Rules" summary={values.rules || hasContact ? 'Filled in' : 'Optional'}>
-        <Field label="House rules">
+      <Disclosure title={t.rules} summary={values.rules || hasContact ? t.filledIn : t.optional}>
+        <Field label={t.houseRules}>
           <Textarea
             value={values.rules}
             onChange={(e) => set('rules', e.target.value)}
             rows={4}
-            placeholder="Age limits, dress code, what not to bring…"
+            placeholder={t.houseRulesPlaceholder}
           />
         </Field>
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Contact name">
+          <Field label={t.contactName}>
             <Input value={values.contactName} onChange={(e) => set('contactName', e.target.value)} />
           </Field>
-          <Field label="Contact email">
+          <Field label={t.contactEmail}>
             <Input
               type="email"
               value={values.contactEmail}
               onChange={(e) => set('contactEmail', e.target.value)}
             />
           </Field>
-          <Field label="Contact phone">
+          <Field label={t.contactPhone}>
             <Input value={values.contactPhone} onChange={(e) => set('contactPhone', e.target.value)} />
           </Field>
         </div>
@@ -333,14 +337,14 @@ export function EventForm(props: EventFormProps) {
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" variant="primary" disabled={busy !== null || coverUploading}>
           {coverUploading
-            ? 'Uploading poster…'
+            ? t.uploadingPoster
             : props.mode === 'create'
               ? busy === 'publish'
-                ? 'Publishing…'
-                : 'Publish'
+                ? t.publishing
+                : t.publish
               : busy
-                ? 'Saving…'
-                : 'Save changes'}
+                ? t.saving
+                : t.saveChanges}
         </Button>
         {props.mode === 'create' && (
           <Button
@@ -349,16 +353,12 @@ export function EventForm(props: EventFormProps) {
             disabled={busy !== null || coverUploading}
             onClick={() => void save(false)}
           >
-            {busy === 'draft' ? 'Saving…' : 'Save as draft'}
+            {busy === 'draft' ? t.saving : t.saveDraft}
           </Button>
         )}
       </div>
 
-      {props.mode === 'create' && (
-        <p className="text-sm text-muted">
-          Publishing sends the event to moderation. Everything you skipped can be added afterwards.
-        </p>
-      )}
+      {props.mode === 'create' && <p className="text-sm text-muted">{t.publishNote}</p>}
     </form>
   );
 }

@@ -7,8 +7,10 @@ const db = vi.hoisted(() => ({
   pathname: { current: '/organizer/events' },
 }));
 
+// No locale cookie, so the shell renders in the default language (Spanish).
 vi.mock('next/headers', () => ({
   headers: () => new Headers({ 'x-pathname': db.pathname.current }),
+  cookies: () => ({ get: () => undefined }),
 }));
 vi.mock('@/lib/prisma', () => ({
   prisma: { event: { count: db.eventCount } },
@@ -25,14 +27,14 @@ async function renderNav(eventCount: number, pathname = '/organizer/events') {
   return renderToStaticMarkup(await OrganizerLayout({ children: null }));
 }
 
-const ORGANIZER_ONLY = ['/organizer/scanner', '/organizer/payouts', 'Organizer'];
+const ORGANIZER_ONLY = ['/organizer/scanner', '/organizer/payouts', 'Organizador'];
 
 describe('the My events shell', () => {
   it('keeps the tickets tab for someone who has never run an event', async () => {
     const html = await renderNav(0);
 
     expect(html).toContain('/organizer/tickets');
-    expect(html).toContain('My tickets');
+    expect(html).toContain('Mis entradas');
     // Nothing to organize yet, so the organizer tabs stay away.
     for (const label of ORGANIZER_ONLY) expect(html).not.toContain(label);
   });

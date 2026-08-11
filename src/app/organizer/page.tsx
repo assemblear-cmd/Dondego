@@ -7,11 +7,15 @@ import { formatMoney } from '@/lib/money';
 import { Card, LinkButton } from '@/components/ui';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
 import { EventPosterThumb } from '@/components/organizer/EventPosterThumb';
+import { getLocale } from '@/i18n/getLocale';
+import { getOrganizerCopy } from '@/i18n/organizer';
 
 export const dynamic = 'force-dynamic';
 
 export default async function OrganizerDashboardPage() {
   const user = (await getCurrentUser())!;
+  const locale = getLocale();
+  const t = getOrganizerCopy(locale);
 
   const [events, soldTickets, checkedIn, balances, payouts, promoOrders] = await Promise.all([
     prisma.event.findMany({
@@ -40,29 +44,29 @@ export default async function OrganizerDashboardPage() {
   ]);
 
   const stats: Array<{ label: string; value: string }> = [
-    { label: 'Tickets sold', value: String(soldTickets) },
-    { label: 'Checked in', value: String(checkedIn) },
-    { label: 'Gross revenue', value: formatMoney(balances.grossClp) },
-    { label: 'DondeGO commission (10%)', value: formatMoney(balances.commissionClp) },
-    { label: 'Net revenue', value: formatMoney(balances.netClp) },
-    { label: 'Pending balance', value: formatMoney(balances.pendingClp) },
-    { label: 'Available balance', value: formatMoney(balances.availableClp) },
-    { label: 'Paid out', value: formatMoney(balances.paidOutClp) },
+    { label: t.dashboard.ticketsSold, value: String(soldTickets) },
+    { label: t.dashboard.checkedIn, value: String(checkedIn) },
+    { label: t.dashboard.grossRevenue, value: formatMoney(balances.grossClp) },
+    { label: t.dashboard.commission, value: formatMoney(balances.commissionClp) },
+    { label: t.dashboard.netRevenue, value: formatMoney(balances.netClp) },
+    { label: t.dashboard.pendingBalance, value: formatMoney(balances.pendingClp) },
+    { label: t.dashboard.availableBalance, value: formatMoney(balances.availableClp) },
+    { label: t.dashboard.paidOut, value: formatMoney(balances.paidOutClp) },
   ];
 
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold text-ink">Organizer dashboard</h1>
+        <h1 className="text-2xl font-bold text-ink">{t.dashboard.title}</h1>
         <div className="flex flex-wrap gap-2">
           <LinkButton href="/organizer/events/new" variant="primary" size="sm">
-            Create event
+            {t.dashboard.createEvent}
           </LinkButton>
           <LinkButton href="/organizer/scanner" variant="ghost" size="sm">
-            Open scanner
+            {t.dashboard.openScanner}
           </LinkButton>
           <LinkButton href="/organizer/payouts" variant="ghost" size="sm">
-            Payouts
+            {t.dashboard.payouts}
           </LinkButton>
         </div>
       </div>
@@ -78,15 +82,13 @@ export default async function OrganizerDashboardPage() {
 
       <section>
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-bold text-ink">Your events</h2>
+          <h2 className="text-lg font-bold text-ink">{t.dashboard.yourEvents}</h2>
           <Link href="/organizer/events" className="text-sm font-semibold text-coral no-underline hover:underline">
-            All events →
+            {t.dashboard.allEvents}
           </Link>
         </div>
         {events.length === 0 ? (
-          <Card className="p-8 text-center text-muted">
-            No events yet. Create your first event to start selling tickets.
-          </Card>
+          <Card className="p-8 text-center text-muted">{t.dashboard.noEvents}</Card>
         ) : (
           <div className="space-y-2">
             {events.map((event) => (
@@ -101,11 +103,11 @@ export default async function OrganizerDashboardPage() {
                       {event.title}
                     </span>
                     <span className="mt-0.5 block text-sm text-muted">
-                      {formatDateTime(event.startsAt)}
+                      {formatDateTime(event.startsAt, locale)}
                     </span>
                   </span>
                 </Link>
-                <StatusBadge status={event.status} />
+                <StatusBadge status={event.status} locale={locale} />
               </Card>
             ))}
           </div>
@@ -114,9 +116,9 @@ export default async function OrganizerDashboardPage() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section>
-          <h2 className="mb-3 text-lg font-bold text-ink">Payout requests</h2>
+          <h2 className="mb-3 text-lg font-bold text-ink">{t.dashboard.payoutRequests}</h2>
           {payouts.length === 0 ? (
-            <Card className="p-6 text-sm text-muted">No payout requests yet.</Card>
+            <Card className="p-6 text-sm text-muted">{t.dashboard.noPayoutRequests}</Card>
           ) : (
             <div className="space-y-2">
               {payouts.map((payout) => (
@@ -125,7 +127,7 @@ export default async function OrganizerDashboardPage() {
                     <p className="truncate font-semibold text-ink">{payout.event.title}</p>
                     <p className="text-muted">{formatMoney(payout.amountClp)}</p>
                   </div>
-                  <StatusBadge status={payout.status} />
+                  <StatusBadge status={payout.status} locale={locale} kind="generic" />
                 </Card>
               ))}
             </div>
@@ -133,11 +135,9 @@ export default async function OrganizerDashboardPage() {
         </section>
 
         <section>
-          <h2 className="mb-3 text-lg font-bold text-ink">Promotion orders</h2>
+          <h2 className="mb-3 text-lg font-bold text-ink">{t.dashboard.promotionOrders}</h2>
           {promoOrders.length === 0 ? (
-            <Card className="p-6 text-sm text-muted">
-              No promotion orders yet. Buy a homepage tile or promo services from an event page.
-            </Card>
+            <Card className="p-6 text-sm text-muted">{t.dashboard.noPromotionOrders}</Card>
           ) : (
             <div className="space-y-2">
               {promoOrders.map((order) => (
@@ -145,11 +145,10 @@ export default async function OrganizerDashboardPage() {
                   <div className="min-w-0">
                     <p className="truncate font-semibold text-ink">{order.event.title}</p>
                     <p className="text-muted">
-                      {order.items.length} item{order.items.length === 1 ? '' : 's'} ·{' '}
-                      {formatMoney(order.totalClp)}
+                      {t.dashboard.itemCount(order.items.length)} · {formatMoney(order.totalClp)}
                     </p>
                   </div>
-                  <StatusBadge status={order.status} />
+                  <StatusBadge status={order.status} locale={locale} kind="generic" />
                 </Card>
               ))}
             </div>

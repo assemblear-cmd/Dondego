@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import clsx from 'clsx';
 import { Button, Card, Field, Input, Select } from '@/components/ui';
 import { formatMoney } from '@/lib/money';
+import type { Locale } from '@/i18n/config';
+import { getOrganizerCopy } from '@/i18n/organizer';
 
 // Organizer-facing promotion purchase: pick one of the 7 homepage tiles with
 // a date + hourly slot + duration (price shown live, discounts applied), add
@@ -30,25 +32,21 @@ type Quote = {
   conflict: { startAt: string; endAt: string } | null;
 };
 
-const DURATIONS = [
-  { hours: 1, label: '1 hour' },
-  { hours: 3, label: '3 hours' },
-  { hours: 6, label: '6 hours' },
-  { hours: 12, label: '12 hours (−10%)' },
-  { hours: 24, label: '24 hours (−15%)' },
-  { hours: 48, label: '48 hours (−25%)' },
-  { hours: 168, label: '1 week (−40%)' },
-];
+// Hours are the data; the label for each comes from the active language.
+const DURATION_HOURS = [1, 3, 6, 12, 24, 48, 168];
 
 export function PromotionBuilder({
   eventId,
   tiles,
   services,
+  locale,
 }: {
   eventId: string;
   tiles: Tile[];
   services: Service[];
+  locale: Locale;
 }) {
+  const t = getOrganizerCopy(locale).promotion;
   const [tileId, setTileId] = useState<string>('');
   const [date, setDate] = useState('');
   const [hour, setHour] = useState('12');
@@ -80,14 +78,14 @@ export function PromotionBuilder({
         body: JSON.stringify({ tileId, startAt: startAtIso, hours }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? 'Quote failed.');
+      if (!res.ok) throw new Error(data.error ?? t.quoteFailed);
       setQuote(data);
       setError(null);
     } catch (err) {
       setQuote(null);
-      setError(err instanceof Error ? err.message : 'Quote failed.');
+      setError(err instanceof Error ? err.message : t.quoteFailed);
     }
-  }, [tileId, startAtIso, hours]);
+  }, [tileId, startAtIso, hours, t]);
 
   useEffect(() => {
     fetchQuote();
@@ -119,10 +117,10 @@ export function PromotionBuilder({
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? 'Checkout failed.');
+      if (!res.ok) throw new Error(data.error ?? t.checkoutFailed);
       window.location.href = data.url;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Checkout failed.');
+      setError(err instanceof Error ? err.message : t.checkoutFailed);
       setBusy(false);
     }
   }
@@ -130,12 +128,8 @@ export function PromotionBuilder({
   return (
     <div className="space-y-6">
       <Card className="p-5">
-        <h2 className="mb-1 text-lg font-bold text-ink">Homepage tile</h2>
-        <p className="mb-4 text-sm text-muted">
-          7 ad slots on the DondeGO homepage. Price is per hour; longer bookings get discounts
-          (12h −10%, 24h −15%, 48h −25%, 1 week −40%). Placements go live after payment and admin
-          approval.
-        </p>
+        <h2 className="mb-1 text-lg font-bold text-ink">{t.homepageTile}</h2>
+        <p className="mb-4 text-sm text-muted">{t.tileIntro}</p>
 
         <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <button
@@ -148,8 +142,8 @@ export function PromotionBuilder({
                 : 'border-black/10 hover:border-coral dark:border-white/15'
             )}
           >
-            <p className="font-semibold text-ink">No tile</p>
-            <p className="text-xs text-muted">Services only</p>
+            <p className="font-semibold text-ink">{t.noTile}</p>
+            <p className="text-xs text-muted">{t.servicesOnly}</p>
           </button>
           {tiles.map((tile) => (
             <button
@@ -164,17 +158,17 @@ export function PromotionBuilder({
               )}
             >
               <p className="font-semibold text-ink">{tile.name}</p>
-              <p className="text-xs text-muted">{formatMoney(tile.hourlyPriceClp)}/hour</p>
+              <p className="text-xs text-muted">{t.perHour(formatMoney(tile.hourlyPriceClp))}</p>
             </button>
           ))}
         </div>
 
         {tileId && (
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Date">
+            <Field label={t.date}>
               <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
             </Field>
-            <Field label="Start hour">
+            <Field label={t.startHour}>
               <Select value={hour} onChange={(e) => setHour(e.target.value)}>
                 {Array.from({ length: 24 }, (_, i) => (
                   <option key={i} value={String(i)}>
@@ -183,11 +177,11 @@ export function PromotionBuilder({
                 ))}
               </Select>
             </Field>
-            <Field label="Duration">
+            <Field label={t.duration}>
               <Select value={String(hours)} onChange={(e) => setHours(Number(e.target.value))}>
-                {DURATIONS.map((duration) => (
-                  <option key={duration.hours} value={String(duration.hours)}>
-                    {duration.label}
+                {DURATION_HOURS.map((durationHours) => (
+                  <option key={durationHours} value={String(durationHours)}>
+                    {t.durations[durationHours]}
                   </option>
                 ))}
               </Select>
@@ -199,7 +193,7 @@ export function PromotionBuilder({
           <div className="mt-4 text-sm">
             {quote.available ? (
               <p className="text-body">
-                Slot available ·{' '}
+                {t.slotAvailable}{' '}
                 <span className="font-bold text-ink">{formatMoney(quote.quote.totalPriceClp)}</span>
                 {quote.quote.discountPct > 0 && (
                   <span className="text-muted">
@@ -209,17 +203,15 @@ export function PromotionBuilder({
                 )}
               </p>
             ) : (
-              <p className="font-semibold text-red-600 dark:text-red-400">
-                This tile is already booked for an overlapping period. Pick another slot or tile.
-              </p>
+              <p className="font-semibold text-red-600 dark:text-red-400">{t.slotTaken}</p>
             )}
           </div>
         )}
       </Card>
 
       <Card className="p-5">
-        <h2 className="mb-1 text-lg font-bold text-ink">Promo services</h2>
-        <p className="mb-4 text-sm text-muted">Optional extras, moderated by DondeGO after payment.</p>
+        <h2 className="mb-1 text-lg font-bold text-ink">{t.promoServices}</h2>
+        <p className="mb-4 text-sm text-muted">{t.promoServicesIntro}</p>
         <div className="space-y-2">
           {visibleServices.map((service) => (
             <label
@@ -245,7 +237,7 @@ export function PromotionBuilder({
 
       <Card className="flex flex-wrap items-center justify-between gap-4 p-5">
         <div>
-          <p className="text-sm text-muted">Total</p>
+          <p className="text-sm text-muted">{t.total}</p>
           <p className="text-xl font-bold text-ink">{formatMoney(total)}</p>
         </div>
         <div className="flex items-center gap-3">
@@ -255,7 +247,7 @@ export function PromotionBuilder({
             disabled={busy || total <= 0 || (!!tileId && !quote?.available)}
             onClick={checkout}
           >
-            {busy ? 'Redirecting…' : 'Pay with Stripe'}
+            {busy ? t.redirecting : t.payWithStripe}
           </Button>
         </div>
       </Card>

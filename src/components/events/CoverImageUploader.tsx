@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { Button, Field, Input } from '@/components/ui';
+import { defaultLocale, type Locale } from '@/i18n/config';
+import { getOrganizerCopy } from '@/i18n/organizer';
 
 type UploadResponse = {
   error?: string;
@@ -13,6 +15,7 @@ type CoverImageUploaderProps = {
   onChange: (value: string) => void;
   onUploadingChange?: (uploading: boolean) => void;
   value: string;
+  locale?: Locale;
 };
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -22,7 +25,9 @@ export function CoverImageUploader({
   onChange,
   onUploadingChange,
   value,
+  locale = defaultLocale,
 }: CoverImageUploaderProps) {
+  const t = getOrganizerCopy(locale).cover;
   const [localPreview, setLocalPreview] = useState('');
   const [uploadedFileName, setUploadedFileName] = useState('');
   const [uploading, setUploading] = useState(false);
@@ -65,13 +70,13 @@ export function CoverImageUploader({
       const data = (await res.json().catch(() => ({}))) as UploadResponse;
 
       if (!res.ok || !data.url) {
-        throw new Error(data.error ?? 'Could not upload poster image.');
+        throw new Error(data.error ?? t.errUpload);
       }
 
       onChange(data.url);
       setLocalPreview('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not upload poster image.');
+      setError(err instanceof Error ? err.message : t.errUpload);
       onChange('');
     } finally {
       setUploadState(false);
@@ -84,11 +89,11 @@ export function CoverImageUploader({
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      setError('Choose an image file.');
+      setError(t.errType);
       return;
     }
     if (file.size > MAX_FILE_BYTES) {
-      setError('Poster image must be 5 MB or smaller.');
+      setError(t.errSize);
       return;
     }
 
@@ -107,9 +112,9 @@ export function CoverImageUploader({
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_14rem]">
         <div className="space-y-4">
           <Field
-            label="Upload poster image"
+            label={t.uploadLabel}
             htmlFor="coverUpload"
-            hint="JPG, PNG, WebP, or GIF. Maximum size: 5 MB."
+            hint={t.uploadHint}
             error={error || undefined}
           >
             <Input
@@ -122,7 +127,7 @@ export function CoverImageUploader({
             />
           </Field>
 
-          <Field label="Cover image URL" htmlFor="coverImage" hint="Optional. Paste a hosted image URL, or upload a file above.">
+          <Field label={t.urlLabel} htmlFor="coverImage" hint={t.urlHint}>
             <Input
               id="coverImage"
               type="text"
@@ -137,10 +142,10 @@ export function CoverImageUploader({
         <div className="overflow-hidden rounded-lg border border-ink/10 bg-surface dark:bg-white/5">
           {previewSrc ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={previewSrc} alt="Cover preview" className="h-full min-h-[10rem] w-full object-cover" />
+            <img src={previewSrc} alt={t.previewAlt} className="h-full min-h-[10rem] w-full object-cover" />
           ) : (
             <div className="grid min-h-[10rem] place-items-center px-4 text-center text-sm font-medium text-muted">
-              Poster preview
+              {t.previewEmpty}
             </div>
           )}
         </div>
@@ -149,17 +154,17 @@ export function CoverImageUploader({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted" aria-live="polite">
           {uploading
-            ? 'Uploading poster image...'
+            ? t.uploading
             : uploadedFileName
-              ? `Uploaded: ${uploadedFileName}`
+              ? t.uploaded(uploadedFileName)
               : value
-                ? 'This image will be used as the event poster.'
-                : 'A default image will be used if left blank.'}
+                ? t.willBeUsed
+                : t.defaultUsed}
         </p>
 
         {(value || localPreview) && (
           <Button type="button" variant="ghost" size="sm" onClick={clearImage} disabled={disabled || uploading}>
-            Remove image
+            {t.remove}
           </Button>
         )}
       </div>
