@@ -3,34 +3,49 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, Card, Field, Input } from '@/components/ui';
+import type { Dictionary } from '@/i18n/config';
+import { fill } from '@/i18n/fill';
 
 // Admin moderation controls. Which buttons show depends on the current
 // status; the server re-validates every transition.
 
-const ACTIONS_BY_STATUS: Record<string, Array<{ action: string; label: string }>> = {
-  SUBMITTED: [
-    { action: 'approve', label: 'Publish' },
-    { action: 'reject', label: 'Reject' },
-    { action: 'archive', label: 'Archive' },
-  ],
-  IN_REVIEW: [
-    { action: 'approve', label: 'Publish' },
-    { action: 'reject', label: 'Reject' },
-    { action: 'archive', label: 'Archive' },
-  ],
-  APPROVED: [
-    { action: 'approve', label: 'Publish' },
-    { action: 'reject', label: 'Reject' },
-  ],
-  PUBLISHED: [
-    { action: 'complete', label: 'Mark completed' },
-    { action: 'archive', label: 'Archive' },
-  ],
-  REJECTED: [{ action: 'archive', label: 'Archive' }],
-  DRAFT: [{ action: 'archive', label: 'Archive' }],
+type ModerationCopy = Dictionary['admin']['moderation'];
+
+// Which transitions a status allows is product logic, so it stays here as
+// action names; only the button wording comes from the dictionary.
+const ACTIONS_BY_STATUS: Record<string, string[]> = {
+  SUBMITTED: ['approve', 'reject', 'archive'],
+  IN_REVIEW: ['approve', 'reject', 'archive'],
+  APPROVED: ['approve', 'reject'],
+  PUBLISHED: ['complete', 'archive'],
+  REJECTED: ['archive'],
+  DRAFT: ['archive'],
 };
 
-export function ModerationActions({ eventId, status }: { eventId: string; status: string }) {
+function actionLabel(action: string, t: ModerationCopy): string {
+  switch (action) {
+    case 'approve':
+      return t.publish;
+    case 'reject':
+      return t.reject;
+    case 'archive':
+      return t.archive;
+    case 'complete':
+      return t.complete;
+    default:
+      return action;
+  }
+}
+
+export function ModerationActions({
+  eventId,
+  status,
+  copy: t,
+}: {
+  eventId: string;
+  status: string;
+  copy: ModerationCopy;
+}) {
   const router = useRouter();
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
@@ -40,7 +55,7 @@ export function ModerationActions({ eventId, status }: { eventId: string; status
 
   async function run(action: string) {
     if (action === 'reject' && !notes.trim()) {
-      setError('A rejection reason is required — fill the notes field.');
+      setError(t.rejectNeedsNotes);
       return;
     }
     setBusy(action);
@@ -52,27 +67,31 @@ export function ModerationActions({ eventId, status }: { eventId: string; status
         body: JSON.stringify({ action, notes }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? 'Action failed.');
+      if (!res.ok) throw new Error(data.error ?? t.actionFailed);
       setNotes('');
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Action failed.');
+      setError(err instanceof Error ? err.message : t.actionFailed);
     } finally {
       setBusy(null);
     }
   }
 
   if (actions.length === 0) {
-    return <Card className="p-4 text-sm text-muted">No moderation actions for status {status}.</Card>;
+    return <Card className="p-4 text-sm text-muted">{fill(t.noActions, { status })}</Card>;
   }
 
   return (
     <Card className="space-y-3 p-5">
-      <Field label="Notes (required for rejection, shown to the organizer)">
-        <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Reason / comment" />
+      <Field label={t.notes}>
+        <Input
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          placeholder={t.notesPlaceholder}
+        />
       </Field>
       <div className="flex flex-wrap gap-2">
-        {actions.map(({ action, label }) => (
+        {actions.map((action) => (
           <Button
             key={action}
             variant={action === 'reject' || action === 'archive' ? 'secondary' : 'primary'}
@@ -80,7 +99,7 @@ export function ModerationActions({ eventId, status }: { eventId: string; status
             disabled={busy !== null}
             onClick={() => run(action)}
           >
-            {busy === action ? 'Working…' : label}
+            {busy === action ? t.working : actionLabel(action, t)}
           </Button>
         ))}
       </div>

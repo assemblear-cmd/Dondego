@@ -29,13 +29,13 @@ vi.mock('@/lib/prisma', () => ({
 }));
 
 import AdminDashboardPage from '@/app/admin/page';
+import { defaultLocale, getDictionary } from '@/i18n/config';
+import { fill } from '@/i18n/fill';
 
-const MONEY_TILES = [
-  'Gross ticket sales',
-  'Platform commission',
-  'Organizer payable',
-  'Held in payout requests',
-];
+// The claim under test is about layout, not wording, so the labels come from
+// the dictionary — the test keeps holding when the copy is translated.
+const t = getDictionary(defaultLocale).admin.dashboard;
+const MONEY_TILES = [t.gross, t.commission, t.payable, t.held];
 
 describe('money tiles on the admin dashboard', () => {
   it('keeps the four totals folded into a collapsed sub-panel', async () => {
@@ -54,7 +54,7 @@ describe('money tiles on the admin dashboard', () => {
     // The queues are what an admin opens this page for, so they must not have
     // been swept into the disclosure along with the money.
     const [beforePanel] = html.split('<details');
-    expect(beforePanel).toContain('Event submissions awaiting review');
-    expect(beforePanel).toContain('Payout requests awaiting review');
+    expect(beforePanel).toContain(fill(t.awaitingReview, { label: t.queueEvents }));
+    expect(beforePanel).toContain(fill(t.awaitingReview, { label: t.queuePayouts }));
   });
 });

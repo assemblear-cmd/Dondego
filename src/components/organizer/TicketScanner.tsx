@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import jsQR from 'jsqr';
 import { Button, Card, Field, Input, Select } from '@/components/ui';
+import type { Dictionary, Locale } from '@/i18n/config';
+import { fill } from '@/i18n/fill';
 import {
   SCAN_CROP_FRACTION,
   centeredCrop,
@@ -99,7 +101,32 @@ function useScanFeedback() {
   }, []);
 }
 
-export function TicketScanner({ events }: { events: ScannerEvent[] }) {
+type ScannerCopy = Dictionary['organizer']['scanner'];
+
+/**
+ * The server answers with a ScanResult enum plus an English sentence. The enum
+ * is the contract; the sentence is presentation, so the screen renders its own
+ * localized wording and keeps the server's text only for a result it does not
+ * know (a transport error, say).
+ */
+function localizedResult(result: string, fallbackMessage: string, t: ScannerCopy) {
+  const heading = t[`result${result}` as keyof ScannerCopy];
+  const message = t[`message${result}` as keyof ScannerCopy];
+  return {
+    heading: typeof heading === 'string' ? heading : result.replace(/_/g, ' '),
+    message: typeof message === 'string' ? message : fallbackMessage,
+  };
+}
+
+export function TicketScanner({
+  events,
+  locale,
+  copy: t,
+}: {
+  events: ScannerEvent[];
+  locale: Locale;
+  copy: ScannerCopy;
+}) {
   const [eventId, setEventId] = useState(events[0]?.id ?? '');
   const [scanning, setScanning] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
@@ -149,7 +176,7 @@ export function TicketScanner({ events }: { events: ScannerEvent[] }) {
         const data = await res.json();
         const result: ScanOutcome = res.ok
           ? data
-          : { result: 'INVALID', message: data.error ?? 'Scan failed.' };
+          : { result: 'INVALID', message: data.error ?? t.scanFailed };
 
         setOutcome(result);
         setHistory((prev) => [{ ...result, at: new Date().toLocaleTimeString() }, ...prev].slice(0, 15));
@@ -166,14 +193,14 @@ export function TicketScanner({ events }: { events: ScannerEvent[] }) {
           holdTimerRef.current = setTimeout(releaseHold, hold);
         }
       } catch {
-        setOutcome({ result: 'INVALID', message: 'Network error — try again.' });
+        setOutcome({ result: 'INVALID', message: t.networkError });
         holdingRef.current = true;
       } finally {
         busyRef.current = false;
         setBusy(false);
       }
     },
-    [eventId, releaseHold, signal]
+    [eventId, releaseHold, signal, t]
   );
 
   const stopCamera = useCallback(() => {
@@ -257,12 +284,10 @@ export function TicketScanner({ events }: { events: ScannerEvent[] }) {
       };
       rafRef.current = requestAnimationFrame(tick);
     } catch {
-      setCameraError(
-        'Could not access the camera. Allow camera permission or use manual token input below.'
-      );
+      setCameraError(t.cameraError);
       setScanning(false);
     }
-  }, [verify]);
+  }, [verify, t]);
 
   const toggleTorch = useCallback(async () => {
     const track = streamRef.current?.getVideoTracks()[0];
@@ -295,21 +320,18 @@ export function TicketScanner({ events }: { events: ScannerEvent[] }) {
 
   if (events.length === 0) {
     return (
-      <Card className="p-8 text-center text-muted">
-        No events available for scanning. You can scan events you organize or events where you were
-        granted staff access.
-      </Card>
+      <Card className="p-8 text-center text-muted">{t.noEvents}</Card>
     );
   }
 
   return (
     <div className="space-y-4">
       <Card className="p-5">
-        <Field label="Event">
+        <Field label={t.event}>
           <Select value={eventId} onChange={(e) => setEventId(e.target.value)}>
             {events.map((event) => (
               <option key={event.id} value={event.id}>
-                {event.title} — {new Date(event.startsAt).toLocaleDateString()}
+                {event.title} — {new Date(event.startsAt).toLocaleDateString(locale)}
               </option>
             ))}
           </Select>
@@ -318,16 +340,16 @@ export function TicketScanner({ events }: { events: ScannerEvent[] }) {
 
       <Card className="p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-bold text-ink">Camera</h2>
+          <h2 className="text-lg font-bold text-ink">{t.camera}</h2>
           <div className="flex items-center gap-2">
             {scanning && torchAvailable && (
               <Button variant="secondary" size="sm" onClick={toggleTorch}>
-                {torchOn ? 'Light off' : 'Light on'}
+                {torchOn ? t.lightOff : t.lightOn}
               </Button>
             )}
             {scanning ? (
               <Button variant="secondary" size="sm" onClick={stopCamera}>
-                Stop camera
+                {t.stopCamera}
               </Button>
             ) : (
               <Button
@@ -336,7 +358,7 @@ export function TicketScanner({ events }: { events: ScannerEvent[] }) {
                 onClick={startCamera}
                 disabled={!selectedEvent}
               >
-                Start camera
+                {t.startCamera}
               </Button>
             )}
           </div>
@@ -361,10 +383,10 @@ export function TicketScanner({ events }: { events: ScannerEvent[] }) {
         {scanning && (
           <div className="mt-3 flex flex-wrap gap-2 text-sm font-bold">
             <span className="rounded bg-green-500/10 px-2 py-1 text-green-700 dark:text-green-400">
-              Checked in: {tally.checkedIn}
+              {fill(t.checkedInTally, { count: tally.checkedIn })}
             </span>
             <span className="rounded bg-red-500/10 px-2 py-1 text-red-700 dark:text-red-400">
-              Rejected: {tally.rejected}
+              {fill(t.rejectedTally, { count: tally.rejected })}
             </span>
           </div>
         )}
@@ -373,7 +395,7 @@ export function TicketScanner({ events }: { events: ScannerEvent[] }) {
       </Card>
 
       <Card className="p-5">
-        <h2 className="mb-3 text-lg font-bold text-ink">Manual input</h2>
+        <h2 className="mb-3 text-lg font-bold text-ink">{t.manualTitle}</h2>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -386,24 +408,28 @@ export function TicketScanner({ events }: { events: ScannerEvent[] }) {
           className="flex flex-wrap items-end gap-3"
         >
           <div className="min-w-64 flex-1">
-            <Field label="Ticket token (fallback when the camera can't read the QR)">
+            <Field label={t.manualLabel}>
               <Input
                 value={manualValue}
                 onChange={(e) => setManualValue(e.target.value)}
-                placeholder="DGO1.… or raw token"
+                placeholder={t.manualPlaceholder}
               />
             </Field>
           </div>
           <Button type="submit" variant="primary" disabled={busy || !selectedEvent}>
-            {busy ? 'Checking…' : 'Verify'}
+            {busy ? t.checking : t.verify}
           </Button>
         </form>
       </Card>
 
       {outcome && (
         <Card className={clsx('border-2 p-5', RESULT_TONES[toneForResult(outcome.result)])}>
-          <p className="text-xl font-extrabold text-ink">{outcome.result.replace(/_/g, ' ')}</p>
-          <p className="mt-1 text-sm text-body">{outcome.message}</p>
+          <p className="text-xl font-extrabold text-ink">
+            {localizedResult(outcome.result, outcome.message, t).heading}
+          </p>
+          <p className="mt-1 text-sm text-body">
+            {localizedResult(outcome.result, outcome.message, t).message}
+          </p>
           {outcome.ticket && (
             <p className="mt-2 text-sm text-body">
               {outcome.ticket.ticketTypeName}
@@ -412,7 +438,7 @@ export function TicketScanner({ events }: { events: ScannerEvent[] }) {
             </p>
           )}
           <Button variant="secondary" size="sm" className="mt-3" onClick={releaseHold}>
-            Scan another
+            {t.scanAnother}
           </Button>
         </Card>
       )}
@@ -423,10 +449,12 @@ export function TicketScanner({ events }: { events: ScannerEvent[] }) {
             <div key={index} className="flex items-center justify-between gap-3 p-3 text-sm">
               <span className="text-muted">{entry.at}</span>
               <span className="min-w-0 flex-1 truncate px-2 text-body">
-                {entry.ticket ? `${entry.ticket.ticketTypeName} · ${entry.ticket.attendeeName ?? ''}` : entry.message}
+                {entry.ticket
+                  ? `${entry.ticket.ticketTypeName} · ${entry.ticket.attendeeName ?? ''}`
+                  : localizedResult(entry.result, entry.message, t).message}
               </span>
               <span className={clsx('font-bold', RESULT_TEXT_TONES[toneForResult(entry.result)])}>
-                {entry.result.replace(/_/g, ' ')}
+                {localizedResult(entry.result, entry.message, t).heading}
               </span>
             </div>
           ))}

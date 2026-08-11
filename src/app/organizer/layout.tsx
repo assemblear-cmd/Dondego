@@ -6,18 +6,23 @@ import { getCurrentUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { PATHNAME_HEADER } from '@/lib/request-path';
 import { Container } from '@/components/ui';
+import { getDictionary } from '@/i18n/config';
+import { getLocale } from '@/i18n/getLocale';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: 'Organizer' };
 
-const NAV = [
-  { href: '/organizer', label: 'Dashboard' },
-  { href: '/organizer/events', label: 'Events' },
-  { href: '/organizer/scanner', label: 'Scanner' },
-  { href: '/organizer/payouts', label: 'Payouts' },
-];
+export function generateMetadata(): Metadata {
+  return { title: getDictionary(getLocale()).organizer.nav.metaTitle };
+}
 
 export default async function OrganizerLayout({ children }: { children: React.ReactNode }) {
+  const t = getDictionary(getLocale()).organizer.nav;
+  const nav = [
+    { href: '/organizer', label: t.dashboard },
+    { href: '/organizer/events', label: t.events },
+    { href: '/organizer/scanner', label: t.scanner },
+    { href: '/organizer/payouts', label: t.payouts },
+  ];
   const user = await getCurrentUser();
   if (!user) {
     // Back to the exact page they clicked through to, so "Create event" while
@@ -34,9 +39,9 @@ export default async function OrganizerLayout({ children }: { children: React.Re
       {hasEvents && (
         <nav className="mb-8 flex flex-wrap items-center gap-2 border-b border-black/10 pb-4 dark:border-white/10">
           <span className="mr-2 text-sm font-extrabold uppercase tracking-wide text-coral">
-            Organizer
+            {t.section}
           </span>
-          {NAV.map((item) => (
+          {nav.map((item) => (
             <Link
               key={item.href}
               href={item.href}

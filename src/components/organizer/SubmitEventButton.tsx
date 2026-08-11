@@ -4,7 +4,13 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui';
 
-export function SubmitEventButton({ eventId }: { eventId: string }) {
+export function SubmitEventButton({
+  eventId,
+  copy,
+}: {
+  eventId: string;
+  copy: { publish: string; publishing: string; failed: string };
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -15,10 +21,10 @@ export function SubmitEventButton({ eventId }: { eventId: string }) {
     try {
       const res = await fetch(`/api/organizer/events/${eventId}/submit`, { method: 'POST' });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? 'Could not submit the event.');
+      if (!res.ok) throw new Error(data.error ?? copy.failed);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not submit the event.');
+      setError(err instanceof Error ? err.message : copy.failed);
     } finally {
       setBusy(false);
     }
@@ -28,7 +34,7 @@ export function SubmitEventButton({ eventId }: { eventId: string }) {
     <div className="flex items-center gap-3">
       {error && <span className="text-sm text-red-600 dark:text-red-400">{error}</span>}
       <Button onClick={submit} disabled={busy} variant="primary" size="sm">
-        {busy ? 'Submitting…' : 'Publish'}
+        {busy ? copy.publishing : copy.publish}
       </Button>
     </div>
   );

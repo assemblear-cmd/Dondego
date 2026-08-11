@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button, Field, Input } from '@/components/ui';
 import type { Dictionary } from '@/i18n/config';
+import { fill } from '@/i18n/fill';
 import { formatMoney, formatPriceLabel } from '@/lib/money';
 import {
   FREE_ACCOUNT_TICKET_LIMIT,
@@ -34,13 +35,6 @@ type PurchasableTicketType = {
 
 /** The signed-in visitor, or null for a guest checkout. */
 type Viewer = { name: string; email: string } | null;
-
-/** Fills the {placeholders} in a dictionary string. */
-function fill(template: string, values: Record<string, string | number>): string {
-  return template.replace(/\{(\w+)\}/g, (whole, key) =>
-    key in values ? String(values[key]) : whole
-  );
-}
 
 export function TicketPurchase({
   eventId,

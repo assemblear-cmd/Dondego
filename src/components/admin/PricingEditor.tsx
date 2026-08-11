@@ -3,11 +3,20 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, Card, Input } from '@/components/ui';
+import type { Dictionary } from '@/i18n/config';
 
 type TileRow = { id: string; name: string; position: number; hourlyPriceClp: number };
 type ServiceRow = { id: string; name: string; code: string; priceClp: number };
 
-export function PricingEditor({ tiles, services }: { tiles: TileRow[]; services: ServiceRow[] }) {
+export function PricingEditor({
+  tiles,
+  services,
+  copy: t,
+}: {
+  tiles: TileRow[];
+  services: ServiceRow[];
+  copy: Dictionary['admin']['pricing'];
+}) {
   const router = useRouter();
   const [tilePrices, setTilePrices] = useState(
     Object.fromEntries(tiles.map((tile) => [tile.id, String(tile.hourlyPriceClp)]))
@@ -36,11 +45,11 @@ export function PricingEditor({ tiles, services }: { tiles: TileRow[]; services:
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? 'Could not save pricing.');
-      setMessage('Pricing saved.');
+      if (!res.ok) throw new Error(data.error ?? t.saveFailed);
+      setMessage(t.saved);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save pricing.');
+      setError(err instanceof Error ? err.message : t.saveFailed);
     } finally {
       setBusy(false);
     }
@@ -49,7 +58,7 @@ export function PricingEditor({ tiles, services }: { tiles: TileRow[]; services:
   return (
     <div className="space-y-6">
       <Card className="p-5">
-        <h2 className="mb-3 text-lg font-bold text-ink">Homepage tiles (CLP per hour)</h2>
+        <h2 className="mb-3 text-lg font-bold text-ink">{t.tilesTitle}</h2>
         <div className="space-y-2">
           {tiles.map((tile) => (
             <label key={tile.id} className="flex items-center justify-between gap-3 text-sm">
@@ -68,7 +77,7 @@ export function PricingEditor({ tiles, services }: { tiles: TileRow[]; services:
       </Card>
 
       <Card className="p-5">
-        <h2 className="mb-3 text-lg font-bold text-ink">Promo services (CLP)</h2>
+        <h2 className="mb-3 text-lg font-bold text-ink">{t.servicesTitle}</h2>
         <div className="space-y-2">
           {services.map((service) => (
             <label key={service.id} className="flex items-center justify-between gap-3 text-sm">
@@ -90,7 +99,7 @@ export function PricingEditor({ tiles, services }: { tiles: TileRow[]; services:
 
       <div className="flex items-center gap-3">
         <Button variant="primary" disabled={busy} onClick={save}>
-          {busy ? 'Saving…' : 'Save pricing'}
+          {busy ? t.saving : t.save}
         </Button>
         {message && <span className="text-sm text-green-700 dark:text-green-400">{message}</span>}
         {error && <span className="text-sm text-red-600 dark:text-red-400">{error}</span>}

@@ -14,6 +14,8 @@ import { StatusBadge } from '@/components/organizer/StatusBadge';
 import { SubmitEventButton } from '@/components/organizer/SubmitEventButton';
 import { DeleteEventButton } from '@/components/organizer/DeleteEventButton';
 import { EventForm } from '@/components/organizer/EventForm';
+import { getDictionary, type Dictionary } from '@/i18n/config';
+import { fill } from '@/i18n/fill';
 import { getLocale } from '@/i18n/getLocale';
 
 export const dynamic = 'force-dynamic';
@@ -21,17 +23,19 @@ export const dynamic = 'force-dynamic';
 // A free event has no revenue, no commission and no payouts, so its console
 // never shows the Finance area — the whole money side of the product only
 // exists for paid events.
-function subNav(isFree: boolean) {
+function subNav(isFree: boolean, t: Dictionary['organizer']['console']) {
   return [
-    { suffix: 'tickets', label: 'Tickets' },
-    { suffix: 'promotion', label: 'Promotion' },
-    { suffix: 'access', label: 'Scanner access' },
-    ...(isFree ? [] : [{ suffix: 'finance', label: 'Finance' }]),
+    { suffix: 'tickets', label: t.tabTickets },
+    { suffix: 'promotion', label: t.tabPromotion },
+    { suffix: 'access', label: t.tabAccess },
+    ...(isFree ? [] : [{ suffix: 'finance', label: t.tabFinance }]),
   ];
 }
 
 export default async function OrganizerEventPage({ params }: { params: { id: string } }) {
   const user = (await getCurrentUser())!;
+  const locale = getLocale();
+  const t = getDictionary(locale).organizer.console;
 
   const event = await prisma.event.findUnique({
     where: { id: params.id },
@@ -51,37 +55,38 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
         <div className="min-w-0">
           <h1 className="truncate text-2xl font-bold text-ink">{event.title}</h1>
           <p className="mt-1 text-sm text-muted">
-            {formatDateTime(event.startsAt)} · {eventLocationLine(event)} ·{' '}
-            {event.isFree ? 'Free event' : 'Paid event'}
+            {formatDateTime(event.startsAt, locale)} · {eventLocationLine(event)} ·{' '}
+            {event.isFree ? t.freeEvent : t.paidEvent}
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <StatusBadge status={event.status} />
-          {editable && <SubmitEventButton eventId={event.id} />}
+          <StatusBadge status={event.status} locale={locale} />
+          {editable && (
+            <SubmitEventButton
+              eventId={event.id}
+              copy={{ publish: t.publish, publishing: t.publishing, failed: t.submitFailed }}
+            />
+          )}
         </div>
       </div>
 
       {event.status === 'REJECTED' && event.moderationNotes && (
         <Card className="border border-red-300 p-4 text-sm dark:border-red-800">
-          <p className="font-semibold text-ink">Rejected by moderation</p>
+          <p className="font-semibold text-ink">{t.rejectedTitle}</p>
           <p className="mt-1 text-body">{event.moderationNotes}</p>
-          <p className="mt-1 text-muted">Fix the issues and submit again.</p>
+          <p className="mt-1 text-muted">{t.rejectedHint}</p>
         </Card>
       )}
 
       {archived && (
         <Card className="border border-coral/20 bg-coral/5 p-4 text-sm">
-          <p className="font-semibold text-ink">Archived event record</p>
-          <p className="mt-1 text-body">
-            {event.isFree
-              ? 'The poster, ticket registrations, check-in count and scan history are preserved for this event.'
-              : 'The poster, ticket sales, check-in count, revenue/donations, ledger, scans and payout history are preserved for this event.'}
-          </p>
+          <p className="font-semibold text-ink">{t.archivedTitle}</p>
+          <p className="mt-1 text-body">{event.isFree ? t.archivedFree : t.archivedPaid}</p>
         </Card>
       )}
 
       <div className="flex flex-wrap gap-2">
-        {subNav(event.isFree).map((item) => (
+        {subNav(event.isFree, t).map((item) => (
           <Link
             key={item.suffix}
             href={`/organizer/events/${event.id}/${item.suffix}`}
@@ -95,7 +100,7 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
             href={`/events/${event.id}`}
             className="rounded border border-black/10 px-3 py-1.5 text-sm font-semibold text-body no-underline transition hover:border-coral hover:text-coral dark:border-white/15"
           >
-            Public page ↗
+            {t.publicPage}
           </Link>
         )}
       </div>
@@ -104,31 +109,31 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <Card className="p-4">
             <p className="text-lg font-bold text-ink">{event.ticketTypes.length}</p>
-            <p className="text-xs text-muted">Ticket types</p>
+            <p className="text-xs text-muted">{t.ticketTypes}</p>
           </Card>
           <Card className="p-4">
             <p className="text-lg font-bold text-ink">{sold}</p>
-            <p className="text-xs text-muted">Tickets sold</p>
+            <p className="text-xs text-muted">{t.ticketsSold}</p>
           </Card>
           <Card className="p-4">
             <p className="text-lg font-bold text-ink">{finance.checkedInTickets}</p>
-            <p className="text-xs text-muted">Checked in</p>
+            <p className="text-xs text-muted">{t.checkedIn}</p>
           </Card>
           {!event.isFree && (
             <>
               <Card className="p-4">
                 <p className="text-lg font-bold text-ink">{formatMoney(finance.grossClp)}</p>
-                <p className="text-xs text-muted">Revenue / donations</p>
+                <p className="text-xs text-muted">{t.revenue}</p>
               </Card>
               <Card className="p-4">
                 <p className="text-lg font-bold text-ink">{formatMoney(finance.netClp)}</p>
-                <p className="text-xs text-muted">Organizer net</p>
+                <p className="text-xs text-muted">{t.organizerNet}</p>
               </Card>
             </>
           )}
           <Card className="p-4">
-            <p className="text-lg font-bold text-ink">Enabled</p>
-            <p className="text-xs text-muted">Scanner</p>
+            <p className="text-lg font-bold text-ink">{t.scannerEnabled}</p>
+            <p className="text-xs text-muted">{t.scanner}</p>
           </Card>
         </div>
 
@@ -136,7 +141,7 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
           {event.coverImage ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              alt={`${event.title} poster`}
+              alt={fill(t.posterAlt, { title: event.title })}
               className="aspect-[4/3] w-full object-cover"
               src={event.coverImage}
             />
@@ -146,12 +151,18 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
             </div>
           )}
           <div className="space-y-1 p-4 text-sm">
-            <p className="font-semibold text-ink">Event archive</p>
+            <p className="font-semibold text-ink">{t.archiveTitle}</p>
             <p className="text-muted">
-              Completed {event.completedAt ? formatDateTime(event.completedAt) : 'automatically after the event ends'}.
+              {fill(t.completed, {
+                when: event.completedAt
+                  ? formatDateTime(event.completedAt, locale)
+                  : t.completedAuto,
+              })}
             </p>
             {!event.isFree && (
-              <p className="text-muted">Available for payout: {formatMoney(finance.availableClp)}</p>
+              <p className="text-muted">
+                {fill(t.availableForPayout, { amount: formatMoney(finance.availableClp) })}
+              </p>
             )}
           </div>
         </Card>
@@ -159,10 +170,11 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
 
       {editable ? (
         <section>
-          <h2 className="mb-3 text-lg font-bold text-ink">Edit event</h2>
+          <h2 className="mb-3 text-lg font-bold text-ink">{t.editTitle}</h2>
           <EventForm
             mode="edit"
-            locale={getLocale()}
+            locale={locale}
+            copy={getDictionary(locale).organizer.form}
             eventId={event.id}
             initial={{
               title: event.title,
@@ -183,25 +195,29 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
           />
         </section>
       ) : (
-        <Card className="p-4 text-sm text-muted">
-          Editing is locked after the event is sent to moderation.
-        </Card>
+        <Card className="p-4 text-sm text-muted">{t.editLocked}</Card>
       )}
 
       <Card className="p-4">
-        <p className="text-sm font-semibold text-ink">Delete event</p>
+        <p className="text-sm font-semibold text-ink">{t.deleteTitle}</p>
         {deletable ? (
           <>
-            <p className="mb-3 mt-1 text-sm text-muted">
-              Removes the event and its ticket types for good. This cannot be undone.
-            </p>
-            <DeleteEventButton eventId={event.id} title={event.title} />
+            <p className="mb-3 mt-1 text-sm text-muted">{t.deleteHint}</p>
+            <DeleteEventButton
+              eventId={event.id}
+              title={event.title}
+              copy={{
+                confirm: t.deleteConfirm,
+                yes: t.deleteYes,
+                deleting: t.deleting,
+                cancel: t.cancel,
+                trigger: t.deleteTitle,
+                failed: t.deleteFailed,
+              }}
+            />
           </>
         ) : (
-          <p className="mt-1 text-sm text-muted">
-            This event has tickets, orders or paid promotion attached, so its record is kept.
-            Cancel or archive it instead of deleting.
-          </p>
+          <p className="mt-1 text-sm text-muted">{t.deleteBlocked}</p>
         )}
       </Card>
     </div>

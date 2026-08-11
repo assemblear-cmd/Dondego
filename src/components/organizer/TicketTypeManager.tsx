@@ -4,6 +4,9 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, Card, Field, Input, Select } from '@/components/ui';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
+import type { Dictionary, Locale } from '@/i18n/config';
+import { fill } from '@/i18n/fill';
+import { generalStatusLabel } from '@/lib/event-status';
 import { formatPriceLabel } from '@/lib/money';
 
 export type TicketTypeRow = {
@@ -27,12 +30,17 @@ export function TicketTypeManager({
   isFree,
   editable = true,
   ticketTypes,
+  locale,
+  copy,
 }: {
   eventId: string;
   isFree: boolean;
   editable?: boolean;
   ticketTypes: TicketTypeRow[];
+  locale: Locale;
+  copy: Dictionary['organizer']['ticketTypes'];
 }) {
+  const t = copy;
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -56,11 +64,11 @@ export function TicketTypeManager({
         body: JSON.stringify(body),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? 'Request failed.');
+      if (!res.ok) throw new Error(data.error ?? t.requestFailed);
       router.refresh();
       return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Request failed.');
+      setError(err instanceof Error ? err.message : t.requestFailed);
       return false;
     } finally {
       setBusy(false);
@@ -96,7 +104,7 @@ export function TicketTypeManager({
   return (
     <div className="space-y-6">
       {ticketTypes.length === 0 ? (
-        <Card className="p-8 text-center text-muted">No ticket types yet — add one below.</Card>
+        <Card className="p-8 text-center text-muted">{t.empty}</Card>
       ) : (
         <div className="space-y-3">
           {ticketTypes.map((tt) => (
@@ -106,15 +114,15 @@ export function TicketTypeManager({
                   <p className="font-semibold text-ink">{tt.name}</p>
                   <p className="text-sm text-muted">
                     {/* A free event never prints an amount, not even "$0". */}
-                    {isFree ? 'Free' : formatPriceLabel(tt.price, tt.currency)} · {tt.sold}/
-                    {tt.quantity} sold
-                    {tt.perOrderLimit ? ` · max ${tt.perOrderLimit}/order` : ''}
+                    {isFree ? t.free : formatPriceLabel(tt.price, tt.currency)} ·{' '}
+                    {fill(t.soldOf, { sold: tt.sold, quantity: tt.quantity })}
+                    {tt.perOrderLimit ? ` · ${fill(t.perOrder, { limit: tt.perOrderLimit })}` : ''}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  <StatusBadge status={tt.status} />
+                  <StatusBadge status={tt.status} locale={locale} kind="general" />
                   <Select
-                    aria-label={`Change status of ${tt.name}`}
+                    aria-label={fill(t.changeStatus, { name: tt.name })}
                     value={tt.status}
                     className="w-36"
                     disabled={busy || !editable}
@@ -126,7 +134,7 @@ export function TicketTypeManager({
                   >
                     {STATUSES.map((status) => (
                       <option key={status} value={status}>
-                        {status}
+                        {generalStatusLabel(status, locale) ?? status}
                       </option>
                     ))}
                   </Select>
@@ -138,17 +146,15 @@ export function TicketTypeManager({
       )}
 
       {!editable && (
-        <Card className="p-4 text-sm text-muted">
-          Ticket editing is locked after the event is sent to moderation.
-        </Card>
+        <Card className="p-4 text-sm text-muted">{t.locked}</Card>
       )}
 
       {editable && (
       <Card className="p-5">
-        <h2 className="mb-4 text-lg font-bold text-ink">Add ticket type</h2>
+        <h2 className="mb-4 text-lg font-bold text-ink">{t.addTitle}</h2>
         <form onSubmit={createTicketType} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Name">
+            <Field label={t.name}>
               <Input
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -158,7 +164,7 @@ export function TicketTypeManager({
             {/* A free event only accepts 0, which the backend enforces anyway,
                 so the price field is not shown at all. */}
             {!isFree && (
-              <Field label="Price (CLP)">
+              <Field label={t.price}>
                 <Input
                   type="number"
                   min={0}
@@ -170,14 +176,14 @@ export function TicketTypeManager({
               </Field>
             )}
           </div>
-          <Field label="Description (optional)">
+          <Field label={t.description}>
             <Input
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
             />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Quantity">
+            <Field label={t.quantity}>
               <Input
                 type="number"
                 min={1}
@@ -187,7 +193,7 @@ export function TicketTypeManager({
                 required
               />
             </Field>
-            <Field label="Per-order limit (optional)">
+            <Field label={t.perOrderLimit}>
               <Input
                 type="number"
                 min={1}
@@ -198,14 +204,14 @@ export function TicketTypeManager({
             </Field>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Sales start (optional)">
+            <Field label={t.salesStart}>
               <Input
                 type="datetime-local"
                 value={form.salesStartAt}
                 onChange={(e) => setForm({ ...form, salesStartAt: e.target.value })}
               />
             </Field>
-            <Field label="Sales end (optional)">
+            <Field label={t.salesEnd}>
               <Input
                 type="datetime-local"
                 value={form.salesEndAt}
@@ -217,7 +223,7 @@ export function TicketTypeManager({
           {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
 
           <Button type="submit" variant="primary" disabled={busy}>
-            {busy ? 'Saving…' : 'Add ticket type'}
+            {busy ? t.saving : t.add}
           </Button>
         </form>
       </Card>

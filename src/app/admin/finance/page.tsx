@@ -2,10 +2,19 @@ import { prisma } from '@/lib/prisma';
 import { formatMoney } from '@/lib/money';
 import { formatDateTime } from '@/lib/format';
 import { Card } from '@/components/ui';
+import { getDictionary } from '@/i18n/config';
+import { getLocale } from '@/i18n/getLocale';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AdminFinancePage() {
+  const locale = getLocale();
+  const dict = getDictionary(locale);
+  const t = dict.admin.finance;
+  const ledgerTypes = dict.organizer.finance.ledgerTypes;
+  const typeLabel = (type: string) =>
+    ledgerTypes[type as keyof typeof ledgerTypes] ?? type.replace(/_/g, ' ');
+
   const [totals, entries] = await Promise.all([
     prisma.ledgerTransaction.groupBy({
       by: ['type'],
@@ -24,36 +33,33 @@ export default async function AdminFinancePage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-ink">Financial ledger</h1>
-      <p className="text-sm text-muted">
-        Internal CLP token ledger (1 token = 1 CLP) — the accounting source of truth for organizer
-        balances. Credits positive, debits negative.
-      </p>
+      <h1 className="text-2xl font-bold text-ink">{t.title}</h1>
+      <p className="text-sm text-muted">{t.intro}</p>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {totals.map((row) => (
           <Card key={row.type} className="p-4">
             <p className="text-lg font-bold text-ink">{formatMoney(row._sum.amountClp ?? 0)}</p>
             <p className="text-xs text-muted">
-              {row.type.replace(/_/g, ' ')} ({row._count._all})
+              {typeLabel(row.type)} ({row._count._all})
             </p>
           </Card>
         ))}
       </div>
 
       {entries.length === 0 ? (
-        <Card className="p-8 text-center text-muted">No ledger entries yet.</Card>
+        <Card className="p-8 text-center text-muted">{t.empty}</Card>
       ) : (
         <Card className="divide-y divide-black/5 p-0 dark:divide-white/10">
           {entries.map((entry) => (
             <div key={entry.id} className="flex items-center justify-between gap-3 p-3 text-sm">
               <div className="min-w-0">
                 <p className="font-semibold text-ink">
-                  {entry.type.replace(/_/g, ' ')}
+                  {typeLabel(entry.type)}
                   {entry.event ? ` · ${entry.event.title}` : ''}
                 </p>
                 <p className="text-xs text-muted">
-                  {entry.organizer.email} · {formatDateTime(entry.createdAt)}
+                  {entry.organizer.email} · {formatDateTime(entry.createdAt, locale)}
                 </p>
               </div>
               <span

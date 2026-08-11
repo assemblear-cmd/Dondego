@@ -8,6 +8,9 @@ import { TILE_GRID_CLASS, planTiles } from '@/components/shows/tileLayout';
 import { formatDateTime } from '@/lib/format';
 import { formatMoney } from '@/lib/money';
 import type { BoardPlacement, BoardSlot } from '@/lib/promotion/board';
+import type { Dictionary, Locale } from '@/i18n/config';
+import { fill } from '@/i18n/fill';
+import { generalStatusLabel } from '@/lib/event-status';
 
 // The homepage mosaic as a booking board. It draws the real grid — same spans,
 // same order — but as bare outlines rather than posters: what an admin needs to
@@ -44,7 +47,15 @@ function defaultWindow(): { start: string; end: string } {
   return { start: toPickerValue(start), end: toPickerValue(end) };
 }
 
-export function HomepageTileBoard({ slots }: { slots: BoardSlot[] }) {
+export function HomepageTileBoard({
+  slots,
+  locale,
+  copy: t,
+}: {
+  slots: BoardSlot[];
+  locale: Locale;
+  copy: Dictionary['admin']['board'];
+}) {
   const router = useRouter();
   const [selected, setSelected] = useState<number | null>(null);
   const [eventRef, setEventRef] = useState('');
@@ -74,7 +85,7 @@ export function HomepageTileBoard({ slots }: { slots: BoardSlot[] }) {
           { signal: controller.signal }
         );
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error ?? 'Could not resolve that link.');
+        if (!res.ok) throw new Error(data.error ?? t.lookupFailed);
         setLookup({
           kind: 'found',
           title: data.title,
@@ -83,7 +94,7 @@ export function HomepageTileBoard({ slots }: { slots: BoardSlot[] }) {
         });
       } catch (err) {
         if (controller.signal.aborted) return;
-        setLookup({ kind: 'error', message: err instanceof Error ? err.message : 'Lookup failed.' });
+        setLookup({ kind: 'error', message: err instanceof Error ? err.message : t.lookupFailed });
       }
     }, 400);
 
@@ -91,7 +102,7 @@ export function HomepageTileBoard({ slots }: { slots: BoardSlot[] }) {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [eventRef]);
+  }, [eventRef, t]);
 
   function openSlot(position: number) {
     setSelected((current) => (current === position ? null : position));
@@ -108,7 +119,7 @@ export function HomepageTileBoard({ slots }: { slots: BoardSlot[] }) {
     const startAt = toIso(schedule.start);
     const endAt = toIso(schedule.end);
     if (!startAt || !endAt) {
-      setError('Pick both a start and an end for the placement.');
+      setError(t.needsWindow);
       return;
     }
 
@@ -121,12 +132,12 @@ export function HomepageTileBoard({ slots }: { slots: BoardSlot[] }) {
         body: JSON.stringify({ position: slot.position, eventRef, startAt, endAt }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? 'Could not schedule the placement.');
+      if (!res.ok) throw new Error(data.error ?? t.scheduleFailed);
       setEventRef('');
       setLookup({ kind: 'idle' });
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not schedule the placement.');
+      setError(err instanceof Error ? err.message : t.scheduleFailed);
     } finally {
       setBusy(false);
     }
@@ -140,10 +151,10 @@ export function HomepageTileBoard({ slots }: { slots: BoardSlot[] }) {
         method: 'DELETE',
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? 'Could not remove the placement.');
+      if (!res.ok) throw new Error(data.error ?? t.removeFailed);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not remove the placement.');
+      setError(err instanceof Error ? err.message : t.removeFailed);
     } finally {
       setBusy(false);
     }
@@ -152,11 +163,8 @@ export function HomepageTileBoard({ slots }: { slots: BoardSlot[] }) {
   return (
     <section className="space-y-4">
       <div>
-        <h2 className="text-lg font-bold text-ink">Homepage grid</h2>
-        <p className="text-sm text-muted">
-          The mosaic as visitors see it. Pick a position to put an event on it for a set window —
-          paste the link to the event page, then choose when the placement starts and ends.
-        </p>
+        <h2 className="text-lg font-bold text-ink">{t.title}</h2>
+        <p className="text-sm text-muted">{t.intro}</p>
       </div>
 
       <div className={TILE_GRID_CLASS}>
@@ -174,7 +182,7 @@ export function HomepageTileBoard({ slots }: { slots: BoardSlot[] }) {
               disabled={!bookable}
               onClick={() => openSlot(boardSlot.position)}
               aria-pressed={isSelected}
-              title={bookable ? boardSlot.name : `${boardSlot.name} — not for sale`}
+              title={bookable ? boardSlot.name : fill(t.notForSale, { name: boardSlot.name })}
               className={clsx(
                 span,
                 'group relative flex flex-col items-center justify-center gap-1 overflow-hidden border border-dashed p-2 text-center transition',
@@ -200,16 +208,18 @@ export function HomepageTileBoard({ slots }: { slots: BoardSlot[] }) {
                     {live.eventTitle}
                   </span>
                   <span className="bg-coral px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
-                    Live
+                    {t.live}
                   </span>
                 </>
               ) : (
                 <span className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-                  {bookable ? 'Empty' : 'Not for sale'}
+                  {bookable ? t.empty : t.notForSaleShort}
                 </span>
               )}
 
-              {queued > 0 && <span className="text-[10px] text-muted">{queued} scheduled</span>}
+              {queued > 0 && (
+                <span className="text-[10px] text-muted">{fill(t.queued, { count: queued })}</span>
+              )}
             </button>
           );
         })}
@@ -220,18 +230,18 @@ export function HomepageTileBoard({ slots }: { slots: BoardSlot[] }) {
           <Card className="space-y-4 p-5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h3 className="font-bold text-ink">
-                Position {slot.position} — {slot.name}
+                {fill(t.position, { position: slot.position, name: slot.name })}
               </h3>
               <div className="flex items-center gap-3 text-xs text-muted">
                 {slot.hourlyPriceClp !== null && (
-                  <span>list price {formatMoney(slot.hourlyPriceClp)}/hour</span>
+                  <span>{fill(t.listPrice, { amount: formatMoney(slot.hourlyPriceClp) })}</span>
                 )}
                 <button
                   type="button"
                   onClick={() => setSelected(null)}
                   className="font-semibold text-coral hover:underline"
                 >
-                  Close
+                  {t.close}
                 </button>
               </div>
             </div>
@@ -248,18 +258,19 @@ export function HomepageTileBoard({ slots }: { slots: BoardSlot[] }) {
                         {placement.eventTitle}
                         {placement.live && (
                           <span className="ml-2 bg-coral px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
-                            Live
+                            {t.live}
                           </span>
                         )}
                       </p>
                       <p className="text-xs text-muted">
-                        {formatDateTime(placement.startAt)} → {formatDateTime(placement.endAt)} ·{' '}
-                        {placement.status}
-                        {placement.paid ? ' · paid placement' : ''}
+                        {formatDateTime(placement.startAt, locale)} →{' '}
+                        {formatDateTime(placement.endAt, locale)} ·{' '}
+                        {generalStatusLabel(placement.status, locale) ?? placement.status}
+                        {placement.paid ? ` · ${t.paidPlacement}` : ''}
                       </p>
                     </div>
                     {placement.paid ? (
-                      <span className="text-xs text-muted">Unbook via moderation below</span>
+                      <span className="text-xs text-muted">{t.unbookViaModeration}</span>
                     ) : (
                       <Button
                         variant="secondary"
@@ -267,7 +278,7 @@ export function HomepageTileBoard({ slots }: { slots: BoardSlot[] }) {
                         disabled={busy}
                         onClick={() => remove(placement)}
                       >
-                        Remove
+                        {t.remove}
                       </Button>
                     )}
                   </li>
@@ -276,16 +287,16 @@ export function HomepageTileBoard({ slots }: { slots: BoardSlot[] }) {
             )}
 
             <div className="space-y-4 border-t border-black/10 pt-4 dark:border-white/10">
-              <Field label="Event link" hint="The address of the event page, e.g. /events/<id>">
+              <Field label={t.eventLink} hint={t.eventLinkHint}>
                 <Input
                   value={eventRef}
                   onChange={(e) => setEventRef(e.target.value)}
-                  placeholder="https://dondego.es/events/…"
+                  placeholder={t.eventLinkPlaceholder}
                   autoComplete="off"
                 />
               </Field>
 
-              {lookup.kind === 'loading' && <p className="text-xs text-muted">Looking up…</p>}
+              {lookup.kind === 'loading' && <p className="text-xs text-muted">{t.lookingUp}</p>}
               {lookup.kind === 'error' && (
                 <p className="text-xs text-red-600 dark:text-red-400">{lookup.message}</p>
               )}
@@ -295,7 +306,7 @@ export function HomepageTileBoard({ slots }: { slots: BoardSlot[] }) {
                   {lookup.venue ? ` · ${lookup.venue}` : ''}
                   {!lookup.published && (
                     <span className="ml-2 text-red-600 dark:text-red-400">
-                      not published — it cannot go on the homepage yet
+                      {t.notPublished}
                     </span>
                   )}
                 </p>
@@ -303,15 +314,15 @@ export function HomepageTileBoard({ slots }: { slots: BoardSlot[] }) {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <DateTimePicker
-                  label="Starts"
-                  locale="en"
+                  label={t.starts}
+                  locale={locale}
                   value={schedule.start}
                   onChange={(value) => setSchedule((prev) => ({ ...prev, start: value }))}
                   disabled={busy}
                 />
                 <DateTimePicker
-                  label="Ends"
-                  locale="en"
+                  label={t.ends}
+                  locale={locale}
                   value={schedule.end}
                   onChange={(value) => setSchedule((prev) => ({ ...prev, end: value }))}
                   minDate={schedule.start.slice(0, 10) || undefined}
@@ -325,7 +336,7 @@ export function HomepageTileBoard({ slots }: { slots: BoardSlot[] }) {
                   disabled={busy || lookup.kind !== 'found' || !lookup.published}
                   onClick={book}
                 >
-                  {busy ? 'Saving…' : 'Schedule on this position'}
+                  {busy ? t.saving : t.schedule}
                 </Button>
                 {error && <span className="text-sm text-red-600 dark:text-red-400">{error}</span>}
               </div>
