@@ -272,11 +272,11 @@ export async function Header() {
                     </div>
                   ) : (
                     <div className="flex items-center gap-5">
+                      <Link href="/organizer/events/new" className="text-neutral-700 no-underline hover:text-coral dark:text-white/75">
+                        {t.createEvent}
+                      </Link>
                       <Link href="/login" className="text-neutral-700 no-underline hover:text-coral dark:text-white/75">
                         {t.login}
-                      </Link>
-                      <Link href="/register" className="text-neutral-700 no-underline hover:text-coral dark:text-white/75">
-                        {t.signup}
                       </Link>
                     </div>
                   )}
@@ -324,20 +324,16 @@ export async function Header() {
               </>
             ) : (
               <>
+                {/* Signing up is a step inside logging in, so a logged-out
+                    visitor only ever needs these two doors. */}
                 <Link
                   href="/organizer/events/new"
                   className="hidden text-sm font-medium text-[#39364F] no-underline hover:text-coral md:inline"
                 >
                   {t.createEvent}
                 </Link>
-                <Link
-                  href="/login"
-                  className="text-sm font-medium text-[#1E0A3C] no-underline hover:text-coral max-[360px]:hidden"
-                >
+                <LinkButton href="/login" variant="primary" size="sm">
                   {t.login}
-                </Link>
-                <LinkButton href="/register" variant="primary" size="sm">
-                  {t.signup}
                 </LinkButton>
               </>
             )}
