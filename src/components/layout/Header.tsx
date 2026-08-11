@@ -243,7 +243,10 @@ export async function Header() {
                 </nav>
                 <div className="border-t border-neutral-200 px-5 py-4 text-sm font-semibold dark:border-white/10">
                   {user ? (
-                    <div className="flex items-center gap-5">
+                    <div className="flex flex-wrap items-center gap-5">
+                      <Link href="/account/tickets" className="text-neutral-700 no-underline hover:text-coral dark:text-white/75">
+                        {t.myTickets}
+                      </Link>
                       {/* An admin moderates other people's events; their own
                           listing and the create form live inside the dashboard,
                           so the header carries one door instead of three. */}
@@ -287,6 +290,15 @@ export async function Header() {
             <HeaderCalendarPicker className="hidden sm:block" label={t.calendar} locale={locale} />
             {user ? (
               <>
+                {/* Tickets the visitor bought live in the account, not in the
+                    organizer console — every logged-in user gets the door,
+                    admins included, because admins buy tickets too. */}
+                <Link
+                  href="/account/tickets"
+                  className="text-sm font-medium text-[#39364F] no-underline hover:text-coral"
+                >
+                  {t.myTickets}
+                </Link>
                 {isAdmin(user) ? (
                   <LinkButton href="/admin" variant="primary" size="sm">
                     Dashboard
