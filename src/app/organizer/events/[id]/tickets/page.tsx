@@ -5,11 +5,16 @@ import { isAdmin } from '@/lib/authz';
 import { isEventEditable } from '@/lib/event-status';
 import { TicketTypeManager } from '@/components/organizer/TicketTypeManager';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
+import { getDictionary } from '@/i18n/config';
+import { fill } from '@/i18n/fill';
+import { getLocale } from '@/i18n/getLocale';
 
 export const dynamic = 'force-dynamic';
 
 export default async function OrganizerTicketsPage({ params }: { params: { id: string } }) {
   const user = (await getCurrentUser())!;
+  const locale = getLocale();
+  const t = getDictionary(locale).organizer.ticketTypes;
 
   const event = await prisma.event.findUnique({
     where: { id: params.id },
@@ -20,19 +25,18 @@ export default async function OrganizerTicketsPage({ params }: { params: { id: s
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-ink">Tickets — {event.title}</h1>
-        <StatusBadge status={event.status} />
+        <h1 className="text-2xl font-bold text-ink">{fill(t.title, { title: event.title })}</h1>
+        <StatusBadge status={event.status} locale={locale} />
       </div>
 
       {event.isFree && (
-        <p className="text-sm text-muted">
-          This is a free event: every ticket type is free. Attendees still get QR tickets and
-          check-in works normally.
-        </p>
+        <p className="text-sm text-muted">{t.freeNote}</p>
       )}
 
       <TicketTypeManager
         eventId={event.id}
+        locale={locale}
+        copy={t}
         isFree={event.isFree}
         editable={isEventEditable(event.status)}
         ticketTypes={event.ticketTypes.map((tt) => ({

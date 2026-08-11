@@ -147,7 +147,8 @@ function mobileMenuLabel(label: string, locale: string): string {
 export async function Header() {
   const user = await getCurrentUser();
   const locale = getLocale();
-  const t = getDictionary(locale).nav;
+  const dict = getDictionary(locale);
+  const t = dict.nav;
   const homeNav = getHomeNav(locale);
   const mobileMenuItems = [{ label: t.calendar, href: '/calendario' }, ...homeNav.primary, ...homeNav.secondary].slice(0, 12);
 
@@ -183,9 +184,19 @@ export async function Header() {
             </button>
           </form>
 
-          <div className="flex min-w-0 flex-1 items-center gap-2 sm:hidden">
-            <Link href="/" className="shrink-0 text-lg font-extrabold leading-none text-white no-underline">
-              Donde<span className="text-coral">GO</span>
+          {/* The phone header carries the brand as the "D" mark rather than the
+              DondeGO wordmark: the mark says the same thing in a third of the
+              width, and the search field takes every pixel that buys. */}
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:hidden">
+            <Link href="/" aria-label={`DondeGO — ${t.home}`} className="shrink-0 no-underline">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/logo-mark-white.png"
+                alt="DondeGO"
+                width={27}
+                height={28}
+                className="h-7 w-auto"
+              />
             </Link>
             <form
               action="/events"
@@ -196,8 +207,8 @@ export async function Header() {
               <input
                 name="query"
                 type="text"
-                placeholder="where to go"
-                aria-label="where to go"
+                placeholder={t.searchPlaceholderShort}
+                aria-label={t.searchPlaceholder}
                 className="min-w-0 flex-1 bg-transparent px-1.5 text-sm font-semibold lowercase text-white placeholder:text-white/75 focus:outline-none"
               />
             </form>
@@ -209,12 +220,12 @@ export async function Header() {
               className="block sm:hidden"
               label={t.calendar}
               locale={locale}
-              buttonClassName="grid h-10 w-10 shrink-0 place-items-center rounded-full text-white transition hover:text-coral"
+              buttonClassName="grid h-9 w-9 shrink-0 place-items-center rounded-full text-white transition hover:text-coral"
             />
             <details className="relative">
               <summary
-                aria-label="Menu"
-                className="grid h-10 w-10 cursor-pointer list-none place-items-center rounded-full text-white transition hover:text-coral [&::-webkit-details-marker]:hidden"
+                aria-label={t.menu}
+                className="grid h-9 w-9 cursor-pointer list-none place-items-center rounded-full text-white transition hover:text-coral [&::-webkit-details-marker]:hidden"
               >
                 <MenuIcon />
               </summary>
@@ -226,10 +237,10 @@ export async function Header() {
                   </div>
                   <a href="#top" className="text-right text-sm font-semibold text-white no-underline">
                     <span aria-hidden className="block text-3xl leading-none">↑</span>
-                    {locale === 'es' ? 'Arriba' : 'Top'}
+                    {t.backToTop}
                   </a>
                 </div>
-                <nav aria-label="Mobile menu" className="grid grid-cols-3 gap-y-8 px-3 py-7">
+                <nav aria-label={t.mobileMenuAria} className="grid grid-cols-3 gap-y-8 px-3 py-7">
                   {mobileMenuItems.map((it, index) => (
                     <Link
                       key={`${it.label}-${it.href}`}
@@ -249,7 +260,7 @@ export async function Header() {
                           so the header carries one door instead of three. */}
                       {isAdmin(user) ? (
                         <Link href="/admin" className="text-neutral-700 no-underline hover:text-coral dark:text-white/75">
-                          Dashboard
+                          {t.dashboard}
                         </Link>
                       ) : (
                         <>
@@ -289,7 +300,7 @@ export async function Header() {
               <>
                 {isAdmin(user) ? (
                   <LinkButton href="/admin" variant="primary" size="sm">
-                    Dashboard
+                    {t.dashboard}
                   </LinkButton>
                 ) : (
                   <>
@@ -330,7 +341,7 @@ export async function Header() {
               </>
             )}
 
-            <ThemeToggle />
+            <ThemeToggle labels={dict.theme} />
             <LanguageMenu current={locale} />
           </nav>
         </div>

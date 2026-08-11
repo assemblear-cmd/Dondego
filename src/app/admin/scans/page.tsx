@@ -2,10 +2,16 @@ import { prisma } from '@/lib/prisma';
 import { formatDateTime } from '@/lib/format';
 import { Card } from '@/components/ui';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
+import { getDictionary } from '@/i18n/config';
+import { fill } from '@/i18n/fill';
+import { getLocale } from '@/i18n/getLocale';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AdminScansPage() {
+  const locale = getLocale();
+  const t = getDictionary(locale).admin.scans;
+
   const scans = await prisma.ticketScan.findMany({
     include: {
       event: { select: { title: true } },
@@ -18,10 +24,10 @@ export default async function AdminScansPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-ink">Scan history</h1>
+      <h1 className="text-2xl font-bold text-ink">{t.title}</h1>
 
       {scans.length === 0 ? (
-        <Card className="p-8 text-center text-muted">No scans recorded yet.</Card>
+        <Card className="p-8 text-center text-muted">{t.empty}</Card>
       ) : (
         <Card className="divide-y divide-black/5 p-0 dark:divide-white/10">
           {scans.map((scan) => (
@@ -29,14 +35,15 @@ export default async function AdminScansPage() {
               <div className="min-w-0">
                 <p className="truncate font-semibold text-ink">
                   {scan.event.title}
-                  {scan.ticket ? ` · ${scan.ticket.ticketType.name}` : ' · no ticket matched'}
+                  {scan.ticket ? ` · ${scan.ticket.ticketType.name}` : ` · ${t.noTicketMatched}`}
                 </p>
                 <p className="text-xs text-muted">
-                  by {scan.scannedBy.email} · {formatDateTime(scan.createdAt)}
+                  {fill(t.byScanner, { email: scan.scannedBy.email })} ·{' '}
+                  {formatDateTime(scan.createdAt, locale)}
                   {scan.notes ? ` · ${scan.notes}` : ''}
                 </p>
               </div>
-              <StatusBadge status={scan.result} />
+              <StatusBadge status={scan.result} locale={locale} kind="general" />
             </div>
           ))}
         </Card>

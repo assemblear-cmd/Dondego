@@ -1,5 +1,9 @@
 import clsx from 'clsx';
-import { eventStatusLabel, type EventStatusLabelLocale } from '@/lib/event-status';
+import {
+  eventStatusLabel,
+  generalStatusLabel,
+  type EventStatusLabelLocale,
+} from '@/lib/event-status';
 
 // Compact status chip shared by the organizer and admin sections. Tones are
 // grouped by meaning so every new enum value lands on something sensible.
@@ -35,7 +39,18 @@ const DANGER = [
   'SOLD_OUT',
 ];
 
-export function StatusBadge({ status, locale = 'en' }: { status: string; locale?: EventStatusLabelLocale }) {
+export function StatusBadge({
+  status,
+  locale = 'en',
+  kind = 'event',
+}: {
+  status: string;
+  locale?: EventStatusLabelLocale;
+  // Which vocabulary the value comes from. An event's APPROVED means "still in
+  // review"; a payout's means the money was cleared — so anything that is not
+  // an Event.status has to say so.
+  kind?: 'event' | 'general';
+}) {
   const tone = SUCCESS.includes(status)
     ? 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300'
     : WARN.includes(status)
@@ -51,7 +66,9 @@ export function StatusBadge({ status, locale = 'en' }: { status: string; locale?
         tone
       )}
     >
-      {eventStatusLabel(status, locale) ?? status.replace(/_/g, ' ')}
+      {(kind === 'event' ? eventStatusLabel(status, locale) : null) ??
+        generalStatusLabel(status, locale) ??
+        status.replace(/_/g, ' ')}
     </span>
   );
 }

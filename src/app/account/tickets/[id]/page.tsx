@@ -8,6 +8,10 @@ import { formatDateTime } from '@/lib/format';
 import { Card, Container } from '@/components/ui';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
 import { TicketScreenAwake } from '@/components/tickets/TicketScreenAwake';
+import { getDictionary } from '@/i18n/config';
+import { fill } from '@/i18n/fill';
+import { getLocale } from '@/i18n/getLocale';
+import { generalStatusLabel } from '@/lib/event-status';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,6 +22,9 @@ export const dynamic = 'force-dynamic';
 export default async function TicketDetailPage({ params }: { params: { id: string } }) {
   const user = await getCurrentUser();
   if (!user) redirect(`/login?redirect=/account/tickets/${params.id}`);
+
+  const locale = getLocale();
+  const t = getDictionary(locale).accountTickets;
 
   const ticket = await prisma.ticket.findUnique({
     where: { id: params.id },
@@ -63,18 +70,22 @@ export default async function TicketDetailPage({ params }: { params: { id: strin
         <div>
           <h1 className="text-xl font-bold text-ink">{ticket.event.title}</h1>
           <p className="mt-1 text-sm text-muted">
-            {ticket.ticketType.name} · {formatDateTime(ticket.event.startsAt)}
+            {ticket.ticketType.name} · {formatDateTime(ticket.event.startsAt, locale)}
           </p>
           <p className="text-sm text-muted">{eventLocationLine(ticket.event)}</p>
         </div>
 
         <div className="flex justify-center">
-          <StatusBadge status={ticket.status} />
+          <StatusBadge status={ticket.status} locale={locale} kind="general" />
         </div>
 
         {!live || !qrSvg ? (
           <p className="text-sm text-muted">
-            This ticket is {ticket.status.toLowerCase()} — the QR code is disabled.
+            {fill(t.disabledQr, {
+              status: (
+                generalStatusLabel(ticket.status, locale) ?? ticket.status
+              ).toLowerCase(),
+            })}
           </p>
         ) : (
           <>
@@ -86,15 +97,13 @@ export default async function TicketDetailPage({ params }: { params: { id: strin
               // own token — no user-controlled markup.
               dangerouslySetInnerHTML={{ __html: qrSvg }}
             />
-            <p className="text-xs text-muted">
-              Turn your screen brightness up before you reach the door.
-            </p>
+            <p className="text-xs text-muted">{t.brightnessHint}</p>
             <p className="break-all text-xs text-muted">
-              Manual code: {qrPayloadForToken(ticket.token)}
+              {t.manualCode} {qrPayloadForToken(ticket.token)}
             </p>
             {ticket.status === 'CHECKED_IN' && ticket.checkedInAt && (
               <p className="text-sm font-semibold text-amber-700 dark:text-amber-400">
-                Checked in at {formatDateTime(ticket.checkedInAt)}
+                {fill(t.checkedInAt, { date: formatDateTime(ticket.checkedInAt, locale) })}
               </p>
             )}
           </>

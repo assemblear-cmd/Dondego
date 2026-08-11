@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, Card, Field, Input } from '@/components/ui';
+import type { Dictionary } from '@/i18n/config';
+import { fill } from '@/i18n/fill';
 import { LOCATION_CATEGORIES } from '@/lib/taxonomy';
 
 // "Add source" on /admin/sources: paste the link to a venue (theater, concert
@@ -12,7 +14,7 @@ import { LOCATION_CATEGORIES } from '@/lib/taxonomy';
 
 type Result = { tone: 'ok' | 'warn'; text: string };
 
-export function AddSourceForm() {
+export function AddSourceForm({ copy: t }: { copy: Dictionary['admin']['sources'] }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState('');
@@ -43,15 +45,15 @@ export function AddSourceForm() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setCanForce(Boolean(data.canForce));
-        throw new Error(data.error ?? 'Could not add the source.');
+        throw new Error(data.error ?? t.addFailed);
       }
       const events: number = data.probe?.events ?? 0;
       setResult({
         tone: events > 0 ? 'ok' : 'warn',
-        text:
-          events > 0
-            ? `Added "${data.source.name}" — the page already lists ${events} event(s) the scraper can read. The daily run picks it up next.`
-            : `Added "${data.source.name}", but the page carries no schema.org event data, so it will list nothing until an adapter is written for it.`,
+        text: fill(events > 0 ? t.addedWithEvents : t.addedWithoutEvents, {
+          name: data.source.name,
+          count: events,
+        }),
       });
       setUrl('');
       setName('');
@@ -62,7 +64,7 @@ export function AddSourceForm() {
       setOpen(false);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not add the source.');
+      setError(err instanceof Error ? err.message : t.addFailed);
     } finally {
       setBusy(false);
     }
@@ -71,7 +73,7 @@ export function AddSourceForm() {
   if (!open) {
     return (
       <div className="space-y-2">
-        <Button onClick={() => setOpen(true)}>Add source</Button>
+        <Button onClick={() => setOpen(true)}>{t.addTitle}</Button>
         {result && (
           <p className={`text-sm ${result.tone === 'ok' ? 'text-success' : 'text-amber-600'}`}>
             {result.text}
@@ -86,20 +88,16 @@ export function AddSourceForm() {
     <Card className="w-full space-y-4 p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-ink">Add source</h2>
-          <p className="mt-1 max-w-2xl text-sm text-muted">
-            Link to the venue or, better, to the page that lists its events. The daily scrape reads
-            schema.org markup from that page; a bespoke adapter can be written later without
-            re-adding the source.
-          </p>
+          <h2 className="text-lg font-bold text-ink">{t.addTitle}</h2>
+          <p className="mt-1 max-w-2xl text-sm text-muted">{t.addIntro}</p>
         </div>
         <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
-          Close
+          {t.close}
         </Button>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Link" hint="e.g. https://teatro.cl/cartelera">
+        <Field label={t.link} hint={t.linkHint}>
           <Input
             type="url"
             inputMode="url"
@@ -108,20 +106,20 @@ export function AddSourceForm() {
             onChange={(e) => setUrl(e.target.value)}
           />
         </Field>
-        <Field label="Name (optional)" hint="Left blank, it is taken from the page title.">
+        <Field label={t.name} hint={t.nameHint}>
           <Input
-            placeholder="Teatro Ejemplo"
+            placeholder={t.namePlaceholder}
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
         </Field>
-        <Field label="City">
+        <Field label={t.city}>
           <Input value={city} onChange={(e) => setCity(e.target.value)} />
         </Field>
       </div>
 
       <fieldset>
-        <legend className="text-sm font-semibold text-ink">Venue categories</legend>
+        <legend className="text-sm font-semibold text-ink">{t.venueCategories}</legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {LOCATION_CATEGORIES.map((category) => {
             const active = categories.includes(category);
@@ -152,11 +150,11 @@ export function AddSourceForm() {
 
       <div className="flex flex-wrap items-center gap-2">
         <Button disabled={busy || url.trim() === ''} onClick={() => submit(false)}>
-          {busy ? 'Checking the page…' : 'Add source'}
+          {busy ? t.checking : t.addTitle}
         </Button>
         {canForce && (
           <Button variant="secondary" disabled={busy} onClick={() => submit(true)}>
-            Add anyway
+            {t.addAnyway}
           </Button>
         )}
       </div>

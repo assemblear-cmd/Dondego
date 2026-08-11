@@ -22,6 +22,8 @@ vi.mock('@/lib/finance/ledger', () => ({
 
 import AdminEventsPage from '@/app/admin/events/page';
 import AdminEventDetailPage from '@/app/admin/events/[id]/page';
+import { defaultLocale, getDictionary } from '@/i18n/config';
+import { fill } from '@/i18n/fill';
 
 const EVENT = {
   id: 'evt_1',
@@ -78,7 +80,9 @@ describe('poster on the admin event page', () => {
     findUnique.mockResolvedValue({ ...EVENT, ticketTypes: [], moderationLogs: [] });
     const html = await renderPage(AdminEventDetailPage({ params: { id: 'evt_1' } }));
     expect(html).toContain('https://example.com/poster.jpg');
-    expect(html).toContain('Lecture poster');
+    expect(html).toContain(
+      fill(getDictionary(defaultLocale).admin.eventDetail.posterAlt, { title: 'Lecture' })
+    );
   });
 
   it('falls back to the black title poster when there is no artwork', async () => {

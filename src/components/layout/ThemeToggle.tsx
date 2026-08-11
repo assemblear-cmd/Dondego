@@ -24,7 +24,13 @@ function MoonIcon() {
 // it on <html> and persists the choice to localStorage. Until mounted it renders
 // a stable icon so SSR and the first client render agree (suppressHydrationWarning
 // covers the icon swap after mount).
-export function ThemeToggle() {
+export function ThemeToggle({
+  labels,
+}: {
+  // Passed down from the Header, which knows the active language — this button
+  // is a client component and cannot read the locale cookie itself.
+  labels: { toLight: string; toDark: string; light: string; dark: string };
+}) {
   const [isDark, setIsDark] = useState(false);
   const [mounted, setMounted] = useState(false);
 
@@ -48,9 +54,9 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+      aria-label={isDark ? labels.toLight : labels.toDark}
       aria-pressed={isDark}
-      title={isDark ? 'Light' : 'Dark'}
+      title={isDark ? labels.light : labels.dark}
       className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[#39364F] transition hover:text-coral"
     >
       <span suppressHydrationWarning>{mounted && isDark ? <SunIcon /> : <MoonIcon />}</span>

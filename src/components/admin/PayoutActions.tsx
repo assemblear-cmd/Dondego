@@ -3,8 +3,17 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, Input } from '@/components/ui';
+import type { Dictionary } from '@/i18n/config';
 
-export function PayoutActions({ payoutId, status }: { payoutId: string; status: string }) {
+export function PayoutActions({
+  payoutId,
+  status,
+  copy: t,
+}: {
+  payoutId: string;
+  status: string;
+  copy: Dictionary['admin']['payouts'];
+}) {
   const router = useRouter();
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
@@ -20,11 +29,11 @@ export function PayoutActions({ payoutId, status }: { payoutId: string; status: 
         body: JSON.stringify({ action, notes }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? 'Action failed.');
+      if (!res.ok) throw new Error(data.error ?? t.actionFailed);
       setNotes('');
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Action failed.');
+      setError(err instanceof Error ? err.message : t.actionFailed);
     } finally {
       setBusy(null);
     }
@@ -35,28 +44,28 @@ export function PayoutActions({ payoutId, status }: { payoutId: string; status: 
       <Input
         value={notes}
         onChange={(e) => setNotes(e.target.value)}
-        placeholder="Notes (optional)"
+        placeholder={t.notesPlaceholder}
         className="max-w-56 py-1 text-sm"
-        aria-label="Payout notes"
+        aria-label={t.notesAria}
       />
       {status === 'PENDING' && (
         <Button variant="secondary" size="sm" disabled={busy !== null} onClick={() => run('start_review')}>
-          {busy === 'start_review' ? '…' : 'Start review'}
+          {busy === 'start_review' ? '…' : t.startReview}
         </Button>
       )}
       {['PENDING', 'IN_REVIEW'].includes(status) && (
         <Button variant="primary" size="sm" disabled={busy !== null} onClick={() => run('approve')}>
-          {busy === 'approve' ? '…' : 'Approve'}
+          {busy === 'approve' ? '…' : t.approve}
         </Button>
       )}
       {['APPROVED', 'PROCESSING'].includes(status) && (
         <Button variant="primary" size="sm" disabled={busy !== null} onClick={() => run('mark_paid')}>
-          {busy === 'mark_paid' ? '…' : 'Mark as paid'}
+          {busy === 'mark_paid' ? '…' : t.markPaid}
         </Button>
       )}
       {['PENDING', 'IN_REVIEW', 'APPROVED'].includes(status) && (
         <Button variant="secondary" size="sm" disabled={busy !== null} onClick={() => run('reject')}>
-          {busy === 'reject' ? '…' : 'Reject'}
+          {busy === 'reject' ? '…' : t.reject}
         </Button>
       )}
       {error && <span className="text-xs text-red-600 dark:text-red-400">{error}</span>}

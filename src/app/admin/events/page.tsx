@@ -5,26 +5,41 @@ import { formatDateTime } from '@/lib/format';
 import { Card } from '@/components/ui';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
 import { EventPosterThumb } from '@/components/organizer/EventPosterThumb';
+import { getDictionary, type Dictionary } from '@/i18n/config';
+import { getLocale } from '@/i18n/getLocale';
 
 export const dynamic = 'force-dynamic';
 
-const FILTERS: Array<{ key: string; label: string; statuses?: EventStatus[] }> = [
-  { key: 'created', label: 'Created', statuses: ['DRAFT'] },
-  { key: 'review', label: 'In review', statuses: ['SUBMITTED', 'IN_REVIEW', 'APPROVED'] },
-  { key: 'published', label: 'Published', statuses: ['PUBLISHED'] },
-  { key: 'rejected', label: 'Rejected', statuses: ['REJECTED'] },
-  { key: 'archived', label: 'Archived', statuses: ['ARCHIVED', 'CANCELLED', 'COMPLETED'] },
-  { key: 'all', label: 'All' },
-];
+function filters(
+  t: Dictionary['admin']['events']
+): Array<{ key: string; label: string; statuses?: EventStatus[] }> {
+  return [
+    { key: 'created', label: t.filterCreated, statuses: ['DRAFT'] },
+    { key: 'review', label: t.filterReview, statuses: ['SUBMITTED', 'IN_REVIEW', 'APPROVED'] },
+    { key: 'published', label: t.filterPublished, statuses: ['PUBLISHED'] },
+    { key: 'rejected', label: t.filterRejected, statuses: ['REJECTED'] },
+    { key: 'archived', label: t.filterArchived, statuses: ['ARCHIVED', 'CANCELLED', 'COMPLETED'] },
+    { key: 'all', label: t.filterAll },
+  ];
+}
 
 export default async function AdminEventsPage({
   searchParams,
 }: {
   searchParams: { filter?: string; status?: string };
 }) {
+  const locale = getLocale();
+  const t = getDictionary(locale).admin.events;
+  const buckets = filters(t);
   const active =
-    FILTERS.find((filter) => filter.key === (searchParams.filter ?? '')) ??
-    (searchParams.status ? { key: 'status', label: searchParams.status, statuses: [searchParams.status as EventStatus] } : FILTERS[0]);
+    buckets.find((filter) => filter.key === (searchParams.filter ?? '')) ??
+    (searchParams.status
+      ? {
+          key: 'status',
+          label: searchParams.status,
+          statuses: [searchParams.status as EventStatus],
+        }
+      : buckets[0]);
 
   const where: Prisma.EventWhereInput = active.statuses ? { status: { in: active.statuses } } : {};
 
@@ -37,10 +52,10 @@ export default async function AdminEventsPage({
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-ink">Event moderation</h1>
+      <h1 className="text-2xl font-bold text-ink">{t.title}</h1>
 
       <div className="flex flex-wrap gap-2">
-        {FILTERS.map((filter) => (
+        {buckets.map((filter) => (
           <Link
             key={filter.key}
             href={`/admin/events?filter=${filter.key}`}
@@ -56,7 +71,7 @@ export default async function AdminEventsPage({
       </div>
 
       {events.length === 0 ? (
-        <Card className="p-8 text-center text-muted">No events in this bucket.</Card>
+        <Card className="p-8 text-center text-muted">{t.empty}</Card>
       ) : (
         <div className="space-y-2">
           {events.map((event) => (
@@ -72,11 +87,12 @@ export default async function AdminEventsPage({
                   {event.title}
                 </Link>
                 <p className="text-sm text-muted">
-                  {formatDateTime(event.startsAt)} · {event.venue} · by {event.organizer.name} (
-                  {event.organizer.email}) · {event.isFree ? 'free' : 'paid'}
+                  {formatDateTime(event.startsAt, locale)} · {event.venue} · {t.byOrganizer}{' '}
+                  {event.organizer.name} ({event.organizer.email}) ·{' '}
+                  {event.isFree ? t.free : t.paid}
                 </p>
               </div>
-              <StatusBadge status={event.status} />
+              <StatusBadge status={event.status} locale={locale} />
             </Card>
           ))}
         </div>

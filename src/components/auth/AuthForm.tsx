@@ -9,11 +9,34 @@ import { Card } from '@/components/ui/Card';
 import { Container } from '@/components/ui/Container';
 import Link from 'next/link';
 
+// The form runs on the client, so it cannot read the locale cookie itself: the
+// page resolves the language and hands the copy down.
+export type AuthCopy = {
+  loginTitle: string;
+  registerTitle: string;
+  fullName: string;
+  namePlaceholder: string;
+  email: string;
+  password: string;
+  passwordHint: string;
+  loginCta: string;
+  registerCta: string;
+  loginLoading: string;
+  registerLoading: string;
+  noAccount: string;
+  createAccount: string;
+  haveAccount: string;
+  login: string;
+  genericError: string;
+  networkError: string;
+};
+
 interface AuthFormProps {
   mode: 'login' | 'register';
+  copy: AuthCopy;
 }
 
-export function AuthForm({ mode }: AuthFormProps) {
+export function AuthForm({ mode, copy }: AuthFormProps) {
   const searchParams = useSearchParams();
   const redirect = searchParams.get('redirect') || '/';
 
@@ -45,10 +68,10 @@ export function AuthForm({ mode }: AuthFormProps) {
         window.location.href = redirect;
       } else {
         const data = await res.json();
-        setError(data.error ?? 'Something went wrong. Please try again.');
+        setError(data.error ?? copy.genericError);
       }
     } catch {
-      setError('Network error. Please try again.');
+      setError(copy.networkError);
     } finally {
       setLoading(false);
     }
@@ -59,7 +82,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       ? `/register${redirect !== '/' ? `?redirect=${encodeURIComponent(redirect)}` : ''}`
       : `/login${redirect !== '/' ? `?redirect=${encodeURIComponent(redirect)}` : ''}`;
 
-  const heading = mode === 'login' ? 'Log in to Afisha' : 'Create your account';
+  const heading = mode === 'login' ? copy.loginTitle : copy.registerTitle;
 
   return (
     <Container>
@@ -75,7 +98,7 @@ export function AuthForm({ mode }: AuthFormProps) {
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
             {mode === 'register' && (
-              <Field label="Full name" htmlFor="name">
+              <Field label={copy.fullName} htmlFor="name">
                 <Input
                   id="name"
                   type="text"
@@ -83,12 +106,12 @@ export function AuthForm({ mode }: AuthFormProps) {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Jane Smith"
+                  placeholder={copy.namePlaceholder}
                 />
               </Field>
             )}
 
-            <Field label="Email address" htmlFor="email">
+            <Field label={copy.email} htmlFor="email">
               <Input
                 id="email"
                 type="email"
@@ -100,7 +123,7 @@ export function AuthForm({ mode }: AuthFormProps) {
               />
             </Field>
 
-            <Field label="Password" htmlFor="password">
+            <Field label={copy.password} htmlFor="password">
               <Input
                 id="password"
                 type="password"
@@ -108,34 +131,34 @@ export function AuthForm({ mode }: AuthFormProps) {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder={mode === 'register' ? 'At least 8 characters' : ''}
+                placeholder={mode === 'register' ? copy.passwordHint : ''}
               />
             </Field>
 
             <Button type="submit" size="lg" className="w-full mt-1" disabled={loading}>
               {loading
                 ? mode === 'login'
-                  ? 'Logging in…'
-                  : 'Creating account…'
+                  ? copy.loginLoading
+                  : copy.registerLoading
                 : mode === 'login'
-                  ? 'Log in'
-                  : 'Create account'}
+                  ? copy.loginCta
+                  : copy.registerCta}
             </Button>
           </form>
 
           <p className="mt-6 text-center text-sm text-muted">
             {mode === 'login' ? (
               <>
-                New to Afisha?{' '}
+                {copy.noAccount}{' '}
                 <Link href={otherModeHref} className="text-coral hover:underline font-medium">
-                  Create an account
+                  {copy.createAccount}
                 </Link>
               </>
             ) : (
               <>
-                Already have an account?{' '}
+                {copy.haveAccount}{' '}
                 <Link href={otherModeHref} className="text-coral hover:underline font-medium">
-                  Log in
+                  {copy.login}
                 </Link>
               </>
             )}

@@ -4,10 +4,16 @@ import { formatMoney } from '@/lib/money';
 import { formatDateTime } from '@/lib/format';
 import { Card, Disclosure, LinkButton } from '@/components/ui';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
+import { getDictionary } from '@/i18n/config';
+import { fill } from '@/i18n/fill';
+import { getLocale } from '@/i18n/getLocale';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AdminDashboardPage() {
+  const locale = getLocale();
+  const t = getDictionary(locale).admin.dashboard;
+
   const [
     pendingEvents,
     pendingPromoItems,
@@ -79,34 +85,34 @@ export default async function AdminDashboardPage() {
   const payable = organizerNet - paidOut;
 
   const queues = [
-    { href: '/admin/events?filter=review', label: 'Event submissions', count: pendingEvents },
-    { href: '/admin/promotions', label: 'Promotion requests', count: pendingPromoItems },
-    { href: '/admin/payouts', label: 'Payout requests', count: pendingPayouts },
+    { href: '/admin/events?filter=review', label: t.queueEvents, count: pendingEvents },
+    { href: '/admin/promotions', label: t.queuePromotions, count: pendingPromoItems },
+    { href: '/admin/payouts', label: t.queuePayouts, count: pendingPayouts },
   ];
 
   const money = [
-    { label: 'Gross ticket sales', value: formatMoney(gross) },
-    { label: 'Platform commission', value: formatMoney(commission) },
-    { label: 'Organizer payable', value: formatMoney(payable) },
-    { label: 'Held in payout requests', value: formatMoney(payoutHolds._sum.amountClp ?? 0) },
+    { label: t.gross, value: formatMoney(gross) },
+    { label: t.commission, value: formatMoney(commission) },
+    { label: t.payable, value: formatMoney(payable) },
+    { label: t.held, value: formatMoney(payoutHolds._sum.amountClp ?? 0) },
   ];
 
   const eventLists = [
-    { title: 'Awaiting moderation', events: moderationEvents, href: '/admin/events?filter=review', empty: 'Nothing waiting on you.' },
-    { title: 'Active', events: activeEvents, href: '/admin/events?filter=published', empty: 'No published events.' },
-    { title: 'Rejected', events: rejectedEvents, href: '/admin/events?filter=rejected', empty: 'Nothing rejected.' },
+    { title: t.listReview, events: moderationEvents, href: '/admin/events?filter=review', empty: t.emptyReview },
+    { title: t.listActive, events: activeEvents, href: '/admin/events?filter=published', empty: t.emptyActive },
+    { title: t.listRejected, events: rejectedEvents, href: '/admin/events?filter=rejected', empty: t.emptyRejected },
   ];
 
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-ink">Admin dashboard</h1>
+        <h1 className="text-2xl font-bold text-ink">{t.title}</h1>
         <div className="flex flex-wrap items-center gap-2">
           <LinkButton href="/organizer/events/new" variant="secondary" size="sm">
-            Create event
+            {t.createEvent}
           </LinkButton>
           <LinkButton href="/admin/events" variant="primary" size="sm">
-            Admin events
+            {t.adminEvents}
           </LinkButton>
         </div>
       </div>
@@ -116,7 +122,9 @@ export default async function AdminDashboardPage() {
           <Link key={queue.href} href={queue.href} className="no-underline">
             <Card className="p-5 transition hover:border-coral">
               <p className="text-3xl font-extrabold text-ink">{queue.count}</p>
-              <p className="text-sm text-muted">{queue.label} awaiting review</p>
+              <p className="text-sm text-muted">
+                {fill(t.awaitingReview, { label: queue.label })}
+              </p>
             </Card>
           </Link>
         ))}
@@ -124,7 +132,7 @@ export default async function AdminDashboardPage() {
 
       {/* Money is reference data, not a queue — folded away so the lists an
           admin actually acts on sit higher up the page. */}
-      <Disclosure title="Money" summary={`Gross ${formatMoney(gross)}`}>
+      <Disclosure title={t.money} summary={fill(t.moneySummary, { amount: formatMoney(gross) })}>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {money.map((stat) => (
             <Card key={stat.label} className="p-4">
@@ -137,11 +145,11 @@ export default async function AdminDashboardPage() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         {eventLists.map((list) => (
-          <section key={list.title}>
+          <section key={list.title} className="min-w-0">
             <div className="mb-3 flex items-baseline justify-between gap-2">
               <h2 className="text-lg font-bold text-ink">{list.title}</h2>
               <Link href={list.href} className="text-sm font-semibold text-coral no-underline hover:underline">
-                See all →
+                {t.seeAll}
               </Link>
             </div>
             {list.events.length === 0 ? (
@@ -157,10 +165,10 @@ export default async function AdminDashboardPage() {
                     <span className="min-w-0">
                       <span className="block truncate font-semibold text-ink">{event.title}</span>
                       <span className="mt-0.5 block truncate text-muted">
-                        {formatDateTime(event.startsAt)} · {event.organizer.email}
+                        {formatDateTime(event.startsAt, locale)} · {event.organizer.email}
                       </span>
                     </span>
-                    <StatusBadge status={event.status} />
+                    <StatusBadge status={event.status} locale={locale} />
                   </Link>
                 ))}
               </Card>
@@ -170,17 +178,17 @@ export default async function AdminDashboardPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section>
-          <h2 className="mb-3 text-lg font-bold text-ink">Recent ticket sales</h2>
+        <section className="min-w-0">
+          <h2 className="mb-3 text-lg font-bold text-ink">{t.recentSales}</h2>
           {recentOrders.length === 0 ? (
-            <Card className="p-6 text-sm text-muted">No paid orders yet.</Card>
+            <Card className="p-6 text-sm text-muted">{t.noSales}</Card>
           ) : (
             <Card className="divide-y divide-black/5 p-0 dark:divide-white/10">
               {recentOrders.map((order) => (
                 <div key={order.id} className="flex items-center justify-between gap-3 p-3 text-sm">
                   <div className="min-w-0">
                     <p className="truncate font-semibold text-ink">{order.event.title}</p>
-                    <p className="text-xs text-muted">{formatDateTime(order.createdAt)}</p>
+                    <p className="text-xs text-muted">{formatDateTime(order.createdAt, locale)}</p>
                   </div>
                   <span className="shrink-0 font-bold text-ink">
                     {formatMoney(order.totalCents, order.currency)}
@@ -191,10 +199,10 @@ export default async function AdminDashboardPage() {
           )}
         </section>
 
-        <section>
-          <h2 className="mb-3 text-lg font-bold text-ink">Recent scan activity</h2>
+        <section className="min-w-0">
+          <h2 className="mb-3 text-lg font-bold text-ink">{t.recentScans}</h2>
           {recentScans.length === 0 ? (
-            <Card className="p-6 text-sm text-muted">No scans yet.</Card>
+            <Card className="p-6 text-sm text-muted">{t.noScans}</Card>
           ) : (
             <Card className="divide-y divide-black/5 p-0 dark:divide-white/10">
               {recentScans.map((scan) => (
@@ -202,10 +210,10 @@ export default async function AdminDashboardPage() {
                   <div className="min-w-0">
                     <p className="truncate font-semibold text-ink">{scan.event.title}</p>
                     <p className="text-xs text-muted">
-                      {scan.scannedBy.email} · {formatDateTime(scan.createdAt)}
+                      {scan.scannedBy.email} · {formatDateTime(scan.createdAt, locale)}
                     </p>
                   </div>
-                  <StatusBadge status={scan.result} />
+                  <StatusBadge status={scan.result} locale={locale} kind="general" />
                 </div>
               ))}
             </Card>

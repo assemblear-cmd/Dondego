@@ -3,8 +3,17 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, Input } from '@/components/ui';
+import type { Dictionary } from '@/i18n/config';
 
-export function PromoItemActions({ itemId, status }: { itemId: string; status: string }) {
+export function PromoItemActions({
+  itemId,
+  status,
+  copy: t,
+}: {
+  itemId: string;
+  status: string;
+  copy: Dictionary['admin']['promotions'];
+}) {
   const router = useRouter();
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
@@ -20,11 +29,11 @@ export function PromoItemActions({ itemId, status }: { itemId: string; status: s
         body: JSON.stringify({ action, notes }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? 'Action failed.');
+      if (!res.ok) throw new Error(data.error ?? t.actionFailed);
       setNotes('');
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Action failed.');
+      setError(err instanceof Error ? err.message : t.actionFailed);
     } finally {
       setBusy(null);
     }
@@ -35,22 +44,22 @@ export function PromoItemActions({ itemId, status }: { itemId: string; status: s
       <Input
         value={notes}
         onChange={(e) => setNotes(e.target.value)}
-        placeholder="Notes (optional)"
+        placeholder={t.notesPlaceholder}
         className="max-w-56 py-1 text-sm"
-        aria-label="Moderation notes"
+        aria-label={t.notesAria}
       />
       {['PENDING_REVIEW', 'PAID'].includes(status) && (
         <Button variant="primary" size="sm" disabled={busy !== null} onClick={() => run('approve')}>
-          {busy === 'approve' ? '…' : 'Approve'}
+          {busy === 'approve' ? '…' : t.approve}
         </Button>
       )}
       {['APPROVED', 'PENDING_REVIEW'].includes(status) && (
         <Button variant="secondary" size="sm" disabled={busy !== null} onClick={() => run('fulfill')}>
-          {busy === 'fulfill' ? '…' : 'Mark fulfilled'}
+          {busy === 'fulfill' ? '…' : t.markFulfilled}
         </Button>
       )}
       <Button variant="secondary" size="sm" disabled={busy !== null} onClick={() => run('reject')}>
-        {busy === 'reject' ? '…' : 'Reject'}
+        {busy === 'reject' ? '…' : t.reject}
       </Button>
       {error && <span className="text-xs text-red-600 dark:text-red-400">{error}</span>}
     </div>

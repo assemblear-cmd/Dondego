@@ -18,6 +18,11 @@ vi.mock('@/lib/finance/ledger', () => ({ eventFinance: db.eventFinance }));
 vi.mock('@/lib/organizer/event-deletion', () => ({ eventHasHistory: db.eventHasHistory }));
 
 import OrganizerEventPage from '@/app/organizer/events/[id]/page';
+import { defaultLocale, getDictionary } from '@/i18n/config';
+
+// Money wording comes from the dictionary so the assertions survive translation
+// — what is being tested is which figures a free event hides, not their copy.
+const t = getDictionary(defaultLocale).organizer.console;
 
 const FINANCE = {
   soldTickets: 4,
@@ -52,11 +57,11 @@ function stubEvent(isFree: boolean) {
 
 // Every label and link that only makes sense when money can change hands.
 const MONEY_UI = [
-  'Revenue / donations',
-  'Organizer net',
-  'Available for payout',
+  t.revenue,
+  t.organizerNet,
+  t.availableForPayout.split('{')[0].trim(),
   '/organizer/events/evt-1/finance',
-  'Finance',
+  t.tabFinance,
 ];
 
 describe('the organizer console for a free event', () => {
@@ -64,11 +69,11 @@ describe('the organizer console for a free event', () => {
     stubEvent(true);
     const html = renderToStaticMarkup(await OrganizerEventPage({ params: { id: 'evt-1' } }));
 
-    expect(html).toContain('Free event');
+    expect(html).toContain(t.freeEvent);
     for (const label of MONEY_UI) expect(html).not.toContain(label);
     // A free event still has an attendance side, and it stays.
-    expect(html).toContain('Tickets sold');
-    expect(html).toContain('Checked in');
+    expect(html).toContain(t.ticketsSold);
+    expect(html).toContain(t.checkedIn);
     expect(html).toContain('/organizer/events/evt-1/tickets');
     expect(html).toContain('/organizer/events/evt-1/access');
   });
@@ -77,7 +82,7 @@ describe('the organizer console for a free event', () => {
     stubEvent(false);
     const html = renderToStaticMarkup(await OrganizerEventPage({ params: { id: 'evt-1' } }));
 
-    expect(html).toContain('Paid event');
+    expect(html).toContain(t.paidEvent);
     for (const label of MONEY_UI) expect(html).toContain(label);
   });
 });

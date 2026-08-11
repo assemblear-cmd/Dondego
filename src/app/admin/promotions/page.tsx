@@ -7,10 +7,17 @@ import { StatusBadge } from '@/components/organizer/StatusBadge';
 import { HomepageTileBoard } from '@/components/admin/HomepageTileBoard';
 import { PromoItemActions } from '@/components/admin/PromoItemActions';
 import { getTileBoard } from '@/lib/promotion/board';
+import { getDictionary } from '@/i18n/config';
+import { fill } from '@/i18n/fill';
+import { getLocale } from '@/i18n/getLocale';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AdminPromotionsPage() {
+  const locale = getLocale();
+  const dict = getDictionary(locale).admin;
+  const t = dict.promotions;
+
   const slots = await getTileBoard(MOSAIC_SLOTS);
   const orders = await prisma.promotionOrder.findMany({
     include: {
@@ -30,18 +37,15 @@ export default async function AdminPromotionsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-ink">Promotion moderation</h1>
-      <p className="text-sm text-muted">
-        Paid homepage tile placements and promo services. Approve a placement to schedule it (it
-        goes LIVE automatically inside its window); reject to free the slot.
-      </p>
+      <h1 className="text-2xl font-bold text-ink">{t.title}</h1>
+      <p className="text-sm text-muted">{t.intro}</p>
 
-      <HomepageTileBoard slots={slots} />
+      <HomepageTileBoard slots={slots} locale={locale} copy={dict.board} />
 
-      <h2 className="text-lg font-bold text-ink">Promotion orders</h2>
+      <h2 className="text-lg font-bold text-ink">{t.ordersTitle}</h2>
 
       {orders.length === 0 ? (
-        <Card className="p-8 text-center text-muted">No promotion orders yet.</Card>
+        <Card className="p-8 text-center text-muted">{t.empty}</Card>
       ) : (
         <div className="space-y-4">
           {orders.map((order) => (
@@ -51,13 +55,13 @@ export default async function AdminPromotionsPage() {
                   <p className="font-semibold text-ink">{order.event.title}</p>
                   <p className="text-xs text-muted">
                     {order.organizer.name} ({order.organizer.email}) ·{' '}
-                    {formatDateTime(order.createdAt)} · payment{' '}
-                    {order.payment?.status ?? 'NONE'}
+                    {formatDateTime(order.createdAt, locale)} ·{' '}
+                    {fill(t.payment, { status: order.payment?.status ?? t.paymentNone })}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="font-bold text-ink">{formatMoney(order.totalClp)}</span>
-                  <StatusBadge status={order.status} />
+                  <StatusBadge status={order.status} locale={locale} kind="general" />
                 </div>
               </div>
 
@@ -71,26 +75,28 @@ export default async function AdminPromotionsPage() {
                       <div className="min-w-0">
                         <p className="font-semibold text-ink">
                           {item.kind === 'TILE_PLACEMENT'
-                            ? `${item.placement?.tile.name ?? 'Tile placement'} · ${item.placement?.hours}h`
-                            : item.promoService?.name ?? 'Promo service'}
+                            ? `${item.placement?.tile.name ?? t.tilePlacement} · ${item.placement?.hours}h`
+                            : item.promoService?.name ?? t.promoService}
                           {' · '}
                           {formatMoney(item.unitPriceClp)}
                         </p>
                         {item.placement && (
                           <p className="text-xs text-muted">
-                            {formatDateTime(item.placement.startAt)} →{' '}
-                            {formatDateTime(item.placement.endAt)}
+                            {formatDateTime(item.placement.startAt, locale)} →{' '}
+                            {formatDateTime(item.placement.endAt, locale)}
                           </p>
                         )}
                         {item.adminNotes && (
-                          <p className="text-xs text-muted">Note: {item.adminNotes}</p>
+                          <p className="text-xs text-muted">
+                            {fill(t.note, { note: item.adminNotes })}
+                          </p>
                         )}
                       </div>
-                      <StatusBadge status={item.status} />
+                      <StatusBadge status={item.status} locale={locale} kind="general" />
                     </div>
                     {['PENDING_REVIEW', 'PAID', 'APPROVED'].includes(item.status) && (
                       <div className="mt-2">
-                        <PromoItemActions itemId={item.id} status={item.status} />
+                        <PromoItemActions itemId={item.id} status={item.status} copy={t} />
                       </div>
                     )}
                   </div>

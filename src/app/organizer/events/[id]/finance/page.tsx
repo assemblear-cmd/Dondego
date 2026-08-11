@@ -8,11 +8,17 @@ import { formatDateTime } from '@/lib/format';
 import { Card } from '@/components/ui';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
 import { PayoutRequestButton } from '@/components/organizer/PayoutRequestButton';
+import { getDictionary } from '@/i18n/config';
+import { fill } from '@/i18n/fill';
+import { getLocale } from '@/i18n/getLocale';
 
 export const dynamic = 'force-dynamic';
 
 export default async function OrganizerFinancePage({ params }: { params: { id: string } }) {
   const user = (await getCurrentUser())!;
+  const locale = getLocale();
+  const dict = getDictionary(locale).organizer;
+  const t = dict.finance;
 
   const event = await prisma.event.findUnique({ where: { id: params.id } });
   if (!event || (!isAdmin(user) && event.organizerId !== user.id)) notFound();
@@ -35,14 +41,14 @@ export default async function OrganizerFinancePage({ params }: { params: { id: s
   ]);
 
   const stats = [
-    { label: 'Tickets sold', value: String(finance.soldTickets) },
-    { label: 'Checked in', value: String(finance.checkedInTickets) },
-    { label: 'Gross revenue', value: formatMoney(finance.grossClp) },
-    { label: 'Commission (10%)', value: formatMoney(finance.commissionClp) },
-    { label: 'Net revenue', value: formatMoney(finance.netClp) },
-    { label: 'Paid out', value: formatMoney(finance.paidOutClp) },
+    { label: t.ticketsSold, value: String(finance.soldTickets) },
+    { label: t.checkedIn, value: String(finance.checkedInTickets) },
+    { label: t.grossRevenue, value: formatMoney(finance.grossClp) },
+    { label: t.commission, value: formatMoney(finance.commissionClp) },
+    { label: t.netRevenue, value: formatMoney(finance.netClp) },
+    { label: t.paidOut, value: formatMoney(finance.paidOutClp) },
     {
-      label: finance.isCompleted ? 'Available for payout' : 'Pending (until completed)',
+      label: finance.isCompleted ? t.availableForPayout : t.pendingUntilCompleted,
       value: formatMoney(finance.isCompleted ? finance.availableClp : finance.netClp),
     },
   ];
@@ -50,8 +56,8 @@ export default async function OrganizerFinancePage({ params }: { params: { id: s
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-ink">Finance — {event.title}</h1>
-        <StatusBadge status={event.status} />
+        <h1 className="text-2xl font-bold text-ink">{fill(t.title, { title: event.title })}</h1>
+        <StatusBadge status={event.status} locale={locale} />
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -64,27 +70,28 @@ export default async function OrganizerFinancePage({ params }: { params: { id: s
       </div>
 
       <Card className="p-5">
-        <h2 className="mb-2 text-lg font-bold text-ink">Payout</h2>
+        <h2 className="mb-2 text-lg font-bold text-ink">{t.payoutTitle}</h2>
         {finance.isCompleted ? (
           finance.availableClp > 0 ? (
-            <PayoutRequestButton eventId={event.id} availableClp={finance.availableClp} />
+            <PayoutRequestButton
+              eventId={event.id}
+              availableClp={finance.availableClp}
+              copy={dict.payouts}
+            />
           ) : (
-            <p className="text-sm text-muted">No available balance for this event.</p>
+            <p className="text-sm text-muted">{t.noBalance}</p>
           )
         ) : (
-          <p className="text-sm text-muted">
-            Payouts unlock after the event is marked completed by DondeGO. Until then the net
-            revenue stays in the pending balance.
-          </p>
+          <p className="text-sm text-muted">{t.payoutLocked}</p>
         )}
         {payouts.length > 0 && (
           <div className="mt-4 space-y-2">
             {payouts.map((payout) => (
               <div key={payout.id} className="flex items-center justify-between gap-3 text-sm">
                 <span className="text-body">
-                  {formatMoney(payout.amountClp)} · {formatDateTime(payout.createdAt)}
+                  {formatMoney(payout.amountClp)} · {formatDateTime(payout.createdAt, locale)}
                 </span>
-                <StatusBadge status={payout.status} />
+                <StatusBadge status={payout.status} locale={locale} kind="general" />
               </div>
             ))}
           </div>
@@ -92,16 +99,19 @@ export default async function OrganizerFinancePage({ params }: { params: { id: s
       </Card>
 
       <section>
-        <h2 className="mb-3 text-lg font-bold text-ink">Ledger (1 token = 1 CLP)</h2>
+        <h2 className="mb-3 text-lg font-bold text-ink">{t.ledgerTitle}</h2>
         {ledger.length === 0 ? (
-          <Card className="p-6 text-sm text-muted">No ledger entries yet.</Card>
+          <Card className="p-6 text-sm text-muted">{t.ledgerEmpty}</Card>
         ) : (
           <Card className="divide-y divide-black/5 p-0 dark:divide-white/10">
             {ledger.map((entry) => (
               <div key={entry.id} className="flex items-center justify-between gap-3 p-3 text-sm">
                 <div className="min-w-0">
-                  <p className="font-semibold text-ink">{entry.type.replace(/_/g, ' ')}</p>
-                  <p className="text-xs text-muted">{formatDateTime(entry.createdAt)}</p>
+                  <p className="font-semibold text-ink">
+                    {t.ledgerTypes[entry.type as keyof typeof t.ledgerTypes] ??
+                      entry.type.replace(/_/g, ' ')}
+                  </p>
+                  <p className="text-xs text-muted">{formatDateTime(entry.createdAt, locale)}</p>
                 </div>
                 <span
                   className={

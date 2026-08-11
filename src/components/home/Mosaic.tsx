@@ -1,6 +1,7 @@
 import { Container } from '@/components/ui';
 import { Tile } from '@/components/shows/Tile';
 import { TILE_GRID_CLASS, planTiles } from '@/components/shows/tileLayout';
+import { getDictionary } from '@/i18n/config';
 import { getLocale } from '@/i18n/getLocale';
 import { eventCategoryLabel, getHomeNav } from '@/i18n/homeNav';
 import { isEventCategory, type ListedShow } from '@/lib/data/shows';
@@ -50,6 +51,7 @@ export function Mosaic({
 }) {
   const locale = getLocale();
   const nav = getHomeNav(locale);
+  const t = getDictionary(locale).home;
   const promotedByPosition = new Map(promoted.map((tile) => [tile.position, tile]));
   const placements = planTiles(items.length);
   if (items.length === 0) return null;
@@ -77,7 +79,7 @@ export function Mosaic({
                   seed={promo.eventId}
                   eyebrow={
                     <span className="mb-1.5 inline-block bg-coral px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
-                      Promoted
+                      {t.promoted}
                     </span>
                   }
                 />

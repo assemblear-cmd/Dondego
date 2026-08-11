@@ -7,11 +7,16 @@ import { formatDateTime } from '@/lib/format';
 import { Card } from '@/components/ui';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
 import { CancelPayoutButton } from '@/components/organizer/PayoutRequestButton';
+import { getDictionary } from '@/i18n/config';
+import { fill } from '@/i18n/fill';
+import { getLocale } from '@/i18n/getLocale';
 
 export const dynamic = 'force-dynamic';
 
 export default async function OrganizerPayoutsPage() {
   const user = (await getCurrentUser())!;
+  const locale = getLocale();
+  const t = getDictionary(locale).organizer.payouts;
 
   const [balances, payouts, completedEvents] = await Promise.all([
     organizerBalances(user.id),
@@ -29,33 +34,32 @@ export default async function OrganizerPayoutsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-ink">Payouts</h1>
+      <h1 className="text-2xl font-bold text-ink">{t.title}</h1>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Card className="p-4">
           <p className="text-lg font-bold text-ink">{formatMoney(balances.pendingClp)}</p>
-          <p className="text-xs text-muted">Pending balance</p>
+          <p className="text-xs text-muted">{t.pendingBalance}</p>
         </Card>
         <Card className="p-4">
           <p className="text-lg font-bold text-ink">{formatMoney(balances.availableClp)}</p>
-          <p className="text-xs text-muted">Available balance</p>
+          <p className="text-xs text-muted">{t.availableBalance}</p>
         </Card>
         <Card className="p-4">
           <p className="text-lg font-bold text-ink">{formatMoney(balances.paidOutClp)}</p>
-          <p className="text-xs text-muted">Paid out</p>
+          <p className="text-xs text-muted">{t.paidOut}</p>
         </Card>
         <Card className="p-4">
           <p className="text-lg font-bold text-ink">{formatMoney(balances.netClp)}</p>
-          <p className="text-xs text-muted">Lifetime net revenue</p>
+          <p className="text-xs text-muted">{t.lifetimeNet}</p>
         </Card>
       </div>
 
       <Card className="p-5 text-sm text-body">
-        Payouts are requested per completed event from its Finance page. DondeGO reviews each
-        request and transfers manually; automated Stripe Connect payouts are on the roadmap.
+        {t.intro}
         {completedEvents.length > 0 && (
           <span className="mt-2 block">
-            Completed events:{' '}
+            {t.completedEvents}{' '}
             {completedEvents.map((event, index) => (
               <span key={event.id}>
                 {index > 0 && ' · '}
@@ -72,7 +76,7 @@ export default async function OrganizerPayoutsPage() {
       </Card>
 
       {payouts.length === 0 ? (
-        <Card className="p-8 text-center text-muted">No payout requests yet.</Card>
+        <Card className="p-8 text-center text-muted">{t.empty}</Card>
       ) : (
         <div className="space-y-2">
           {payouts.map((payout) => (
@@ -82,15 +86,21 @@ export default async function OrganizerPayoutsPage() {
                   {formatMoney(payout.amountClp)} · {payout.event.title}
                 </p>
                 <p className="text-xs text-muted">
-                  Requested {formatDateTime(payout.createdAt)}
-                  {payout.paidAt ? ` · paid ${formatDateTime(payout.paidAt)}` : ''}
+                  {fill(t.requestedOn, { date: formatDateTime(payout.createdAt, locale) })}
+                  {payout.paidAt
+                    ? ` · ${fill(t.paidOn, { date: formatDateTime(payout.paidAt, locale) })}`
+                    : ''}
                 </p>
-                {payout.adminNotes && <p className="text-xs text-muted">Admin: {payout.adminNotes}</p>}
+                {payout.adminNotes && (
+                  <p className="text-xs text-muted">
+                    {fill(t.adminNote, { note: payout.adminNotes })}
+                  </p>
+                )}
               </div>
               <div className="flex shrink-0 items-center gap-2">
-                <StatusBadge status={payout.status} />
+                <StatusBadge status={payout.status} locale={locale} kind="general" />
                 {['PENDING', 'IN_REVIEW'].includes(payout.status) && (
-                  <CancelPayoutButton payoutId={payout.id} />
+                  <CancelPayoutButton payoutId={payout.id} copy={t} />
                 )}
               </div>
             </Card>
