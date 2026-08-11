@@ -9,6 +9,9 @@
     <string name="discover_city">Santiago</string>
     <string name="discover_search_hint">Busca qué hacer</string>
     <string name="discover_all_categories">Todos</string>
+    <string name="discover_filters">Filtros</string>
+    <string name="discover_filters_title">Categoría</string>
+    <string name="discover_filters_clear">Limpiar</string>
     <string name="discover_popular_title">Populares ahora</string>
     <string name="discover_popular_body">Una selección de eventos destacados del feed de DondeGO.</string>
     <string name="discover_upcoming_title">Próximos eventos</string>

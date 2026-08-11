@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -18,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -29,14 +31,19 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -200,6 +207,10 @@ private fun DiscoverContent(
     onCategorySelected: (String?) -> Unit,
     onOpenEvent: (EventKind, String) -> Unit,
 ) {
+    // Owned here rather than inside the header so the sheet survives the header
+    // item being recycled out of the LazyColumn.
+    var filtersOpen by rememberSaveable { mutableStateOf(false) }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 24.dp),
@@ -209,6 +220,8 @@ private fun DiscoverContent(
             DiscoverHeader(
                 query = state.query,
                 onQueryChange = onQueryChange,
+                filtersActive = state.category != null,
+                onOpenFilters = { filtersOpen = true },
             )
         }
 
@@ -263,12 +276,26 @@ private fun DiscoverContent(
             }
         }
     }
+
+    if (filtersOpen) {
+        CategoryFilterSheet(
+            categories = feed.categories,
+            selectedCategory = state.category,
+            onCategorySelected = { slug ->
+                onCategorySelected(slug)
+                filtersOpen = false
+            },
+            onDismiss = { filtersOpen = false },
+        )
+    }
 }
 
 @Composable
 private fun DiscoverHeader(
     query: String,
     onQueryChange: (String) -> Unit,
+    filtersActive: Boolean,
+    onOpenFilters: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // Location chip: pin + city + chevron, like the reference design.
@@ -311,15 +338,135 @@ private fun DiscoverHeader(
             leadingIcon = {
                 Icon(Icons.Outlined.Search, contentDescription = null)
             },
+            // The tune button opposite the search field opens the category filter.
             trailingIcon = {
-                Icon(
-                    imageVector = Icons.Outlined.Tune,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                IconButton(onClick = onOpenFilters) {
+                    Icon(
+                        imageVector = Icons.Outlined.Tune,
+                        contentDescription = stringResource(R.string.discover_filters),
+                        // Coral while a category is applied, so the button
+                        // reads as "filter on" without opening the sheet.
+                        tint = if (filtersActive) {
+                            DondeGoCoral
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    )
+                }
             },
             placeholder = { Text(stringResource(R.string.discover_search_hint)) },
         )
+    }
+}
+
+/**
+ * Category picker behind the tune button. Same slugs and the same
+ * `onCategorySelected` callback as the chip strip, so the two stay in sync:
+ * picking here highlights the matching chip and refilters the list.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CategoryFilterSheet(
+    categories: List<CategoryCount>,
+    selectedCategory: String?,
+    onCategorySelected: (String?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.background,
+    ) {
+        Column(
+            modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 24.dp),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.discover_filters_title),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    fontWeight = FontWeight.Bold,
+                )
+                if (selectedCategory != null) {
+                    TextButton(onClick = { onCategorySelected(null) }) {
+                        Text(stringResource(R.string.discover_filters_clear))
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
+                item {
+                    CategoryFilterRow(
+                        label = stringResource(R.string.discover_all_categories),
+                        count = null,
+                        selected = selectedCategory == null,
+                        onClick = { onCategorySelected(null) },
+                    )
+                }
+                items(categories, key = { it.slug }) { category ->
+                    CategoryFilterRow(
+                        label = categoryLabel(category.slug),
+                        count = category.count,
+                        selected = selectedCategory == category.slug,
+                        onClick = {
+                            onCategorySelected(
+                                if (selectedCategory == category.slug) null else category.slug,
+                            )
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryFilterRow(
+    label: String,
+    count: Int?,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (count != null) {
+            Text(
+                text = count.toString(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Box(modifier = Modifier.size(24.dp)) {
+            if (selected) {
+                Icon(
+                    imageVector = Icons.Filled.Check,
+                    contentDescription = null,
+                    tint = DondeGoCoral,
+                )
+            }
+        }
     }
 }
 

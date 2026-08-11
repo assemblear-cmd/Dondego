@@ -14,7 +14,6 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -82,6 +81,8 @@ private data class Destination(
 
 // Reference-design tab bar: Discover, Saved, Tickets, Account — always the
 // same four for everyone. Organizer/scanner/admin tools live in Account.
+// The labels are icon-only on screen; `labelRes` survives as the icon's
+// accessibility description.
 private val BOTTOM_DESTINATIONS = listOf(
     Destination(ROUTE_DISCOVER, R.string.nav_discover, Icons.Outlined.Home, Icons.Filled.Home),
     Destination(ROUTE_SAVED, R.string.nav_saved, Icons.Outlined.FavoriteBorder, Icons.Filled.Favorite),
@@ -142,15 +143,15 @@ fun DondeGoApp(container: DondeGoAppContainer) {
                             icon = {
                                 Icon(
                                     imageVector = if (selected) destination.selectedIcon else destination.icon,
-                                    contentDescription = null,
+                                    // Icon-only tab bar: the tab name is no
+                                    // longer drawn, so it has to reach screen
+                                    // readers through the icon itself.
+                                    contentDescription = stringResource(destination.labelRes),
                                 )
                             },
-                            label = { Text(stringResource(destination.labelRes)) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = MaterialTheme.colorScheme.onBackground,
-                                selectedTextColor = MaterialTheme.colorScheme.onBackground,
                                 unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                 indicatorColor = Color.Transparent,
                             ),
                         )
