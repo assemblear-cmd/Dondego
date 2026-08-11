@@ -323,12 +323,13 @@ private fun NativeTicketsSection(
     onOpenExternal: (String) -> Unit,
     onOpenTickets: () -> Unit,
 ) {
-    // The one type this button acts on: the cheapest that is actually on sale.
-    // A free seat wins outright, which is what makes the in-app path possible.
-    val claimable = detail.ticketTypes
+    // The in-app path exists only for a seat that costs nothing: the cheapest
+    // type still on sale, and only if that price is zero. Anything else is a
+    // payment, and payments leave for the web.
+    val freeClaimable = detail.ticketTypes
         .filter { it.onSaleNow && it.remaining > 0 }
         .minByOrNull { it.priceMinor }
-    val freeSeat = claimable != null && claimable.priceMinor <= 0L
+        ?.takeIf { it.priceMinor <= 0L }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (detail.ticketTypes.isNotEmpty()) {
@@ -365,8 +366,8 @@ private fun NativeTicketsSection(
                 // Anything payable, and anyone not signed in, still goes to the
                 // web page — card entry never happens in-app, and the backend
                 // stays the single owner of order → Stripe → webhook.
-                if (canClaimInApp && freeSeat && claimable != null) {
-                    onGetTickets(claimable)
+                if (canClaimInApp && freeClaimable != null) {
+                    onGetTickets(freeClaimable)
                 } else {
                     val rawId = detail.id.removePrefix("event_")
                     onOpenExternal(nativeWebUrl("/events/$rawId"))
@@ -398,7 +399,7 @@ private fun NativeTicketsSection(
 
         Text(
             text = stringResource(
-                if (!canClaimInApp && freeSeat) {
+                if (!canClaimInApp && freeClaimable != null) {
                     R.string.event_detail_sign_in_note
                 } else {
                     R.string.event_detail_buy_note
