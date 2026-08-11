@@ -43,6 +43,19 @@ describe('header for a logged-out visitor', () => {
     expect(html).toContain('href="/login"');
     expect(html).toContain('href="/organizer/events/new"');
   });
+
+  it('renders only the five requested links in the minimalist mobile menu', async () => {
+    const html = renderToStaticMarkup(await Header());
+    const mobileMenu = html.match(/<nav aria-label="Mobile menu"[^>]*>(.*?)<\/nav>/)?.[1];
+
+    expect(mobileMenu).toBeDefined();
+    expect(mobileMenu?.match(/<a /g)).toHaveLength(5);
+    expect(mobileMenu).toContain('href="/login"');
+    expect(mobileMenu).toContain('href="/organizer/events"');
+    expect(mobileMenu).toContain('href="/organizer/events/new"');
+    expect(mobileMenu).toContain('href="/calendario"');
+    expect(mobileMenu).toContain('href="mailto:admin@dondego.cl"');
+  });
 });
 
 describe('login form', () => {

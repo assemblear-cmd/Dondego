@@ -4,7 +4,6 @@ import { isAdmin } from '@/lib/authz';
 import { Container, LinkButton } from '@/components/ui';
 import { getLocale } from '@/i18n/getLocale';
 import { getDictionary } from '@/i18n/config';
-import { getHomeNav } from '@/i18n/homeNav';
 import { LanguageMenu } from './LanguageMenu';
 import { HeaderCalendarPicker } from './HeaderCalendarPicker';
 import { ThemeToggle } from './ThemeToggle';
@@ -50,106 +49,17 @@ function MenuIcon({ className }: { className?: string }) {
   );
 }
 
-function PinIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M12 21s-6-5.4-6-10a6 6 0 0 1 12 0c0 4.6-6 10-6 10Z" />
-      <circle cx="12" cy="11" r="2.3" />
-    </svg>
-  );
-}
-
-function MobileMenuTileIcon({ index }: { index: number }) {
-  // All glyphs are drawn inside the same ~15-unit box (y 4.5–19.5) so every
-  // tile icon renders at a consistent visual size across the menu grid.
-  const variants = [
-    // Calendar
-    <>
-      <rect x="4.5" y="6" width="15" height="13" rx="2" />
-      <path d="M4.5 10h15" />
-      <path d="M9 4v3" />
-      <path d="M15 4v3" />
-      <path d="M8 14.5h3" className="text-coral" />
-    </>,
-    // Framed picture
-    <>
-      <rect x="4.5" y="6" width="15" height="13" rx="2" />
-      <circle cx="9" cy="10.5" r="1.3" />
-      <path d="M7 16l3.5-4 2.5 2.5 3-3.5" className="text-coral" />
-    </>,
-    // Microphone
-    <>
-      <rect x="9.5" y="4.5" width="5" height="9" rx="2.5" />
-      <path d="M7 12a5 5 0 0 0 10 0" className="text-coral" />
-      <path d="M12 17v2.5" />
-      <path d="M9 19.5h6" />
-    </>,
-    // Open book
-    <>
-      <path d="M12 7.5v11" />
-      <path d="M12 7.5C10 6 7.5 6 5 6.6v10.8c2.5-.6 5-.6 7 .9 2-1.5 4.5-1.5 7-.9V6.6C16.5 6 14 6 12 7.5Z" />
-      <path d="M12 7.5c1-.8 2.4-1.1 3.7-1" className="text-coral" />
-    </>,
-    // Star
-    <>
-      <path d="M12 4.5l2.4 4.85 5.35.78-3.87 3.77.91 5.33L12 17.4l-4.79 2.52.91-5.33-3.87-3.77 5.35-.78Z" />
-      <path d="M12 9.5v4.5" className="text-coral" />
-    </>,
-    // Equalizer bars
-    <>
-      <path d="M7 5.5v13" />
-      <path d="M12 5.5v13" className="text-coral" />
-      <path d="M17 5.5v13" />
-    </>,
-  ];
-
-  return (
-    <svg
-      width="58"
-      height="58"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-      className="mx-auto mb-3 text-neutral-950 dark:text-white"
-    >
-      {variants[index % variants.length]}
-    </svg>
-  );
-}
-
-function mobileMenuLabel(label: string, locale: string): string {
-  const shortLabels: Record<string, string> = {
-    Entretenimiento: 'Diversión',
-    'Lugares interesantes': 'Lugares',
-    'Solo este invierno': 'Invierno',
-    Entertainment: 'Fun',
-    'Interesting places': 'Places',
-    'Only this winter': 'Winter',
-  };
-  return shortLabels[label] ?? (locale === 'es' && label === 'Niños' ? 'Niños' : label);
-}
-
 export async function Header() {
   const user = await getCurrentUser();
   const locale = getLocale();
   const t = getDictionary(locale).nav;
-  const homeNav = getHomeNav(locale);
-  const mobileMenuItems = [{ label: t.calendar, href: '/calendario' }, ...homeNav.primary, ...homeNav.secondary].slice(0, 12);
+  const mobileMenuItems = [
+    { label: t.login, href: '/login' },
+    { label: t.myEvents, href: '/organizer/events' },
+    { label: t.createEvent, href: '/organizer/events/new' },
+    { label: t.calendar, href: '/calendario' },
+    { label: t.contactUs, href: 'mailto:admin@dondego.cl' },
+  ];
 
   return (
     <header id="top" className="sticky top-0 z-40 border-b border-neutral-800 bg-neutral-950 text-white sm:border-[#E7E2EF] sm:bg-white sm:text-[#1E0A3C]">
@@ -218,69 +128,18 @@ export async function Header() {
               >
                 <MenuIcon />
               </summary>
-              <div className="fixed left-0 right-0 top-16 z-50 max-h-[calc(100dvh-4rem)] overflow-y-auto bg-white text-neutral-950 shadow-2xl dark:bg-neutral-950 dark:text-white">
-                <div className="flex items-center justify-between bg-coral px-5 py-5 text-white">
-                  <div className="flex items-center gap-2">
-                    <PinIcon className="h-5 w-5 shrink-0" />
-                    <p className="text-lg font-extrabold leading-none">{homeNav.city}</p>
-                  </div>
-                  <a href="#top" className="text-right text-sm font-semibold text-white no-underline">
-                    <span aria-hidden className="block text-3xl leading-none">↑</span>
-                    {locale === 'es' ? 'Arriba' : 'Top'}
-                  </a>
-                </div>
-                <nav aria-label="Mobile menu" className="grid grid-cols-3 gap-y-8 px-3 py-7">
-                  {mobileMenuItems.map((it, index) => (
+              <div className="fixed left-0 right-0 top-16 z-50 min-h-[calc(100dvh-4rem)] bg-white text-black shadow-2xl">
+                <nav aria-label="Mobile menu" className="px-6 py-8">
+                  {mobileMenuItems.map((it) => (
                     <Link
-                      key={`${it.label}-${it.href}`}
+                      key={it.href}
                       href={it.href}
-                      className={`${index === 0 ? 'col-span-2' : ''} min-h-[7.25rem] px-1 text-center text-[0.8rem] font-extrabold uppercase leading-tight tracking-tight text-neutral-950 no-underline transition hover:text-coral dark:text-white`}
+                      className="block border-b border-black/15 py-5 text-lg font-medium lowercase tracking-tight text-black no-underline transition hover:bg-black hover:px-4 hover:text-white"
                     >
-                      <MobileMenuTileIcon index={index} />
-                      <span className="mx-auto block max-w-[6.5rem]">{mobileMenuLabel(it.label, locale)}</span>
+                      {it.label}
                     </Link>
                   ))}
                 </nav>
-                <div className="border-t border-neutral-200 px-5 py-4 text-sm font-semibold dark:border-white/10">
-                  {user ? (
-                    <div className="flex flex-wrap items-center gap-5">
-                      <Link href="/account/tickets" className="text-neutral-700 no-underline hover:text-coral dark:text-white/75">
-                        {t.myTickets}
-                      </Link>
-                      {/* An admin moderates other people's events; their own
-                          listing and the create form live inside the dashboard,
-                          so the header carries one door instead of three. */}
-                      {isAdmin(user) ? (
-                        <Link href="/admin" className="text-neutral-700 no-underline hover:text-coral dark:text-white/75">
-                          Dashboard
-                        </Link>
-                      ) : (
-                        <>
-                          <Link href="/organizer/events" className="text-neutral-700 no-underline hover:text-coral dark:text-white/75">
-                            {t.myEvents}
-                          </Link>
-                          <Link href="/organizer/events/new" className="text-neutral-700 no-underline hover:text-coral dark:text-white/75">
-                            {t.createEvent}
-                          </Link>
-                        </>
-                      )}
-                      <form action="/api/auth/logout" method="post">
-                        <button type="submit" className="text-neutral-700 hover:text-coral dark:text-white/75">
-                          {t.logout}
-                        </button>
-                      </form>
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-5">
-                      <Link href="/organizer/events/new" className="text-neutral-700 no-underline hover:text-coral dark:text-white/75">
-                        {t.createEvent}
-                      </Link>
-                      <Link href="/login" className="text-neutral-700 no-underline hover:text-coral dark:text-white/75">
-                        {t.login}
-                      </Link>
-                    </div>
-                  )}
-                </div>
               </div>
             </details>
           </div>
