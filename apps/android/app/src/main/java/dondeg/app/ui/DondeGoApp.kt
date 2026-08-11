@@ -333,7 +333,6 @@ fun DondeGoApp(container: DondeGoAppContainer) {
                     OrganizerPayoutsScreen(
                         repository = container.organizerRepository,
                         onBack = { navController.popBackStack() },
-                        onOpenEvent = { id -> navController.navigate("organizer_event/$id") },
                     )
                 }
                 composable(ROUTE_SCANNER) {

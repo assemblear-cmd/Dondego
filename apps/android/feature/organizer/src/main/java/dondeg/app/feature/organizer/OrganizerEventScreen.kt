@@ -729,29 +729,6 @@ private fun FinanceContent(
             }
         }
 
-        if (finance.payouts.isNotEmpty()) {
-            item { SectionHeader(title = stringResource(R.string.organizer_payout_requests)) }
-            items(finance.payouts, key = { it.id }) { payout ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = "${clp(payout.amountClp)} · " +
-                            formatEventDateTime(payout.createdAt).orEmpty(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f),
-                    )
-                    StatusChip(
-                        label = payoutStatusLabel(payout.status),
-                        tone = payoutTone(payout.status),
-                    )
-                }
-            }
-        }
-
         item { SectionHeader(title = stringResource(R.string.organizer_ledger)) }
         if (finance.ledger.isEmpty()) {
             item { EmptyCard(stringResource(R.string.organizer_ledger_empty)) }

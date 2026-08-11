@@ -36,7 +36,7 @@
     <string name="organizer_stat_tickets_sold">Tickets sold</string>
     <string name="organizer_stat_checked_in">Checked in</string>
     <string name="organizer_stat_gross">Gross revenue</string>
-    <string name="organizer_stat_commission">DondeGO commission (10%%)</string>
+    <string name="organizer_stat_commission">DondeGO commission (10%)</string>
     <string name="organizer_stat_net">Net revenue</string>
     <string name="organizer_stat_pending">Pending balance</string>
     <string name="organizer_stat_available">Available balance</string>
@@ -44,12 +44,6 @@
     <string name="organizer_your_events">Your events</string>
     <string name="organizer_all_events">All events</string>
     <string name="organizer_no_events">No events yet. Create your first event to start selling tickets.</string>
-    <string name="organizer_payout_requests">Payout requests</string>
-    <string name="organizer_no_payouts">No payout requests yet.</string>
-    <string name="organizer_promotion_orders">Promotion orders</string>
-    <string name="organizer_no_promotions">No promotion orders yet. Homepage tiles and promo services are bought on the web.</string>
-    <string name="organizer_promotion_items">%1$d items · %2$s</string>
-    <string name="organizer_promotion_web_note">Buying promotion runs through Stripe on the web dashboard.</string>
 
     <!-- Events list -->
     <string name="organizer_events_title">Your events</string>
@@ -113,14 +107,10 @@
     <string name="organizer_payout_none_available">No available balance for this event.</string>
     <string name="organizer_payout_cancel">Cancel request</string>
     <string name="organizer_payouts_title">Finance</string>
-    <string name="organizer_payouts_body">Payouts are requested per completed event from its Finance tab. DondeGO reviews each request and transfers manually.</string>
     <string name="organizer_balance_pending">Pending balance</string>
     <string name="organizer_balance_available">Available balance</string>
     <string name="organizer_balance_paid_out">Paid out</string>
     <string name="organizer_balance_lifetime">Lifetime net revenue</string>
-    <string name="organizer_payout_requested_at">Requested %1$s</string>
-    <string name="organizer_payout_paid_at">Paid %1$s</string>
-    <string name="organizer_payout_admin_note">Admin: %1$s</string>
 
     <!-- Payout status labels -->
     <string name="organizer_payout_status_pending">Pending</string>

@@ -36,7 +36,7 @@
     <string name="organizer_stat_tickets_sold">Entradas vendidas</string>
     <string name="organizer_stat_checked_in">Ingresados</string>
     <string name="organizer_stat_gross">Ingresos brutos</string>
-    <string name="organizer_stat_commission">Comisión DondeGO (10%%)</string>
+    <string name="organizer_stat_commission">Comisión DondeGO (10%)</string>
     <string name="organizer_stat_net">Ingresos netos</string>
     <string name="organizer_stat_pending">Saldo pendiente</string>
     <string name="organizer_stat_available">Saldo disponible</string>
@@ -44,12 +44,6 @@
     <string name="organizer_your_events">Tus eventos</string>
     <string name="organizer_all_events">Todos los eventos</string>
     <string name="organizer_no_events">Aún no tienes eventos. Crea el primero para empezar a vender entradas.</string>
-    <string name="organizer_payout_requests">Solicitudes de pago</string>
-    <string name="organizer_no_payouts">Aún no hay solicitudes de pago.</string>
-    <string name="organizer_promotion_orders">Órdenes de promoción</string>
-    <string name="organizer_no_promotions">Aún no hay órdenes de promoción. Los espacios de portada y los servicios se compran en la web.</string>
-    <string name="organizer_promotion_items">%1$d ítems · %2$s</string>
-    <string name="organizer_promotion_web_note">La compra de promoción se realiza con Stripe en el panel web.</string>
 
     <!-- Lista de eventos -->
     <string name="organizer_events_title">Tus eventos</string>
@@ -110,14 +104,10 @@
     <string name="organizer_payout_none_available">No hay saldo disponible para este evento.</string>
     <string name="organizer_payout_cancel">Cancelar solicitud</string>
     <string name="organizer_payouts_title">Finanzas</string>
-    <string name="organizer_payouts_body">Los pagos se solicitan por evento completado desde su pestaña de Finanzas. DondeGO revisa cada solicitud y transfiere manualmente.</string>
     <string name="organizer_balance_pending">Saldo pendiente</string>
     <string name="organizer_balance_available">Saldo disponible</string>
     <string name="organizer_balance_paid_out">Pagado</string>
     <string name="organizer_balance_lifetime">Ingresos netos históricos</string>
-    <string name="organizer_payout_requested_at">Solicitado %1$s</string>
-    <string name="organizer_payout_paid_at">Pagado %1$s</string>
-    <string name="organizer_payout_admin_note">Admin: %1$s</string>
 
     <!-- Estados de pago -->
     <string name="organizer_payout_status_pending">Pendiente</string>

@@ -25,16 +25,12 @@ export default async function OrganizerFinancePage({ params }: { params: { id: s
   // The tab is hidden in the console; this closes the direct URL too.
   if (event.isFree) redirect(`/organizer/events/${event.id}`);
 
-  const [finance, ledger, payouts] = await Promise.all([
+  const [finance, ledger] = await Promise.all([
     eventFinance(event.id),
     prisma.ledgerTransaction.findMany({
       where: { eventId: event.id, organizerId: event.organizerId },
       orderBy: { createdAt: 'desc' },
       take: 50,
-    }),
-    prisma.payoutRequest.findMany({
-      where: { eventId: event.id },
-      orderBy: { createdAt: 'desc' },
     }),
   ]);
 
@@ -83,18 +79,6 @@ export default async function OrganizerFinancePage({ params }: { params: { id: s
           )
         ) : (
           <p className="text-sm text-muted">{t.finance.payoutsLocked}</p>
-        )}
-        {payouts.length > 0 && (
-          <div className="mt-4 space-y-2">
-            {payouts.map((payout) => (
-              <div key={payout.id} className="flex items-center justify-between gap-3 text-sm">
-                <span className="text-body">
-                  {formatMoney(payout.amountClp)} · {formatDateTime(payout.createdAt, locale)}
-                </span>
-                <StatusBadge status={payout.status} locale={locale} kind="generic" />
-              </div>
-            ))}
-          </div>
         )}
       </Card>
 

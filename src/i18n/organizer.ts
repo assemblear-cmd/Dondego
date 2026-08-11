@@ -122,12 +122,6 @@ export type OrganizerCopy = {
     pendingBalance: string;
     availableBalance: string;
     paidOut: string;
-    intro: string;
-    completedEvents: string;
-    empty: string;
-    requestedOn: (date: string) => string;
-    paidOn: (date: string) => string;
-    adminNote: (note: string) => string;
   };
   scanner: {
     title: string;
@@ -410,13 +404,6 @@ const es: OrganizerCopy = {
     pendingBalance: 'Saldo pendiente',
     availableBalance: 'Saldo disponible',
     paidOut: 'Pagado',
-    intro:
-      'Los pagos se solicitan por cada evento completado desde su página de Finanzas. DondeGO revisa cada solicitud y transfiere manualmente; los pagos automáticos con Stripe Connect están en la hoja de ruta.',
-    completedEvents: 'Eventos completados:',
-    empty: 'Aún no hay solicitudes de pago.',
-    requestedOn: (date) => `Solicitado ${date}`,
-    paidOn: (date) => ` · pagado ${date}`,
-    adminNote: (note) => `Administración: ${note}`,
   },
   scanner: {
     title: 'Escáner de entradas',
@@ -715,13 +702,6 @@ const en: OrganizerCopy = {
     pendingBalance: 'Pending balance',
     availableBalance: 'Available balance',
     paidOut: 'Paid out',
-    intro:
-      'Payouts are requested per completed event from its Finance page. DondeGO reviews each request and transfers manually; automated Stripe Connect payouts are on the roadmap.',
-    completedEvents: 'Completed events:',
-    empty: 'No payout requests yet.',
-    requestedOn: (date) => `Requested ${date}`,
-    paidOn: (date) => ` · paid ${date}`,
-    adminNote: (note) => `Admin: ${note}`,
   },
   scanner: {
     title: 'Ticket scanner',
