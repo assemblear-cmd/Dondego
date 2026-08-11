@@ -373,21 +373,10 @@ private fun TicketDetailView(detail: TicketDetail, onBack: () -> Unit) {
                             .clip(RoundedCornerShape(4.dp)),
                     )
                 }
-                Text(
-                    text = stringResource(R.string.tickets_manual_code, payload),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             } else if (payload != null) {
-                // Encoding failed: the manual code still gets the holder in.
                 Text(
                     text = stringResource(R.string.tickets_qr_failed),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = stringResource(R.string.tickets_manual_code, payload),
-                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {

@@ -173,8 +173,8 @@ private fun OverviewTab(
     var confirmDelete by remember { mutableStateOf(false) }
     val event = detail.event
 
-    // Attendance for every event; revenue and net only where money can exist.
-    val stats = listOfNotNull(
+    // The overview is operational only. Every amount lives in Finance.
+    val stats = listOf(
         stringResource(R.string.organizer_stat_ticket_types) to detail.ticketTypes.size.toString(),
         stringResource(
             if (event.isFree) {
@@ -185,16 +185,6 @@ private fun OverviewTab(
         ) to detail.finance.soldTickets.toString(),
         stringResource(R.string.organizer_stat_checked_in) to
             detail.finance.checkedInTickets.toString(),
-        if (event.isFree) {
-            null
-        } else {
-            stringResource(R.string.organizer_stat_revenue) to clp(detail.finance.grossClp)
-        },
-        if (event.isFree) {
-            null
-        } else {
-            stringResource(R.string.organizer_stat_organizer_net) to clp(detail.finance.netClp)
-        },
     )
 
     LazyColumn(

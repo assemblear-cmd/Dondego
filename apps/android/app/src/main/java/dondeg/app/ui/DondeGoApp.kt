@@ -25,6 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -93,6 +95,8 @@ private val BOTTOM_DESTINATIONS = listOf(
 @Composable
 fun DondeGoApp(container: DondeGoAppContainer) {
     val navController = rememberNavController()
+    val context = LocalContext.current
+    val currentLanguage = LocalConfiguration.current.locales[0].language
     val uriHandler = LocalUriHandler.current
     val session by container.authRepository.session.collectAsStateWithLifecycle()
 
@@ -258,12 +262,15 @@ fun DondeGoApp(container: DondeGoAppContainer) {
                         repository = container.organizerRepository,
                         session = session,
                         onSignIn = { navController.navigate(ROUTE_AUTH) },
-                        onOpenWeb = { uriHandler.openUri(container.webUrl("/organizer")) },
                         onGoToScanner = { navController.navigate(ROUTE_SCANNER) },
                         onOpenEvents = { navController.navigate(ROUTE_ORGANIZER_EVENTS) },
                         onOpenEvent = { id -> navController.navigate("organizer_event/$id") },
-                        onCreateEvent = { navController.navigate(ROUTE_ORGANIZER_EVENT_NEW) },
-                        onOpenPayouts = { navController.navigate(ROUTE_ORGANIZER_PAYOUTS) },
+                        onOpenFinance = { navController.navigate(ROUTE_ORGANIZER_PAYOUTS) },
+                        currentLanguage = currentLanguage,
+                        onLanguageSelected = { language ->
+                            AppLocale.persist(context, language)
+                            context.findActivity()?.recreate()
+                        },
                     )
                 }
                 composable(ROUTE_ORGANIZER_EVENTS) {

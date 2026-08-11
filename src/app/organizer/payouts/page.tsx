@@ -35,7 +35,19 @@ export default async function OrganizerPayoutsPage() {
     <div className="space-y-6">
       <h1 className="text-2xl font-bold text-ink">{t.payouts.title}</h1>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <Card className="p-4">
+          <p className="text-lg font-bold text-ink">{formatMoney(balances.grossClp)}</p>
+          <p className="text-xs text-muted">{t.payouts.grossRevenue}</p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-lg font-bold text-ink">{formatMoney(balances.commissionClp)}</p>
+          <p className="text-xs text-muted">{t.payouts.commission}</p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-lg font-bold text-ink">{formatMoney(balances.netClp)}</p>
+          <p className="text-xs text-muted">{t.payouts.netRevenue}</p>
+        </Card>
         <Card className="p-4">
           <p className="text-lg font-bold text-ink">{formatMoney(balances.pendingClp)}</p>
           <p className="text-xs text-muted">{t.payouts.pendingBalance}</p>
@@ -47,10 +59,6 @@ export default async function OrganizerPayoutsPage() {
         <Card className="p-4">
           <p className="text-lg font-bold text-ink">{formatMoney(balances.paidOutClp)}</p>
           <p className="text-xs text-muted">{t.payouts.paidOut}</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-lg font-bold text-ink">{formatMoney(balances.netClp)}</p>
-          <p className="text-xs text-muted">{t.payouts.lifetimeNet}</p>
         </Card>
       </div>
 

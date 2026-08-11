@@ -7,7 +7,6 @@ import { eventLocationLine } from '@/lib/event-display';
 import { isEventEditable } from '@/lib/event-status';
 import { formatDateTime } from '@/lib/format';
 import { eventFinance } from '@/lib/finance/ledger';
-import { formatMoney } from '@/lib/money';
 import { Card, TitlePoster } from '@/components/ui';
 import { eventHasHistory } from '@/lib/organizer/event-deletion';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
@@ -115,18 +114,6 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
             <p className="text-lg font-bold text-ink">{finance.checkedInTickets}</p>
             <p className="text-xs text-muted">{t.event.checkedIn}</p>
           </Card>
-          {!event.isFree && (
-            <>
-              <Card className="p-4">
-                <p className="text-lg font-bold text-ink">{formatMoney(finance.grossClp)}</p>
-                <p className="text-xs text-muted">{t.event.revenue}</p>
-              </Card>
-              <Card className="p-4">
-                <p className="text-lg font-bold text-ink">{formatMoney(finance.netClp)}</p>
-                <p className="text-xs text-muted">{t.event.organizerNet}</p>
-              </Card>
-            </>
-          )}
           <Card className="p-4">
             <p className="text-lg font-bold text-ink">{t.event.scannerEnabled}</p>
             <p className="text-xs text-muted">{t.event.scanner}</p>
@@ -153,11 +140,6 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
                 ? t.event.completedOn(formatDateTime(event.completedAt, locale))
                 : t.event.completedAutomatically}
             </p>
-            {!event.isFree && (
-              <p className="text-muted">
-                {t.event.availableForPayout(formatMoney(finance.availableClp))}
-              </p>
-            )}
           </div>
         </Card>
       </div>
