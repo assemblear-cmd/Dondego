@@ -5,11 +5,17 @@ import { Container } from '@/components/ui';
 import { SearchBar } from '@/components/events/SearchBar';
 import { CategoryFilter } from '@/components/events/CategoryFilter';
 import { EventGrid } from '@/components/events/EventGrid';
-import { categoryLabel } from '@/lib/categories';
+import { categoryLabel, localizedCategories } from '@/lib/categories';
 import { weekendDateRange } from '@/lib/weekend';
+import { getDictionary } from '@/i18n/config';
+import { getLocale } from '@/i18n/getLocale';
+import { fill } from '@/i18n/fill';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: 'Browse events' };
+
+export function generateMetadata(): Metadata {
+  return { title: getDictionary(getLocale()).events.metaTitle };
+}
 
 interface EventsPageProps {
   searchParams: {
@@ -66,20 +72,27 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
     orderBy: { startsAt: 'asc' },
   });
 
+  const locale = getLocale();
+  const t = getDictionary(locale).events;
+
   // Build a human-readable active filter summary
   const filters: string[] = [];
   if (query) filters.push(`"${query}"`);
-  if (city) filters.push(`in ${city}`);
-  if (category) filters.push(categoryLabel(category));
-  if (period === 'weekend') filters.push('this weekend');
-  if (date) filters.push(`from ${date}`);
+  if (city) filters.push(fill(t.inCity, { city }));
+  if (category) filters.push(categoryLabel(category, locale));
+  if (period === 'weekend') filters.push(t.thisWeekend);
+  if (date) filters.push(fill(t.fromDate, { date }));
 
   return (
     <main className="min-h-screen bg-surface">
       {/* Search bar strip */}
       <div className="bg-card border-b border-ink/5 py-4">
         <Container>
-          <SearchBar defaultValues={searchParams} />
+          <SearchBar
+            defaultValues={searchParams}
+            copy={getDictionary(locale).search}
+            categories={localizedCategories(locale)}
+          />
         </Container>
       </div>
 
@@ -87,11 +100,11 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
         {/* Heading + filter summary */}
         <div className="mb-4">
           <h1 className="text-2xl font-bold text-ink">
-            {events.length} {events.length === 1 ? 'event' : 'events'}
+            {events.length} {events.length === 1 ? t.eventSingular : t.eventsCount}
           </h1>
           {filters.length > 0 && (
             <p className="text-muted text-sm mt-1">
-              Filtered by: {filters.join(' · ')}
+              {t.filteredBy}: {filters.join(' · ')}
             </p>
           )}
         </div>

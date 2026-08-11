@@ -196,8 +196,8 @@ export async function Header() {
               <input
                 name="query"
                 type="text"
-                placeholder="where to go"
-                aria-label="where to go"
+                placeholder={t.mobileSearchPlaceholder}
+                aria-label={t.mobileSearchPlaceholder}
                 className="min-w-0 flex-1 bg-transparent px-1.5 text-sm font-semibold lowercase text-white placeholder:text-white/75 focus:outline-none"
               />
             </form>
@@ -213,7 +213,7 @@ export async function Header() {
             />
             <details className="relative">
               <summary
-                aria-label="Menu"
+                aria-label={t.menu}
                 className="grid h-10 w-10 cursor-pointer list-none place-items-center rounded-full text-white transition hover:text-coral [&::-webkit-details-marker]:hidden"
               >
                 <MenuIcon />
@@ -243,7 +243,10 @@ export async function Header() {
                 </nav>
                 <div className="border-t border-neutral-200 px-5 py-4 text-sm font-semibold dark:border-white/10">
                   {user ? (
-                    <div className="flex items-center gap-5">
+                    <div className="flex flex-wrap items-center gap-5">
+                      <Link href="/account/tickets" className="text-neutral-700 no-underline hover:text-coral dark:text-white/75">
+                        {t.myTickets}
+                      </Link>
                       {/* An admin moderates other people's events; their own
                           listing and the create form live inside the dashboard,
                           so the header carries one door instead of three. */}
@@ -269,11 +272,11 @@ export async function Header() {
                     </div>
                   ) : (
                     <div className="flex items-center gap-5">
+                      <Link href="/organizer/events/new" className="text-neutral-700 no-underline hover:text-coral dark:text-white/75">
+                        {t.createEvent}
+                      </Link>
                       <Link href="/login" className="text-neutral-700 no-underline hover:text-coral dark:text-white/75">
                         {t.login}
-                      </Link>
-                      <Link href="/register" className="text-neutral-700 no-underline hover:text-coral dark:text-white/75">
-                        {t.signup}
                       </Link>
                     </div>
                   )}
@@ -287,6 +290,15 @@ export async function Header() {
             <HeaderCalendarPicker className="hidden sm:block" label={t.calendar} locale={locale} />
             {user ? (
               <>
+                {/* Tickets the visitor bought live in the account, not in the
+                    organizer console — every logged-in user gets the door,
+                    admins included, because admins buy tickets too. */}
+                <Link
+                  href="/account/tickets"
+                  className="text-sm font-medium text-[#39364F] no-underline hover:text-coral"
+                >
+                  {t.myTickets}
+                </Link>
                 {isAdmin(user) ? (
                   <LinkButton href="/admin" variant="primary" size="sm">
                     Dashboard
@@ -312,25 +324,21 @@ export async function Header() {
               </>
             ) : (
               <>
+                {/* Signing up is a step inside logging in, so a logged-out
+                    visitor only ever needs these two doors. */}
                 <Link
                   href="/organizer/events/new"
                   className="hidden text-sm font-medium text-[#39364F] no-underline hover:text-coral md:inline"
                 >
                   {t.createEvent}
                 </Link>
-                <Link
-                  href="/login"
-                  className="text-sm font-medium text-[#1E0A3C] no-underline hover:text-coral max-[360px]:hidden"
-                >
+                <LinkButton href="/login" variant="primary" size="sm">
                   {t.login}
-                </Link>
-                <LinkButton href="/register" variant="primary" size="sm">
-                  {t.signup}
                 </LinkButton>
               </>
             )}
 
-            <ThemeToggle />
+            <ThemeToggle copy={getDictionary(locale).theme} />
             <LanguageMenu current={locale} />
           </nav>
         </div>

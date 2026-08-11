@@ -197,17 +197,24 @@ export function TicketScanner({
 
   const startCamera = useCallback(async () => {
     setCameraError(null);
+    // Reveal the <video> before touching it. It lives in a `hidden` wrapper
+    // until then, and a display:none video is one mobile browsers will not
+    // decode frames from — play() either rejects or readyState never reaches
+    // HAVE_ENOUGH_DATA, so the scanner sat there seeing nothing.
+    setScanning(true);
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
+    let stream: MediaStream | null = null;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
+      stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
         audio: false,
       });
-      streamRef.current = stream;
       const video = videoRef.current;
-      if (!video) return;
+      if (!video) throw new Error('Video element is gone.');
+      streamRef.current = stream;
       video.srcObject = stream;
       await video.play();
-      setScanning(true);
 
       const track = stream.getVideoTracks()[0];
       setTorchAvailable(
@@ -267,6 +274,9 @@ export function TicketScanner({
       };
       rafRef.current = requestAnimationFrame(tick);
     } catch {
+      // Hand the camera back rather than leaving a live track with no preview.
+      stream?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
       setCameraError(t.cameraError);
       setScanning(false);
     }

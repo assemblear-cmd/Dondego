@@ -26,3 +26,4 @@ export { Card } from './Card';
 export type { CardProps } from './Card';
 export { Container } from './Container';
 export type { ContainerProps } from './Container';
+export { scrollStrip, scrollStripItem } from './strip';

@@ -3,14 +3,16 @@ import { notFound, redirect } from 'next/navigation';
 import QRCode from 'qrcode';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
+import { isAdmin } from '@/lib/authz';
 import { eventLocationLine } from '@/lib/event-display';
 import { qrPayloadForToken } from '@/lib/tickets/tokens';
+import { isTicketLive, ownsTicket } from '@/lib/tickets/my-tickets';
 import { formatDateTime } from '@/lib/format';
 import { Card, Container } from '@/components/ui';
-import { StatusBadge } from '@/components/organizer/StatusBadge';
+import { TicketStatusBadge } from '@/components/tickets/TicketStatusBadge';
 import { TicketScreenAwake } from '@/components/tickets/TicketScreenAwake';
 import { getLocale } from '@/i18n/getLocale';
-import { getOrganizerCopy, ticketStateWord } from '@/i18n/organizer';
+import { getDictionary } from '@/i18n/config';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,13 +25,14 @@ export default async function TicketDetailPage({ params }: { params: { id: strin
   if (!user) redirect(`/login?redirect=/account/tickets/${params.id}`);
 
   const locale = getLocale();
-  const t = getOrganizerCopy(locale);
+  const t = getDictionary(locale).tickets;
 
   const ticket = await prisma.ticket.findUnique({
     where: { id: params.id },
     include: {
       event: {
         select: {
+          id: true,
           title: true,
           startsAt: true,
           venue: true,
@@ -38,19 +41,16 @@ export default async function TicketDetailPage({ params }: { params: { id: strin
         },
       },
       ticketType: { select: { name: true } },
-      order: { select: { buyerEmail: true, userId: true } },
+      order: { select: { id: true, buyerEmail: true, userId: true } },
     },
   });
   if (!ticket) notFound();
 
-  const owns =
-    ticket.ownerUserId === user.id ||
-    ticket.order.userId === user.id ||
-    ticket.order.buyerEmail.toLowerCase() === user.email.toLowerCase() ||
-    user.role === 'admin';
-  if (!owns) notFound();
+  // An admin can open any ticket to settle a dispute at the door; everyone
+  // else only ever sees their own.
+  if (!ownsTicket(ticket, user) && !isAdmin(user)) notFound();
 
-  const live = ticket.status === 'ISSUED' || ticket.status === 'CHECKED_IN';
+  const live = isTicketLive(ticket.status);
   const qrSvg = live
     ? await QRCode.toString(qrPayloadForToken(ticket.token), {
         type: 'svg',
@@ -69,11 +69,17 @@ export default async function TicketDetailPage({ params }: { params: { id: strin
         href="/organizer/tickets"
         className="mb-4 inline-block text-sm font-semibold text-muted no-underline hover:text-coral"
       >
-        {t.ticketDetail.back}
+        ← {t.back}
       </Link>
+
       <Card className="space-y-4 p-6 text-center">
         <div>
-          <h1 className="text-xl font-bold text-ink">{ticket.event.title}</h1>
+          <Link
+            href={`/events/${ticket.event.id}`}
+            className="text-xl font-bold text-ink no-underline hover:text-coral"
+          >
+            <h1>{ticket.event.title}</h1>
+          </Link>
           <p className="mt-1 text-sm text-muted">
             {ticket.ticketType.name} · {formatDateTime(ticket.event.startsAt, locale)}
           </p>
@@ -81,13 +87,11 @@ export default async function TicketDetailPage({ params }: { params: { id: strin
         </div>
 
         <div className="flex justify-center">
-          <StatusBadge status={ticket.status} locale={locale} kind="generic" />
+          <TicketStatusBadge status={ticket.status} locale={locale} />
         </div>
 
         {!live || !qrSvg ? (
-          <p className="text-sm text-muted">
-            {t.ticketDetail.qrDisabled(ticketStateWord(ticket.status, locale))}
-          </p>
+          <p className="text-sm text-muted">{t.qrDisabled}</p>
         ) : (
           <>
             {/* The screen is the ticket: keep it awake while the QR shows. */}
@@ -98,17 +102,28 @@ export default async function TicketDetailPage({ params }: { params: { id: strin
               // own token — no user-controlled markup.
               dangerouslySetInnerHTML={{ __html: qrSvg }}
             />
-            <p className="text-xs text-muted">{t.ticketDetail.brightness}</p>
+            <p className="text-xs text-muted">{t.brightness}</p>
             <p className="break-all text-xs text-muted">
-              {t.ticketDetail.manualCode} {qrPayloadForToken(ticket.token)}
+              {t.manualCode}: {qrPayloadForToken(ticket.token)}
             </p>
             {ticket.status === 'CHECKED_IN' && ticket.checkedInAt && (
               <p className="text-sm font-semibold text-amber-700 dark:text-amber-400">
-                {t.ticketDetail.checkedInAt(formatDateTime(ticket.checkedInAt, locale))}
+                {t.checkedInAt} {formatDateTime(ticket.checkedInAt, locale)}
               </p>
             )}
           </>
         )}
+
+        <div className="border-t border-ink/5 pt-4 text-xs text-muted">
+          {ticket.attendeeName && (
+            <p>
+              {t.attendee}: {ticket.attendeeName}
+            </p>
+          )}
+          <p className="break-all">
+            {t.orderRef}: {ticket.order.id}
+          </p>
+        </div>
       </Card>
     </Container>
   );

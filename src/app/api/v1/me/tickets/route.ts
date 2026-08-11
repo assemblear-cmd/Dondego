@@ -4,11 +4,12 @@ import { prisma } from '@/lib/prisma';
 import { errorHandler } from '@/lib/api-error';
 import { requireUser } from '@/lib/authz';
 import { parsePagination } from '@/lib/mobile/events';
+import { myTicketsWhere } from '@/lib/tickets/my-tickets';
 
-// "My tickets" list. Ownership matches the web account page: ticket owner,
-// order owner, or buyer-email match (guest purchases picked up after
-// registration). Tokens are never included in list responses — the QR
-// payload only ships from the single-ticket endpoint.
+// "My tickets" list. Ownership is the shared `myTicketsWhere` rule the web
+// account page uses: ticket owner, order owner, or buyer-email match (guest
+// purchases picked up after registration). Tokens are never included in list
+// responses — the QR payload only ships from the single-ticket endpoint.
 
 export async function GET(req: NextRequest) {
   try {
@@ -22,11 +23,7 @@ export async function GET(req: NextRequest) {
 
     const now = new Date();
     const where: Prisma.TicketWhereInput = {
-      OR: [
-        { ownerUserId: user.id },
-        { order: { userId: user.id } },
-        { order: { buyerEmail: { equals: user.email, mode: 'insensitive' } } },
-      ],
+      ...myTicketsWhere(user),
       ...(scope === 'upcoming' ? { event: { startsAt: { gte: now } } } : {}),
       ...(scope === 'past' ? { event: { startsAt: { lt: now } } } : {}),
     };

@@ -30,6 +30,18 @@ data class TicketSummary(
     val event: TicketEventInfo,
 )
 
+/**
+ * Outcome of taking tickets for a DondeGO event. A free order comes back
+ * [issued] — the tickets already exist under "My tickets" and there is nothing
+ * left to pay. A payable order carries a [paymentUrl] instead, which has to
+ * open in a browser because card entry never happens in-app.
+ */
+data class TicketClaim(
+    val orderId: String,
+    val issued: Boolean,
+    val paymentUrl: String?,
+)
+
 data class TicketDetail(
     val id: String,
     val status: TicketStatus,

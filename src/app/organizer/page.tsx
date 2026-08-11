@@ -58,16 +58,28 @@ export default async function OrganizerDashboardPage() {
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-bold text-ink">{t.dashboard.title}</h1>
-        <div className="flex flex-wrap gap-2">
-          <LinkButton href="/organizer/events/new" variant="primary" size="sm">
+        {/* The app's console gives "Create event" the whole row and pairs the
+            scanner and payouts underneath it. Three links on one phone line
+            read as a squeezed sentence, so the web does the same thing. */}
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+          <LinkButton
+            href="/organizer/events/new"
+            variant="primary"
+            size="sm"
+            className="w-full sm:w-auto"
+          >
             {t.dashboard.createEvent}
           </LinkButton>
-          <LinkButton href="/organizer/scanner" variant="ghost" size="sm">
-            {t.dashboard.openScanner}
-          </LinkButton>
-          <LinkButton href="/organizer/payouts" variant="ghost" size="sm">
-            {t.dashboard.payouts}
-          </LinkButton>
+          {/* `sm:contents` drops the pairing wrapper again, so on a desktop the
+              three buttons sit on one line as before. */}
+          <div className="grid grid-cols-2 gap-2 sm:contents">
+            <LinkButton href="/organizer/scanner" variant="secondary" size="sm">
+              {t.dashboard.openScanner}
+            </LinkButton>
+            <LinkButton href="/organizer/payouts" variant="secondary" size="sm">
+              {t.dashboard.payouts}
+            </LinkButton>
+          </div>
         </div>
       </div>
 

@@ -71,10 +71,14 @@ export function ModerationActions({ eventId, status }: { eventId: string; status
       <Field label="Notes (required for rejection, shown to the organizer)">
         <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Reason / comment" />
       </Field>
-      <div className="flex flex-wrap gap-2">
+      {/* Full-width buttons stacked on a phone — the app's console gives every
+          action the whole row, and "Reject" is not something to hit by accident
+          off the edge of a wrapped line. */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         {actions.map(({ action, label }) => (
           <Button
             key={action}
+            className="w-full sm:w-auto"
             variant={action === 'reject' || action === 'archive' ? 'secondary' : 'primary'}
             size="sm"
             disabled={busy !== null}

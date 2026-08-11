@@ -1,0 +1,66 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+
+// Logging in is the single door for a logged-out visitor: the header offers
+// only "Create event" and "Log in", and signing up lives under the login form.
+const { getCurrentUser } = vi.hoisted(() => ({ getCurrentUser: vi.fn() }));
+
+vi.mock('@/lib/auth', () => ({ getCurrentUser }));
+vi.mock('@/i18n/getLocale', () => ({ getLocale: () => 'en' }));
+// The header and the auth form both mount client components that reach for the
+// router and the query string, neither of which exists outside a real render.
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
+  usePathname: () => '/',
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+import { Header } from '@/components/layout/Header';
+import { AuthForm } from '@/components/auth/AuthForm';
+import { getDictionary } from '@/i18n/config';
+
+// The locale mock above pins the render to English, so the assertions read the
+// English wording rather than the site default (Spanish).
+const authCopy = getDictionary('en').auth;
+
+describe('header for a logged-out visitor', () => {
+  beforeEach(() => {
+    getCurrentUser.mockReset();
+    getCurrentUser.mockResolvedValue(null);
+  });
+
+  it('offers Create event and Log in, and nothing else to sign up with', async () => {
+    const html = renderToStaticMarkup(await Header());
+
+    expect(html).toContain('Create event');
+    expect(html).toContain('Log in');
+    expect(html).not.toContain('Sign up');
+    expect(html).not.toContain('href="/register"');
+  });
+
+  it('sends both doors to the pages that own them', async () => {
+    const html = renderToStaticMarkup(await Header());
+
+    expect(html).toContain('href="/login"');
+    expect(html).toContain('href="/organizer/events/new"');
+  });
+});
+
+describe('login form', () => {
+  it('carries the Sign up button below the credential fields', () => {
+    const html = renderToStaticMarkup(<AuthForm mode="login" copy={authCopy} />);
+
+    expect(html).toContain('Sign up');
+    expect(html).toContain('href="/register"');
+    // The button sits after the password field, not above it.
+    expect(html.indexOf('id="password"')).toBeLessThan(html.indexOf('Sign up'));
+  });
+
+  it('names the credential fields so a password manager can fill and save them', () => {
+    const html = renderToStaticMarkup(<AuthForm mode="login" copy={authCopy} />);
+
+    expect(html).toContain('name="email"');
+    expect(html).toContain('autoComplete="email"');
+    expect(html).toContain('name="password"');
+    expect(html).toContain('autoComplete="current-password"');
+  });
+});

@@ -55,6 +55,7 @@ import dondeg.app.core.designsystem.formatMoney
 import dondeg.app.core.designsystem.priceLabel
 import dondeg.app.core.model.EventDetail
 import dondeg.app.core.model.EventKind
+import dondeg.app.core.model.SessionUser
 import dondeg.app.core.model.TicketTypeInfo
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -70,16 +71,18 @@ fun EventDetailScreen(
     kind: EventKind,
     id: String,
     repository: EventsRepository,
-    currentUserId: String?,
+    viewer: SessionUser?,
     nativeWebUrl: (String) -> String,
     onOpenExternal: (String) -> Unit,
     onOpenOrganizer: (String) -> Unit,
+    onOpenTickets: () -> Unit,
     onBack: () -> Unit,
 ) {
     val viewModel = viewModel(key = "$kind/$id") {
         EventDetailViewModel(repository, kind, id)
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val claim by viewModel.claim.collectAsStateWithLifecycle()
 
     Column(
         modifier = Modifier
@@ -141,10 +144,15 @@ fun EventDetailScreen(
             }
             is EventDetailUiState.Content -> DetailContent(
                 detail = current.detail,
-                currentUserId = currentUserId,
+                viewer = viewer,
+                claim = claim,
                 nativeWebUrl = nativeWebUrl,
+                onGetTickets = { ticketType ->
+                    if (viewer != null) viewModel.claimTickets(viewer, ticketType)
+                },
                 onOpenExternal = onOpenExternal,
                 onOpenOrganizer = onOpenOrganizer,
+                onOpenTickets = onOpenTickets,
             )
         }
     }
@@ -153,14 +161,17 @@ fun EventDetailScreen(
 @Composable
 private fun DetailContent(
     detail: EventDetail,
-    currentUserId: String?,
+    viewer: SessionUser?,
+    claim: ClaimUiState,
     nativeWebUrl: (String) -> String,
+    onGetTickets: (TicketTypeInfo) -> Unit,
     onOpenExternal: (String) -> Unit,
     onOpenOrganizer: (String) -> Unit,
+    onOpenTickets: () -> Unit,
 ) {
     val isOwner = detail.kind == EventKind.Native &&
-        currentUserId != null &&
-        detail.organizer?.id == currentUserId
+        viewer != null &&
+        detail.organizer?.id == viewer.id
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -273,8 +284,12 @@ private fun DetailContent(
             if (detail.kind == EventKind.Native) {
                 NativeTicketsSection(
                     detail = detail,
+                    claim = claim,
+                    canClaimInApp = viewer != null,
                     nativeWebUrl = nativeWebUrl,
+                    onGetTickets = onGetTickets,
                     onOpenExternal = onOpenExternal,
+                    onOpenTickets = onOpenTickets,
                 )
             } else {
                 ScrapedSourceSection(detail = detail, onOpenExternal = onOpenExternal)
@@ -301,9 +316,20 @@ private fun DetailContent(
 @Composable
 private fun NativeTicketsSection(
     detail: EventDetail,
+    claim: ClaimUiState,
+    canClaimInApp: Boolean,
     nativeWebUrl: (String) -> String,
+    onGetTickets: (TicketTypeInfo) -> Unit,
     onOpenExternal: (String) -> Unit,
+    onOpenTickets: () -> Unit,
 ) {
+    // The one type this button acts on: the cheapest that is actually on sale.
+    // A free seat wins outright, which is what makes the in-app path possible.
+    val claimable = detail.ticketTypes
+        .filter { it.onSaleNow && it.remaining > 0 }
+        .minByOrNull { it.priceMinor }
+    val freeSeat = claimable != null && claimable.priceMinor <= 0L
+
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (detail.ticketTypes.isNotEmpty()) {
             Text(
@@ -316,19 +342,68 @@ private fun NativeTicketsSection(
                 TicketTypeRow(ticketType = ticketType)
             }
         }
+
+        if (claim is ClaimUiState.Issued) {
+            // The ticket exists now; the only thing left to offer is the way
+            // to look at it.
+            Text(
+                text = stringResource(R.string.event_detail_claimed),
+                style = MaterialTheme.typography.bodyMedium,
+                color = DondeGoSuccess,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Button(onClick = onOpenTickets, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.event_detail_open_tickets))
+            }
+            return@Column
+        }
+
+        val working = claim is ClaimUiState.Working
         Button(
             onClick = {
-                // Web checkout preserves every backend rule (order → Stripe →
-                // webhook = payment truth). Native PaymentSheet is next phase.
-                val rawId = detail.id.removePrefix("event_")
-                onOpenExternal(nativeWebUrl("/events/$rawId"))
+                // A free seat is issued through the app's own checkout call.
+                // Anything payable, and anyone not signed in, still goes to the
+                // web page — card entry never happens in-app, and the backend
+                // stays the single owner of order → Stripe → webhook.
+                if (canClaimInApp && freeSeat && claimable != null) {
+                    onGetTickets(claimable)
+                } else {
+                    val rawId = detail.id.removePrefix("event_")
+                    onOpenExternal(nativeWebUrl("/events/$rawId"))
+                }
             },
+            enabled = !working,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(stringResource(R.string.event_detail_buy_dondego))
+            if (working) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                )
+                Spacer(modifier = Modifier.size(8.dp))
+                Text(stringResource(R.string.event_detail_getting_tickets))
+            } else {
+                Text(stringResource(R.string.event_detail_get_tickets))
+            }
         }
+
+        if (claim is ClaimUiState.Failed) {
+            Text(
+                text = claim.message.ifBlank { stringResource(R.string.event_detail_claim_failed) },
+                style = MaterialTheme.typography.bodySmall,
+                color = DondeGoCoral,
+            )
+        }
+
         Text(
-            text = stringResource(R.string.event_detail_buy_note),
+            text = stringResource(
+                if (!canClaimInApp && freeSeat) {
+                    R.string.event_detail_sign_in_note
+                } else {
+                    R.string.event_detail_buy_note
+                },
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -447,6 +522,14 @@ private sealed interface EventDetailUiState {
     data class Error(val message: String) : EventDetailUiState
 }
 
+/** Progress of the in-app "Get tickets" action. */
+private sealed interface ClaimUiState {
+    data object Idle : ClaimUiState
+    data object Working : ClaimUiState
+    data object Issued : ClaimUiState
+    data class Failed(val message: String) : ClaimUiState
+}
+
 private class EventDetailViewModel(
     private val repository: EventsRepository,
     private val kind: EventKind,
@@ -455,8 +538,46 @@ private class EventDetailViewModel(
     private val _state = MutableStateFlow<EventDetailUiState>(EventDetailUiState.Loading)
     val state: StateFlow<EventDetailUiState> = _state
 
+    private val _claim = MutableStateFlow<ClaimUiState>(ClaimUiState.Idle)
+    val claim: StateFlow<ClaimUiState> = _claim
+
     init {
         load()
+    }
+
+    /**
+     * Takes one free seat for the signed-in viewer. Guarded against a double
+     * tap, because a second order would eat a second seat of the attendee's
+     * allowance before the first one finished.
+     */
+    fun claimTickets(viewer: SessionUser, ticketType: TicketTypeInfo) {
+        if (_claim.value is ClaimUiState.Working || _claim.value is ClaimUiState.Issued) return
+        viewModelScope.launch {
+            _claim.value = ClaimUiState.Working
+            val result = repository.claimTickets(
+                eventId = id,
+                buyerName = viewer.name,
+                buyerEmail = viewer.email,
+                ticketTypeId = ticketType.id,
+            )
+            _claim.value = when (result) {
+                is ApiResult.Success ->
+                    if (result.value.issued) {
+                        // Seats came out of inventory — the remaining counts on
+                        // screen are stale until the event reloads.
+                        load()
+                        ClaimUiState.Issued
+                    } else {
+                        // Payable after all — the price changed between the
+                        // screen loading and the tap. Say it did not work
+                        // rather than claim a ticket that nobody paid for.
+                        ClaimUiState.Failed("")
+                    }
+                is ApiResult.HttpError -> ClaimUiState.Failed(result.message)
+                is ApiResult.NetworkError -> ClaimUiState.Failed(result.throwable.message.orEmpty())
+                is ApiResult.UnknownError -> ClaimUiState.Failed(result.throwable.message.orEmpty())
+            }
+        }
     }
 
     fun load() {
