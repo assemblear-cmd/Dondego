@@ -24,25 +24,14 @@ export type OrganizerCopy = {
   };
   dashboard: {
     title: string;
-    createEvent: string;
+    settings: string;
     openScanner: string;
-    payouts: string;
+    finance: string;
     ticketsSold: string;
     checkedIn: string;
-    grossRevenue: string;
-    commission: string;
-    netRevenue: string;
-    pendingBalance: string;
-    availableBalance: string;
-    paidOut: string;
     yourEvents: string;
     allEvents: string;
     noEvents: string;
-    payoutRequests: string;
-    noPayoutRequests: string;
-    promotionOrders: string;
-    noPromotionOrders: string;
-    itemCount: (count: number) => string;
   };
   events: {
     title: string;
@@ -127,10 +116,12 @@ export type OrganizerCopy = {
   };
   payouts: {
     title: string;
+    grossRevenue: string;
+    commission: string;
+    netRevenue: string;
     pendingBalance: string;
     availableBalance: string;
     paidOut: string;
-    lifetimeNet: string;
     intro: string;
     completedEvents: string;
     empty: string;
@@ -169,7 +160,6 @@ export type OrganizerCopy = {
     back: string;
     qrDisabled: (status: string) => string;
     brightness: string;
-    manualCode: string;
     checkedInAt: (when: string) => string;
   };
   form: {
@@ -309,32 +299,20 @@ const es: OrganizerCopy = {
     dashboard: 'Panel',
     events: 'Eventos',
     scanner: 'Escáner',
-    payouts: 'Pagos',
+    payouts: 'Finanzas',
     myTickets: 'Mis entradas',
     metaTitle: 'Organizador',
   },
   dashboard: {
     title: 'Panel del organizador',
-    createEvent: 'Crear evento',
+    settings: 'Ajustes',
     openScanner: 'Abrir escáner',
-    payouts: 'Pagos',
+    finance: 'Finanzas',
     ticketsSold: 'Entradas vendidas',
     checkedIn: 'Validadas',
-    grossRevenue: 'Ingresos brutos',
-    commission: 'Comisión DondeGO (10%)',
-    netRevenue: 'Ingresos netos',
-    pendingBalance: 'Saldo pendiente',
-    availableBalance: 'Saldo disponible',
-    paidOut: 'Pagado',
     yourEvents: 'Tus eventos',
     allEvents: 'Todos los eventos →',
     noEvents: 'Aún no tienes eventos. Crea el primero para empezar a vender entradas.',
-    payoutRequests: 'Solicitudes de pago',
-    noPayoutRequests: 'Aún no hay solicitudes de pago.',
-    promotionOrders: 'Órdenes de promoción',
-    noPromotionOrders:
-      'Aún no hay órdenes de promoción. Compra un bloque de portada o servicios promocionales desde la página de un evento.',
-    itemCount: (count) => `${count} ${count === 1 ? 'ítem' : 'ítems'}`,
   },
   events: {
     title: 'Tus eventos',
@@ -425,11 +403,13 @@ const es: OrganizerCopy = {
     cancelFailed: 'No se pudo cancelar el pago.',
   },
   payouts: {
-    title: 'Pagos',
+    title: 'Finanzas',
+    grossRevenue: 'Ingresos brutos',
+    commission: 'Comisión DondeGO (10%)',
+    netRevenue: 'Ingresos netos',
     pendingBalance: 'Saldo pendiente',
     availableBalance: 'Saldo disponible',
     paidOut: 'Pagado',
-    lifetimeNet: 'Ingresos netos históricos',
     intro:
       'Los pagos se solicitan por cada evento completado desde su página de Finanzas. DondeGO revisa cada solicitud y transfiere manualmente; los pagos automáticos con Stripe Connect están en la hoja de ruta.',
     completedEvents: 'Eventos completados:',
@@ -472,7 +452,6 @@ const es: OrganizerCopy = {
     back: '← Mis entradas',
     qrDisabled: (status) => `Esta entrada está ${status} — el código QR está desactivado.`,
     brightness: 'Sube el brillo de la pantalla antes de llegar a la puerta.',
-    manualCode: 'Código manual:',
     checkedInAt: (when) => `Check-in realizado ${when}`,
   },
   form: {
@@ -626,32 +605,20 @@ const en: OrganizerCopy = {
     dashboard: 'Dashboard',
     events: 'Events',
     scanner: 'Scanner',
-    payouts: 'Payouts',
+    payouts: 'Finance',
     myTickets: 'My tickets',
     metaTitle: 'Organizer',
   },
   dashboard: {
     title: 'Organizer dashboard',
-    createEvent: 'Create event',
+    settings: 'Settings',
     openScanner: 'Open scanner',
-    payouts: 'Payouts',
+    finance: 'Finance',
     ticketsSold: 'Tickets sold',
     checkedIn: 'Checked in',
-    grossRevenue: 'Gross revenue',
-    commission: 'DondeGO commission (10%)',
-    netRevenue: 'Net revenue',
-    pendingBalance: 'Pending balance',
-    availableBalance: 'Available balance',
-    paidOut: 'Paid out',
     yourEvents: 'Your events',
     allEvents: 'All events →',
     noEvents: 'No events yet. Create your first event to start selling tickets.',
-    payoutRequests: 'Payout requests',
-    noPayoutRequests: 'No payout requests yet.',
-    promotionOrders: 'Promotion orders',
-    noPromotionOrders:
-      'No promotion orders yet. Buy a homepage tile or promo services from an event page.',
-    itemCount: (count) => `${count} item${count === 1 ? '' : 's'}`,
   },
   events: {
     title: 'Your events',
@@ -741,11 +708,13 @@ const en: OrganizerCopy = {
     cancelFailed: 'Could not cancel the payout.',
   },
   payouts: {
-    title: 'Payouts',
+    title: 'Finance',
+    grossRevenue: 'Gross revenue',
+    commission: 'DondeGO commission (10%)',
+    netRevenue: 'Net revenue',
     pendingBalance: 'Pending balance',
     availableBalance: 'Available balance',
     paidOut: 'Paid out',
-    lifetimeNet: 'Lifetime net revenue',
     intro:
       'Payouts are requested per completed event from its Finance page. DondeGO reviews each request and transfers manually; automated Stripe Connect payouts are on the roadmap.',
     completedEvents: 'Completed events:',
@@ -788,7 +757,6 @@ const en: OrganizerCopy = {
     back: '← My tickets',
     qrDisabled: (status) => `This ticket is ${status} — the QR code is disabled.`,
     brightness: 'Turn your screen brightness up before you reach the door.',
-    manualCode: 'Manual code:',
     checkedInAt: (when) => `Checked in at ${when}`,
   },
   form: {

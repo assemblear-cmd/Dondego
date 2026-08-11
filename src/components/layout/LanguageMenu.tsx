@@ -14,9 +14,11 @@ const localeFlags: Record<Locale, string> = {
 // by the `locales` list, so adding a language needs no change here.
 export function LanguageMenu({
   current,
+  label,
   buttonClassName = 'flex items-center gap-1 text-sm font-medium text-[#39364F] no-underline hover:text-coral',
 }: {
   current: Locale;
+  label?: string;
   buttonClassName?: string;
 }) {
   const router = useRouter();
@@ -48,7 +50,7 @@ export function LanguageMenu({
         className={buttonClassName}
       >
         <span aria-hidden className="text-lg leading-none">{localeFlags[current]}</span>
-        <span className="sr-only">{localeNames[current]}</span>
+        <span className={label ? undefined : 'sr-only'}>{label ?? localeNames[current]}</span>
       </button>
       {open && (
         <ul

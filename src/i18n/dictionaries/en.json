@@ -58,7 +58,6 @@
     "ticketLabel": "Ticket",
     "qrDisabled": "The QR code for this ticket is disabled.",
     "brightness": "Turn your screen brightness up before you reach the door.",
-    "manualCode": "Manual code",
     "checkedInAt": "Checked in at",
     "orderRef": "Order",
     "attendee": "Attendee"

@@ -38,8 +38,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Account-wide payouts. Requests are created from an event's finance tab; this
- * screen lists them and can cancel one DondeGO has not approved yet —
+ * Account-wide Finance. Requests are created from an event's finance tab; this
+ * screen contains every amount and can cancel one DondeGO has not approved yet —
  * cancelling releases the ledger hold back into the available balance, which
  * the backend does inside a transaction.
  */
@@ -89,10 +89,12 @@ private fun PayoutsContent(
     onOpenEvent: (String) -> Unit,
 ) {
     val stats = listOf(
+        stringResource(R.string.organizer_stat_gross) to clp(data.balances.grossClp),
+        stringResource(R.string.organizer_stat_commission) to clp(data.balances.commissionClp),
+        stringResource(R.string.organizer_stat_net) to clp(data.balances.netClp),
         stringResource(R.string.organizer_balance_pending) to clp(data.balances.pendingClp),
         stringResource(R.string.organizer_balance_available) to clp(data.balances.availableClp),
         stringResource(R.string.organizer_balance_paid_out) to clp(data.balances.paidOutClp),
-        stringResource(R.string.organizer_balance_lifetime) to clp(data.balances.netClp),
     )
 
     LazyColumn(

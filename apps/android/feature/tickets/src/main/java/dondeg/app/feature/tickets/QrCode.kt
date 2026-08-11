@@ -35,7 +35,7 @@ fun encodeQrBitmap(payload: String): Bitmap? {
         QRCodeWriter().encode(payload, BarcodeFormat.QR_CODE, 0, 0, hints)
     } catch (_: WriterException) {
         // An unencodable payload is a server bug, not something the ticket
-        // holder can act on; the screen falls back to the manual code.
+        // holder can act on; the screen shows a concise retry message.
         return null
     } catch (_: IllegalArgumentException) {
         return null

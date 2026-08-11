@@ -18,8 +18,6 @@ export type TicketEmailInput = {
   location: string;
   ticketTypeName: string;
   attendeeName: string | null;
-  /** Human-readable fallback code, e.g. "DGO1.<token>". */
-  manualCode: string;
   /** Absolute URL of the ticket page on the site. */
   ticketUrl: string;
   /** True when the QR is attached inline and can be referenced by `cid:`. */
@@ -67,8 +65,7 @@ export function renderTicketEmail(input: TicketEmailInput): RenderedEmail {
     '',
     input.hasQrImage
       ? 'Your QR code is attached to this email. Show it at the entrance.'
-      : 'Show the code below at the entrance.',
-    `Code: ${input.manualCode}`,
+      : 'Open your ticket to display its QR code at the entrance.',
     '',
     `Open your ticket: ${input.ticketUrl}`,
     '',
@@ -93,7 +90,7 @@ export function renderTicketEmail(input: TicketEmailInput): RenderedEmail {
             </tr>`
     : `<tr>
               <td align="center" style="padding:24px 24px 4px 24px;font:400 13px/20px Helvetica,Arial,sans-serif;color:#6b7280;">
-                Show the code below at the entrance.
+                Open your ticket to display its QR code at the entrance.
               </td>
             </tr>`;
 
@@ -124,11 +121,6 @@ export function renderTicketEmail(input: TicketEmailInput): RenderedEmail {
               </td>
             </tr>
             ${qrBlock}
-            <tr>
-              <td align="center" style="padding:8px 24px 0 24px;font:400 12px/18px Helvetica,Arial,sans-serif;color:#9ca3af;word-break:break-all;">
-                ${escapeHtml(input.manualCode)}
-              </td>
-            </tr>
             <tr>
               <td style="padding:16px 24px 0 24px;font:400 14px/20px Helvetica,Arial,sans-serif;color:#374151;border-top:1px solid #e5e7eb;">
                 ${escapeHtml(input.ticketTypeName)}${holder ? ` — ${escapeHtml(holder)}` : ''}

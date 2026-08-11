@@ -75,11 +75,13 @@ describe('the organizer console for a free event', () => {
     expect(html).toContain('/organizer/events/evt-1/access');
   });
 
-  it('keeps every money figure for a paid event', async () => {
+  it('keeps paid-event amounts inside the Finance page', async () => {
     stubEvent(false);
     const html = renderToStaticMarkup(await OrganizerEventPage({ params: { id: 'evt-1' } }));
 
     expect(html).toContain('Evento de pago');
-    for (const label of MONEY_UI) expect(html).toContain(label);
+    expect(html).toContain('/organizer/events/evt-1/finance');
+    expect(html).toContain('Finanzas');
+    for (const label of MONEY_UI.slice(0, 3)) expect(html).not.toContain(label);
   });
 });

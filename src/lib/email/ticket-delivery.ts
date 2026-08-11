@@ -34,8 +34,7 @@ async function qrAttachmentFor(token: string) {
       contentId: QR_CONTENT_ID,
     };
   } catch (error) {
-    // A missing image still leaves a usable ticket: the manual code and the
-    // link to the ticket page carry the same token.
+    // A missing attachment still leaves a usable ticket through its page.
     console.error('[email] QR render failed:', error);
     return null;
   }
@@ -142,7 +141,6 @@ async function deliverTickets(where: Prisma.TicketWhereInput, take?: number): Pr
         location: eventLocationLine(ticket.event),
         ticketTypeName: ticket.ticketType.name,
         attendeeName: ticket.attendeeName ?? ticket.order.buyerName,
-        manualCode: qrPayloadForToken(ticket.token),
         ticketUrl: `${appUrl}/account/tickets/${ticket.id}`,
         hasQrImage: attachment !== null,
       });

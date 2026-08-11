@@ -8,6 +8,7 @@
     <string name="organizer_dashboard_title">Panel del organizador</string>
     <string name="organizer_open_web">Abrir en la web</string>
     <string name="organizer_scan">Escanear entradas</string>
+    <string name="organizer_settings">Ajustes</string>
 
     <!-- Comunes -->
     <string name="organizer_retry">Reintentar</string>
@@ -30,7 +31,8 @@
 
     <!-- Panel -->
     <string name="organizer_create_event">Crear evento</string>
-    <string name="organizer_payouts">Pagos</string>
+    <string name="organizer_payouts">Finanzas</string>
+    <string name="organizer_finance">Finanzas</string>
     <string name="organizer_stat_tickets_sold">Entradas vendidas</string>
     <string name="organizer_stat_checked_in">Ingresados</string>
     <string name="organizer_stat_gross">Ingresos brutos</string>
@@ -107,7 +109,7 @@
     <string name="organizer_payout_locked">Los pagos se habilitan cuando DondeGO marca el evento como completado. Hasta entonces el neto queda en el saldo pendiente.</string>
     <string name="organizer_payout_none_available">No hay saldo disponible para este evento.</string>
     <string name="organizer_payout_cancel">Cancelar solicitud</string>
-    <string name="organizer_payouts_title">Pagos</string>
+    <string name="organizer_payouts_title">Finanzas</string>
     <string name="organizer_payouts_body">Los pagos se solicitan por evento completado desde su pestaña de Finanzas. DondeGO revisa cada solicitud y transfiere manualmente.</string>
     <string name="organizer_balance_pending">Saldo pendiente</string>
     <string name="organizer_balance_available">Saldo disponible</string>

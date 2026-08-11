@@ -58,7 +58,6 @@
     "ticketLabel": "Entrada",
     "qrDisabled": "El código QR de esta entrada está desactivado.",
     "brightness": "Sube el brillo de la pantalla antes de llegar a la entrada.",
-    "manualCode": "Código manual",
     "checkedInAt": "Ingresaste el",
     "orderRef": "Orden",
     "attendee": "Asistente"

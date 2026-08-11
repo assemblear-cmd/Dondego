@@ -8,6 +8,7 @@
     <string name="organizer_dashboard_title">Organizer dashboard</string>
     <string name="organizer_open_web">Open on the web</string>
     <string name="organizer_scan">Scan tickets</string>
+    <string name="organizer_settings">Settings</string>
 
     <!-- Shared -->
     <string name="organizer_retry">Try again</string>
@@ -30,7 +31,8 @@
 
     <!-- Dashboard -->
     <string name="organizer_create_event">Create event</string>
-    <string name="organizer_payouts">Payouts</string>
+    <string name="organizer_payouts">Finance</string>
+    <string name="organizer_finance">Finance</string>
     <string name="organizer_stat_tickets_sold">Tickets sold</string>
     <string name="organizer_stat_checked_in">Checked in</string>
     <string name="organizer_stat_gross">Gross revenue</string>
@@ -110,7 +112,7 @@
     <string name="organizer_payout_locked">Payouts unlock after DondeGO marks the event completed. Until then the net revenue stays in the pending balance.</string>
     <string name="organizer_payout_none_available">No available balance for this event.</string>
     <string name="organizer_payout_cancel">Cancel request</string>
-    <string name="organizer_payouts_title">Payouts</string>
+    <string name="organizer_payouts_title">Finance</string>
     <string name="organizer_payouts_body">Payouts are requested per completed event from its Finance tab. DondeGO reviews each request and transfers manually.</string>
     <string name="organizer_balance_pending">Pending balance</string>
     <string name="organizer_balance_available">Available balance</string>

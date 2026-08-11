@@ -103,9 +103,6 @@ export default async function TicketDetailPage({ params }: { params: { id: strin
               dangerouslySetInnerHTML={{ __html: qrSvg }}
             />
             <p className="text-xs text-muted">{t.brightness}</p>
-            <p className="break-all text-xs text-muted">
-              {t.manualCode}: {qrPayloadForToken(ticket.token)}
-            </p>
             {ticket.status === 'CHECKED_IN' && ticket.checkedInAt && (
               <p className="text-sm font-semibold text-amber-700 dark:text-amber-400">
                 {t.checkedInAt} {formatDateTime(ticket.checkedInAt, locale)}

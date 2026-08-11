@@ -15,7 +15,6 @@ const base = {
   location: 'Bar Loreto, Loreto 435, Santiago',
   ticketTypeName: 'Free entry',
   attendeeName: 'Ana Rojas',
-  manualCode: 'DGO1.tok_demo_ticket',
   ticketUrl: 'https://dondego.cl/account/tickets/ckt_demo1',
   hasQrImage: true,
 };
@@ -47,11 +46,11 @@ describe('renderTicketEmail', () => {
     expect(html).not.toMatch(/<img[^>]+src="https?:/);
   });
 
-  it('falls back to the manual code when the QR image could not be built', () => {
+  it('falls back to the ticket page when the QR image could not be built', () => {
     const { html, text } = renderTicketEmail({ ...base, hasQrImage: false });
     expect(html).not.toContain('cid:');
-    expect(html).toContain('DGO1.tok_demo_ticket');
-    expect(text).toContain('DGO1.tok_demo_ticket');
+    expect(html).toContain('Open your ticket to display its QR code');
+    expect(text).toContain('Open your ticket to display its QR code');
   });
 
   it('always links back to the ticket page', () => {
