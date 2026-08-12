@@ -7,6 +7,7 @@ import { getDictionary } from '@/i18n/config';
 import { LanguageMenu } from './LanguageMenu';
 import { HeaderCalendarPicker } from './HeaderCalendarPicker';
 import { ThemeToggle } from './ThemeToggle';
+import { MobileMenu } from './MobileMenu';
 
 function SearchIcon({ className }: { className?: string }) {
   return (
@@ -28,33 +29,12 @@ function SearchIcon({ className }: { className?: string }) {
   );
 }
 
-function MenuIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M4 7h16" />
-      <path d="M4 12h16" />
-      <path d="M4 17h16" />
-    </svg>
-  );
-}
-
 export async function Header() {
   const user = await getCurrentUser();
   const locale = getLocale();
   const t = getDictionary(locale).nav;
   const mobileMenuItems = [
-    { label: t.login, href: '/login' },
+    ...(!user ? [{ label: t.login, href: '/login' }] : []),
     { label: t.myEvents, href: '/organizer/events' },
     { label: t.createEvent, href: '/organizer/events/new' },
     { label: t.calendar, href: '/calendario' },
@@ -62,7 +42,7 @@ export async function Header() {
   ];
 
   return (
-    <header id="top" className="sticky top-0 z-40 border-b border-neutral-800 bg-neutral-950 text-white sm:border-[#E7E2EF] sm:bg-white sm:text-[#1E0A3C]">
+    <header id="top" className="sticky top-0 z-40 border-b border-ink/15 bg-card text-ink">
       <Container>
         <div className="flex h-16 items-center gap-3 sm:gap-4">
           {/* Logo */}
@@ -94,54 +74,39 @@ export async function Header() {
           </form>
 
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:hidden">
-            <Link href="/" className="shrink-0 text-lg font-extrabold leading-none text-white no-underline">
+            <Link href="/" className="shrink-0 text-lg font-extrabold leading-none text-ink no-underline">
               Donde<span className="text-coral">GO</span>
             </Link>
             <form
               action="/events"
               method="get"
-              className="flex h-10 min-w-0 flex-1 items-center rounded-full border border-white/15 bg-white/10 px-2.5 text-white shadow-sm transition focus-within:border-coral"
+              className="flex h-10 min-w-0 flex-1 items-center rounded-full border border-ink/15 bg-surface px-2.5 text-ink shadow-sm transition focus-within:border-coral"
             >
-              <SearchIcon className="h-5 w-5 shrink-0 text-white/75" />
+              <SearchIcon className="h-5 w-5 shrink-0 text-muted" />
               <input
                 name="query"
                 type="text"
                 placeholder={t.mobileSearchPlaceholder}
                 aria-label={t.mobileSearchPlaceholder}
-                className="min-w-0 flex-1 bg-transparent px-1.5 text-sm font-semibold lowercase text-white placeholder:text-white/75 focus:outline-none"
+                className="min-w-0 flex-1 bg-transparent px-1.5 text-sm font-semibold lowercase text-ink placeholder:text-muted focus:outline-none"
               />
             </form>
             <LanguageMenu
               current={locale}
-              buttonClassName="flex shrink-0 items-center gap-1 text-sm font-semibold text-white no-underline hover:text-coral"
+              buttonClassName="flex shrink-0 items-center gap-1 text-sm font-semibold text-ink no-underline hover:text-coral"
             />
             <HeaderCalendarPicker
               className="block sm:hidden"
               label={t.calendar}
               locale={locale}
-              buttonClassName="grid h-10 w-10 shrink-0 place-items-center rounded-full text-white transition hover:text-coral"
+              buttonClassName="grid h-10 w-10 shrink-0 place-items-center rounded-full text-ink transition hover:text-coral"
             />
-            <details className="relative">
-              <summary
-                aria-label={t.menu}
-                className="grid h-10 w-10 cursor-pointer list-none place-items-center rounded-full text-white transition hover:text-coral [&::-webkit-details-marker]:hidden"
-              >
-                <MenuIcon />
-              </summary>
-              <div className="fixed left-0 right-0 top-16 z-50 min-h-[calc(100dvh-4rem)] bg-white text-black shadow-2xl">
-                <nav aria-label="Mobile menu" className="px-6 py-8">
-                  {mobileMenuItems.map((it) => (
-                    <Link
-                      key={it.href}
-                      href={it.href}
-                      className="block border-b border-black/15 py-5 text-lg font-medium lowercase tracking-tight text-black no-underline transition hover:bg-black hover:px-4 hover:text-white"
-                    >
-                      {it.label}
-                    </Link>
-                  ))}
-                </nav>
-              </div>
-            </details>
+            <MobileMenu
+              label={t.menu}
+              items={mobileMenuItems}
+              user={user ? { name: user.name, email: user.email } : null}
+              logoutLabel={t.logout}
+            />
           </div>
 
           {/* Nav */}
