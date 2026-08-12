@@ -27,6 +27,7 @@ export function MobileMenu({
   locale,
   calendarLabel,
   languageLabel,
+  showCalendar = true,
 }: {
   label: string;
   items: MenuItem[];
@@ -35,6 +36,7 @@ export function MobileMenu({
   locale: Locale;
   calendarLabel: string;
   languageLabel: string;
+  showCalendar?: boolean;
 }) {
   const detailsRef = useRef<HTMLDetailsElement>(null);
   const pathname = usePathname();
@@ -65,12 +67,14 @@ export function MobileMenu({
             label={languageLabel}
             buttonClassName="flex w-full items-center gap-3 border-b border-ink/15 py-5 text-left text-lg font-medium lowercase tracking-tight text-ink transition hover:bg-ink hover:px-4 hover:text-card"
           />
-          <HeaderCalendarPicker
-            label={calendarLabel}
-            locale={locale}
-            showLabel
-            buttonClassName="flex w-full items-center gap-3 border-b border-ink/15 py-5 text-left text-lg font-medium lowercase tracking-tight text-ink transition hover:bg-ink hover:px-4 hover:text-card"
-          />
+          {showCalendar && (
+            <HeaderCalendarPicker
+              label={calendarLabel}
+              locale={locale}
+              showLabel
+              buttonClassName="flex w-full items-center gap-3 border-b border-ink/15 py-5 text-left text-lg font-medium lowercase tracking-tight text-ink transition hover:bg-ink hover:px-4 hover:text-card"
+            />
+          )}
           {items.map((item) => (
             <Link
               key={item.href}

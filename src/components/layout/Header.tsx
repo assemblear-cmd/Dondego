@@ -31,6 +31,7 @@ function SearchIcon({ className }: { className?: string }) {
 
 export async function Header() {
   const user = await getCurrentUser();
+  const admin = isAdmin(user);
   const locale = getLocale();
   const t = getDictionary(locale).nav;
   const mobileMenuItems = [
@@ -45,7 +46,11 @@ export async function Header() {
       <Container>
         <div className="flex h-16 items-center gap-3 sm:gap-4">
           {/* Logo */}
-          <Link href="/" className="hidden shrink-0 text-xl font-extrabold text-[#1E0A3C] no-underline sm:block">
+          <Link
+            href="/"
+            data-header-contrast
+            className="hidden shrink-0 text-xl font-extrabold text-[#1E0A3C] no-underline dark:text-[#F4F2F8] sm:block"
+          >
             Donde<span className="text-coral">GO</span>
           </Link>
 
@@ -73,7 +78,11 @@ export async function Header() {
           </form>
 
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:hidden">
-            <Link href="/" className="shrink-0 text-lg font-extrabold leading-none text-ink no-underline">
+            <Link
+              href="/"
+              data-header-contrast
+              className="shrink-0 text-lg font-extrabold leading-none text-ink no-underline"
+            >
               Donde<span className="text-coral">GO</span>
             </Link>
             <form
@@ -98,12 +107,15 @@ export async function Header() {
               locale={locale}
               calendarLabel={t.calendar}
               languageLabel={t.language}
+              showCalendar={!admin}
             />
           </div>
 
           {/* Nav */}
           <nav className="ml-auto hidden items-center gap-3 sm:flex sm:gap-5">
-            <HeaderCalendarPicker className="hidden sm:block" label={t.calendar} locale={locale} />
+            {!admin && (
+              <HeaderCalendarPicker className="hidden sm:block" label={t.calendar} locale={locale} />
+            )}
             {user ? (
               <>
                 {/* Tickets the visitor bought live in the account, not in the
@@ -111,11 +123,12 @@ export async function Header() {
                     admins included, because admins buy tickets too. */}
                 <Link
                   href="/account/tickets"
-                  className="text-sm font-medium text-[#39364F] no-underline hover:text-coral"
+                  data-header-contrast
+                  className="text-sm font-medium text-[#1E0A3C] no-underline transition hover:text-coral dark:text-[#F4F2F8]"
                 >
                   {t.myTickets}
                 </Link>
-                {isAdmin(user) ? (
+                {admin ? (
                   <LinkButton href="/admin" variant="primary" size="sm">
                     Dashboard
                   </LinkButton>
@@ -123,7 +136,7 @@ export async function Header() {
                   <>
                     <Link
                       href="/organizer/events/new"
-                      className="hidden text-sm font-medium text-[#39364F] no-underline hover:text-coral md:inline"
+                      className="hidden text-sm font-medium text-[#1E0A3C] no-underline transition hover:text-coral dark:text-[#F4F2F8] md:inline"
                     >
                       {t.createEvent}
                     </Link>
@@ -133,7 +146,11 @@ export async function Header() {
                   </>
                 )}
                 <form action="/api/auth/logout" method="post">
-                  <button type="submit" className="text-sm font-medium text-[#1E0A3C] hover:text-coral">
+                  <button
+                    type="submit"
+                    data-header-contrast
+                    className="text-sm font-medium text-[#1E0A3C] transition hover:text-coral dark:text-[#F4F2F8]"
+                  >
                     {t.logout}
                   </button>
                 </form>
@@ -144,7 +161,7 @@ export async function Header() {
                     visitor only ever needs these two doors. */}
                 <Link
                   href="/organizer/events/new"
-                  className="hidden text-sm font-medium text-[#39364F] no-underline hover:text-coral md:inline"
+                  className="hidden text-sm font-medium text-[#1E0A3C] no-underline transition hover:text-coral dark:text-[#F4F2F8] md:inline"
                 >
                   {t.createEvent}
                 </Link>

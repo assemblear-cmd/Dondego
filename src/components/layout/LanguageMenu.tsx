@@ -15,7 +15,7 @@ const localeFlags: Record<Locale, string> = {
 export function LanguageMenu({
   current,
   label,
-  buttonClassName = 'flex items-center gap-1 text-sm font-medium text-[#39364F] no-underline hover:text-coral',
+  buttonClassName = 'flex items-center gap-1 text-sm font-medium text-[#39364F] no-underline transition hover:text-coral dark:text-[#F4F2F8]',
 }: {
   current: Locale;
   label?: string;

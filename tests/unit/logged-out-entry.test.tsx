@@ -94,6 +94,29 @@ describe('mobile menu for a logged-in visitor', () => {
   });
 });
 
+describe('header for an administrator', () => {
+  beforeEach(() => {
+    getCurrentUser.mockResolvedValue({
+      id: 'admin-1',
+      name: 'Ada Admin',
+      email: 'admin@example.com',
+      role: 'admin',
+    });
+  });
+
+  it('keeps the account links legible in dark mode and removes both calendar controls', async () => {
+    const html = renderToStaticMarkup(await Header());
+
+    expect(html).toContain('dark:text-[#F4F2F8]');
+    expect(html.match(/data-header-contrast="true"/g)).toHaveLength(4);
+    expect(html).toContain('data-header-theme-toggle="true"');
+    expect(html).toContain('My tickets');
+    expect(html).toContain('Dashboard');
+    expect(html).not.toContain('title="Calendar"');
+    expect(html).not.toContain('>Calendar<');
+  });
+});
+
 describe('mobile menu navigation', () => {
   it('closes the drawer when a menu link is selected', () => {
     render(

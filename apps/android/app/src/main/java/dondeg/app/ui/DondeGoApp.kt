@@ -17,6 +17,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -29,7 +30,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -100,12 +103,25 @@ fun DondeGoApp(container: DondeGoAppContainer) {
     val context = LocalContext.current
     val currentLanguage = LocalConfiguration.current.locales[0].language
     val uriHandler = LocalUriHandler.current
+    val view = LocalView.current
     val session by container.authRepository.session.collectAsStateWithLifecycle()
     var selectedTheme by remember { mutableStateOf(AppTheme.stored(context)) }
     val darkTheme = when (selectedTheme) {
         AppThemeMode.Light -> false
         AppThemeMode.Dark -> true
         null -> true
+    }
+
+    // The app theme is an in-app preference and can differ from Android's
+    // system theme. Keep edge-to-edge system icons readable when that happens,
+    // and update them immediately when the user changes the preference.
+    SideEffect {
+        context.findActivity()?.window?.let { window ->
+            WindowCompat.getInsetsController(window, view).apply {
+                isAppearanceLightStatusBars = !darkTheme
+                isAppearanceLightNavigationBars = !darkTheme
+            }
+        }
     }
 
     // Validate the stored token against the backend once on launch; expired

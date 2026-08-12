@@ -52,7 +52,8 @@ export function ThemeToggle({ copy }: { copy: Dictionary['theme'] }) {
       aria-label={isDark ? copy.toLight : copy.toDark}
       aria-pressed={isDark}
       title={isDark ? copy.light : copy.dark}
-      className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[#39364F] transition hover:text-coral"
+      data-header-theme-toggle
+      className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[#39364F] transition hover:bg-surface hover:text-coral dark:text-[#F4F2F8]"
     >
       <span suppressHydrationWarning>{mounted && isDark ? <SunIcon /> : <MoonIcon />}</span>
     </button>

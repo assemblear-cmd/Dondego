@@ -49,6 +49,34 @@
 }
 
 @layer components {
+  /* Critical header controls use a direct dark-mode rule as well as Tailwind
+     utilities. This keeps their contrast stable even when an authenticated
+     layout or a stale utility bundle changes inherited link/button colors. */
+  #top [data-header-contrast] {
+    color: #1e0a3c !important;
+  }
+
+  #top [data-header-theme-toggle] {
+    border: 1px solid rgba(30, 10, 60, 0.22);
+    background: rgba(30, 10, 60, 0.06);
+    color: #1e0a3c !important;
+  }
+
+  html.dark #top [data-header-contrast] {
+    color: #ffffff !important;
+  }
+
+  html.dark #top [data-header-theme-toggle] {
+    border-color: rgba(255, 255, 255, 0.45);
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff !important;
+  }
+
+  #top [data-header-contrast]:hover,
+  #top [data-header-theme-toggle]:hover {
+    color: #e21b2d !important;
+  }
+
   .container-px {
     @apply px-4 sm:px-6;
   }

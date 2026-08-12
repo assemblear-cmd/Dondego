@@ -150,7 +150,7 @@ function buildMonthCells(monthStart: Date, todayKey: string): CalendarCell[] {
 }
 
 export function HeaderCalendarPicker({
-  buttonClassName = 'grid h-10 w-10 place-items-center rounded-full text-[#39364F] transition hover:bg-[#F8F7FA] hover:text-coral',
+  buttonClassName = 'grid h-10 w-10 place-items-center rounded-full text-ink transition hover:bg-surface hover:text-coral',
   className,
   label,
   locale,
