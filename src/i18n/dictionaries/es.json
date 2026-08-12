@@ -100,7 +100,22 @@
     "organizedBy": "Organizado por {name}",
     "about": "Acerca de este evento",
     "rules": "Reglas",
-    "tickets": "Entradas"
+    "tickets": "Entradas",
+    "generateTickets": "Generar entradas",
+    "ticketType": "Tipo de entrada",
+    "guestNames": "Nombres de invitados",
+    "guestName": "Invitado {number}",
+    "addGuest": "Agregar invitado",
+    "removeGuest": "Quitar",
+    "generating": "Generando…",
+    "generated": "Entradas generadas",
+    "save": "Guardar",
+    "email": "Enviar copia por email",
+    "emailAddress": "Email del invitado",
+    "sending": "Enviando…",
+    "sent": "Entrada enviada.",
+    "generateFailed": "No se pudieron generar las entradas.",
+    "emailFailed": "No se pudo enviar la entrada."
   },
   "home": {
     "heroBadge": "Encuentra tu ambiente",

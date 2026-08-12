@@ -1,7 +1,11 @@
 import { eventLocationLine, LOCATION_TBA } from '@/lib/event-display';
 import { ticketQrPayload } from '@/lib/tickets/tokens';
 import { defaultEventSchedule, defaultScheduleFormValues } from '@/lib/organizer/defaults';
-import { organizerEventCreateSchema } from '@/lib/organizer/validation';
+import {
+  organizerEventCreateSchema,
+  organizerTicketEmailSchema,
+  organizerTicketGenerateSchema,
+} from '@/lib/organizer/validation';
 
 describe('organizerEventCreateSchema', () => {
   it('accepts an event that has nothing but a name', () => {
@@ -54,6 +58,34 @@ describe('organizerEventCreateSchema', () => {
     if (!parsed.success) return;
     expect(parsed.data.publish).toBe(true);
     expect(parsed.data.ticket).toEqual({ name: 'General', price: 12000, quantity: 200 });
+  });
+});
+
+describe('organizer guest ticket validation', () => {
+  it('accepts one name per complimentary ticket', () => {
+    const parsed = organizerTicketGenerateSchema.safeParse({
+      ticketTypeId: 'tt_general',
+      guestNames: [' Ana Rojas ', 'Luis Soto'],
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.guestNames).toEqual(['Ana Rojas', 'Luis Soto']);
+  });
+
+  it('rejects empty guest lists and oversized batches', () => {
+    expect(
+      organizerTicketGenerateSchema.safeParse({ ticketTypeId: 'tt_general', guestNames: [] }).success
+    ).toBe(false);
+    expect(
+      organizerTicketGenerateSchema.safeParse({
+        ticketTypeId: 'tt_general',
+        guestNames: Array.from({ length: 21 }, (_, index) => `Guest ${index}`),
+      }).success
+    ).toBe(false);
+  });
+
+  it('requires a real destination for an email copy', () => {
+    expect(organizerTicketEmailSchema.safeParse({ email: 'guest@example.com' }).success).toBe(true);
+    expect(organizerTicketEmailSchema.safeParse({ email: 'not-an-email' }).success).toBe(false);
   });
 });
 

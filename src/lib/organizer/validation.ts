@@ -75,6 +75,21 @@ export const ticketCheckoutSchema = z.object({
     .min(1),
 });
 
+// Event owners can issue complimentary guest-list tickets straight from the
+// public event page. Names are one-per-ticket and inventory is still consumed
+// server-side; prices never arrive from the client.
+export const organizerTicketGenerateSchema = z.object({
+  ticketTypeId: z.string().min(1),
+  guestNames: z
+    .array(z.string().trim().min(2, 'Enter each guest’s name.').max(120))
+    .min(1, 'Add at least one guest.')
+    .max(20, 'Generate at most 20 tickets at a time.'),
+});
+
+export const organizerTicketEmailSchema = z.object({
+  email: z.string().trim().email('Enter a valid email address.'),
+});
+
 export const promotionQuoteSchema = z.object({
   tileId: z.string().min(1),
   startAt: z.string().min(1),

@@ -100,7 +100,22 @@
     "organizedBy": "Organized by {name}",
     "about": "About this event",
     "rules": "Rules",
-    "tickets": "Tickets"
+    "tickets": "Tickets",
+    "generateTickets": "Generate tickets",
+    "ticketType": "Ticket type",
+    "guestNames": "Guest names",
+    "guestName": "Guest {number}",
+    "addGuest": "Add guest",
+    "removeGuest": "Remove",
+    "generating": "Generating…",
+    "generated": "Generated tickets",
+    "save": "Save",
+    "email": "Email copy",
+    "emailAddress": "Guest email",
+    "sending": "Sending…",
+    "sent": "Ticket sent.",
+    "generateFailed": "Could not generate tickets.",
+    "emailFailed": "Could not send the ticket."
   },
   "home": {
     "heroBadge": "Find your scene",

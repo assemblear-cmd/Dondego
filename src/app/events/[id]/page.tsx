@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { Container, Badge, Card, CoverPlaceholder, TitlePoster } from '@/components/ui';
 import { TicketPurchase } from '@/components/events/TicketPurchase';
+import { OrganizerTicketGenerator } from '@/components/events/OrganizerTicketGenerator';
 import { categoryLabel, categoryEmoji } from '@/lib/categories';
 import { eventLocationLine } from '@/lib/event-display';
 import { formatDateTime } from '@/lib/format';
@@ -58,6 +59,7 @@ export default async function EventPage({ params }: EventPageProps) {
 
   const locale = getLocale();
   const t = getDictionary(locale).eventDetail;
+  const isOwner = viewer?.id === organizer.id;
 
   return (
     <main className="min-h-screen bg-surface pb-16">
@@ -102,10 +104,12 @@ export default async function EventPage({ params }: EventPageProps) {
                 <span className="text-muted w-5 shrink-0">📍</span>
                 <span>{eventLocationLine({ venue, address, city })}</span>
               </div>
-              <div className="flex items-start gap-2">
-                <span className="text-muted w-5 shrink-0">👤</span>
-                <span>{fill(t.organizedBy, { name: organizer.name })}</span>
-              </div>
+              {!isOwner && (
+                <div className="flex items-start gap-2">
+                  <span className="text-muted w-5 shrink-0">👤</span>
+                  <span>{fill(t.organizedBy, { name: organizer.name })}</span>
+                </div>
+              )}
             </div>
 
             {/* Description — omitted entirely when the organizer published
@@ -128,8 +132,25 @@ export default async function EventPage({ params }: EventPageProps) {
           {/* RIGHT: ticket sidebar */}
           <div className="lg:sticky lg:top-24 self-start">
             <Card className="p-5">
-              <h2 className="text-lg font-bold text-ink mb-4">{t.tickets}</h2>
-              <TicketPurchase
+              <h2 className="text-lg font-bold text-ink mb-4">
+                {isOwner ? t.generateTickets : t.tickets}
+              </h2>
+              {isOwner ? (
+                <OrganizerTicketGenerator
+                  eventId={id}
+                  copy={t}
+                  ticketTypes={ticketTypes
+                    .filter(
+                      (tt) => ['ACTIVE', 'PAUSED'].includes(tt.status) && tt.quantity > tt.sold
+                    )
+                    .map((tt) => ({
+                      id: tt.id,
+                      name: tt.name,
+                      remaining: tt.quantity - tt.sold,
+                    }))}
+                />
+              ) : (
+                <TicketPurchase
                 eventId={id}
                 copy={getDictionary(locale).ticketWidget}
                 viewer={viewer ? { name: viewer.name, email: viewer.email } : null}
@@ -144,7 +165,8 @@ export default async function EventPage({ params }: EventPageProps) {
                     remaining: tt.status === 'SOLD_OUT' ? 0 : tt.quantity - tt.sold,
                     perOrderLimit: tt.perOrderLimit,
                   }))}
-              />
+                />
+              )}
             </Card>
           </div>
         </div>
