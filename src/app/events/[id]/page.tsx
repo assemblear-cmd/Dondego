@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
-import { Container, Badge, Card, CoverPlaceholder, TitlePoster } from '@/components/ui';
+import { Container, Badge, Card, CoverPlaceholder, LinkButton, TitlePoster } from '@/components/ui';
 import { TicketPurchase } from '@/components/events/TicketPurchase';
 import { OrganizerTicketGenerator } from '@/components/events/OrganizerTicketGenerator';
 import { categoryLabel, categoryEmoji } from '@/lib/categories';
@@ -82,7 +82,8 @@ export default async function EventPage({ params }: EventPageProps) {
 
       <Container className="mt-8">
         <div className="grid lg:grid-cols-3 gap-8">
-          {/* LEFT: main content */}
+          {/* Event identity and metadata. Keeping description as a separate
+              grid item puts owner actions/tickets before About on mobile. */}
           <div className="lg:col-span-2 flex flex-col gap-6">
             <div>
               <Badge tone="coral" className="mb-3">
@@ -112,8 +113,62 @@ export default async function EventPage({ params }: EventPageProps) {
               )}
             </div>
 
-            {/* Description — omitted entirely when the organizer published
-                with just a name, rather than shown as an empty heading. */}
+          </div>
+
+          {/* RIGHT: ticket sidebar */}
+          <div className="flex flex-col gap-4 self-start lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:sticky lg:top-24">
+            {isOwner && (
+              <LinkButton
+                href={`/organizer/events/${id}`}
+                variant="primary"
+                size="lg"
+                className="w-full rounded-full"
+              >
+                {t.enterOrganizer}
+              </LinkButton>
+            )}
+            <Card className="p-5">
+              <h2 className="text-lg font-bold text-ink mb-4">{t.tickets}</h2>
+              {isOwner ? (
+                <OrganizerTicketGenerator
+                  eventId={id}
+                  copy={t}
+                  ticketTypes={ticketTypes
+                    .filter(
+                      (tt) => ['ACTIVE', 'PAUSED'].includes(tt.status) && tt.quantity > tt.sold
+                    )
+                    .map((tt) => ({
+                      id: tt.id,
+                      name: tt.name,
+                      remaining: tt.quantity - tt.sold,
+                      priceCents: tt.priceCents,
+                      currency: tt.currency,
+                    }))}
+                />
+              ) : (
+                <TicketPurchase
+                  eventId={id}
+                  copy={getDictionary(locale).ticketWidget}
+                  viewer={viewer ? { name: viewer.name, email: viewer.email } : null}
+                  ticketTypes={ticketTypes
+                    .filter((tt) => tt.status === 'ACTIVE' || tt.status === 'SOLD_OUT')
+                    .map((tt) => ({
+                      id: tt.id,
+                      name: tt.name,
+                      description: tt.description,
+                      priceCents: tt.priceCents,
+                      currency: tt.currency,
+                      remaining: tt.status === 'SOLD_OUT' ? 0 : tt.quantity - tt.sold,
+                      perOrderLimit: tt.perOrderLimit,
+                    }))}
+                />
+              )}
+            </Card>
+          </div>
+
+          {/* Description — omitted entirely when the organizer published
+              with just a name, rather than shown as an empty heading. */}
+          <div className="flex flex-col gap-6 lg:col-span-2">
             {description.trim() && (
               <div>
                 <h2 className="text-xl font-bold text-ink mb-3">{t.about}</h2>
@@ -127,47 +182,6 @@ export default async function EventPage({ params }: EventPageProps) {
                 <p className="text-body whitespace-pre-line leading-relaxed">{rules}</p>
               </div>
             )}
-          </div>
-
-          {/* RIGHT: ticket sidebar */}
-          <div className="lg:sticky lg:top-24 self-start">
-            <Card className="p-5">
-              <h2 className="text-lg font-bold text-ink mb-4">
-                {isOwner ? t.generateTickets : t.tickets}
-              </h2>
-              {isOwner ? (
-                <OrganizerTicketGenerator
-                  eventId={id}
-                  copy={t}
-                  ticketTypes={ticketTypes
-                    .filter(
-                      (tt) => ['ACTIVE', 'PAUSED'].includes(tt.status) && tt.quantity > tt.sold
-                    )
-                    .map((tt) => ({
-                      id: tt.id,
-                      name: tt.name,
-                      remaining: tt.quantity - tt.sold,
-                    }))}
-                />
-              ) : (
-                <TicketPurchase
-                eventId={id}
-                copy={getDictionary(locale).ticketWidget}
-                viewer={viewer ? { name: viewer.name, email: viewer.email } : null}
-                ticketTypes={ticketTypes
-                  .filter((tt) => tt.status === 'ACTIVE' || tt.status === 'SOLD_OUT')
-                  .map((tt) => ({
-                    id: tt.id,
-                    name: tt.name,
-                    description: tt.description,
-                    priceCents: tt.priceCents,
-                    currency: tt.currency,
-                    remaining: tt.status === 'SOLD_OUT' ? 0 : tt.quantity - tt.sold,
-                    perOrderLimit: tt.perOrderLimit,
-                  }))}
-                />
-              )}
-            </Card>
           </div>
         </div>
       </Container>
