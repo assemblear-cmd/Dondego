@@ -6,8 +6,15 @@ import QRCode from 'qrcode';
 import { Button, Field, Input, Select } from '@/components/ui';
 import type { Dictionary } from '@/i18n/config';
 import { fill } from '@/i18n/fill';
+import { formatPriceLabel } from '@/lib/money';
 
-type TicketType = { id: string; name: string; remaining: number };
+type TicketType = {
+  id: string;
+  name: string;
+  remaining: number;
+  priceCents: number;
+  currency: string;
+};
 type GeneratedTicket = {
   id: string;
   attendeeName: string;
@@ -30,6 +37,7 @@ export function OrganizerTicketGenerator({
   const [generated, setGenerated] = useState<GeneratedTicket[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(false);
 
   async function generate(e: React.FormEvent) {
     e.preventDefault();
@@ -62,67 +70,102 @@ export function OrganizerTicketGenerator({
     }
   }
 
-  if (ticketTypes.length === 0) {
-    return <p className="text-sm text-muted">{copy.generateFailed}</p>;
-  }
-
   return (
     <div className="flex flex-col gap-5">
-      <form onSubmit={generate} className="flex flex-col gap-4">
-        <Field label={copy.ticketType}>
-          <Select value={ticketTypeId} onChange={(e) => setTicketTypeId(e.target.value)}>
-            {ticketTypes.map((ticketType) => (
-              <option key={ticketType.id} value={ticketType.id}>
-                {ticketType.name} · {ticketType.remaining}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <fieldset className="flex flex-col gap-3">
-          <legend className="mb-2 text-sm font-semibold text-ink">{copy.guestNames}</legend>
-          {guestNames.map((name, index) => (
-            <div key={index} className="flex items-end gap-2">
-              <div className="min-w-0 flex-1">
-                <Field label={fill(copy.guestName, { number: index + 1 })}>
-                  <Input
-                    value={name}
-                    onChange={(e) =>
-                      setGuestNames((current) =>
-                        current.map((value, currentIndex) =>
-                          currentIndex === index ? e.target.value : value
-                        )
-                      )
-                    }
-                    minLength={2}
-                    maxLength={120}
-                    required
-                  />
-                </Field>
-              </div>
-              {guestNames.length > 1 && (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => setGuestNames((current) => current.filter((_, i) => i !== index))}
-                >
-                  {copy.removeGuest}
-                </Button>
-              )}
-            </div>
-          ))}
-        </fieldset>
-        {guestNames.length < 20 && (
-          <Button type="button" variant="secondary" onClick={() => setGuestNames((names) => [...names, ''])}>
-            {copy.addGuest}
-          </Button>
-        )}
-        {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
-        <Button type="submit" variant="primary" disabled={busy}>
-          {busy ? copy.generating : copy.generateTickets}
-        </Button>
-      </form>
+      {ticketTypes.map((ticketType) => (
+        <div
+          key={ticketType.id}
+          className="flex items-center justify-between rounded-xl bg-surface px-4 py-3 ring-1 ring-black/10 dark:ring-white/10"
+        >
+          <div>
+            <p className="font-semibold text-ink">{ticketType.name}</p>
+            <p className="text-sm text-muted">
+              {fill(copy.ticketRemaining, { count: ticketType.remaining })}
+            </p>
+          </div>
+          <p className="font-bold text-ink">
+            {formatPriceLabel(ticketType.priceCents, ticketType.currency, {
+              freeLabel: copy.free,
+            })}
+          </p>
+        </div>
+      ))}
 
-      {generated.length > 0 && (
+      <Button
+        type="button"
+        variant="primary"
+        size="lg"
+        className="w-full rounded-full"
+        aria-expanded={expanded}
+        disabled={ticketTypes.length === 0}
+        onClick={() => setExpanded((current) => !current)}
+      >
+        {copy.generateTickets}
+      </Button>
+
+      {expanded && (
+        <form onSubmit={generate} className="flex flex-col gap-4">
+          <Field label={copy.ticketType}>
+            <Select value={ticketTypeId} onChange={(e) => setTicketTypeId(e.target.value)}>
+              {ticketTypes.map((ticketType) => (
+                <option key={ticketType.id} value={ticketType.id}>
+                  {ticketType.name} · {ticketType.remaining}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <fieldset className="flex flex-col gap-3">
+            <legend className="mb-2 text-sm font-semibold text-ink">{copy.guestNames}</legend>
+            {guestNames.map((name, index) => (
+              <div key={index} className="flex items-end gap-2">
+                <div className="min-w-0 flex-1">
+                  <Field label={fill(copy.guestName, { number: index + 1 })}>
+                    <Input
+                      value={name}
+                      onChange={(e) =>
+                        setGuestNames((current) =>
+                          current.map((value, currentIndex) =>
+                            currentIndex === index ? e.target.value : value
+                          )
+                        )
+                      }
+                      minLength={2}
+                      maxLength={120}
+                      required
+                    />
+                  </Field>
+                </div>
+                {guestNames.length > 1 && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() =>
+                      setGuestNames((current) => current.filter((_, i) => i !== index))
+                    }
+                  >
+                    {copy.removeGuest}
+                  </Button>
+                )}
+              </div>
+            ))}
+          </fieldset>
+          {guestNames.length < 20 && (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setGuestNames((names) => [...names, ''])}
+            >
+              {copy.addGuest}
+            </Button>
+          )}
+          {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+          <Button type="submit" variant="primary" disabled={busy}>
+            {busy ? copy.generating : copy.generateTickets}
+          </Button>
+        </form>
+      )}
+
+      {expanded && generated.length > 0 && (
         <section className="flex flex-col gap-4 border-t border-black/10 pt-5 dark:border-white/10">
           <h3 className="font-bold text-ink">{copy.generated}</h3>
           {generated.map((ticket) => (

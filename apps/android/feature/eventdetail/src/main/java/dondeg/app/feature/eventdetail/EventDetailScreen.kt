@@ -43,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -293,7 +294,7 @@ private fun DetailContent(
                 currency = detail.currency,
                 isFree = detail.isFree,
             )
-            if (price.isNotEmpty()) {
+            if (!isOwner && price.isNotEmpty()) {
                 Text(
                     text = price,
                     style = MaterialTheme.typography.titleMedium,
@@ -377,6 +378,7 @@ private fun NativeTicketsSection(
     onGenerateTickets: () -> Unit,
     onEmailTicket: (String, String) -> Unit,
 ) {
+    var generatorExpanded by rememberSaveable { mutableStateOf(false) }
     // The in-app path exists only for a seat that costs nothing: the cheapest
     // type still on sale, and only if that price is zero. Anything else is a
     // payment, and payments leave for the web.
@@ -399,16 +401,24 @@ private fun NativeTicketsSection(
         }
 
         if (isOwner) {
-            OrganizerTicketGenerator(
-                ticketTypes = detail.ticketTypes,
-                state = generation,
-                onSelectTicketType = onSelectTicketType,
-                onGuestNameChange = onGuestNameChange,
-                onAddGuest = onAddGuest,
-                onRemoveGuest = onRemoveGuest,
-                onGenerate = onGenerateTickets,
-                onEmail = onEmailTicket,
-            )
+            Button(
+                onClick = { generatorExpanded = !generatorExpanded },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.event_detail_generate_tickets))
+            }
+            if (generatorExpanded) {
+                OrganizerTicketGenerator(
+                    ticketTypes = detail.ticketTypes,
+                    state = generation,
+                    onSelectTicketType = onSelectTicketType,
+                    onGuestNameChange = onGuestNameChange,
+                    onAddGuest = onAddGuest,
+                    onRemoveGuest = onRemoveGuest,
+                    onGenerate = onGenerateTickets,
+                    onEmail = onEmailTicket,
+                )
+            }
             return@Column
         }
 
@@ -492,13 +502,6 @@ private fun OrganizerTicketGenerator(
 ) {
     val issuable = ticketTypes.filter { it.remaining > 0 && it.status in listOf("ACTIVE", "PAUSED") }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            text = stringResource(R.string.event_detail_generate_tickets),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            fontWeight = FontWeight.Bold,
-        )
-
         Text(
             text = stringResource(R.string.event_detail_ticket_type),
             style = MaterialTheme.typography.labelMedium,
