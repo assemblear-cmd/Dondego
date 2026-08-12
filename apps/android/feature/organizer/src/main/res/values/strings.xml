@@ -5,10 +5,14 @@
     <string name="organizer_sign_in">Sign in</string>
     <string name="organizer_upgrade_title">Organizer tools</string>
     <string name="organizer_upgrade_body">Your account is a visitor account. Create an organizer account to publish events and sell tickets.</string>
-    <string name="organizer_dashboard_title">Organizer dashboard</string>
+    <string name="organizer_dashboard_title">Organizer</string>
     <string name="organizer_open_web">Open on the web</string>
     <string name="organizer_scan">Scan tickets</string>
     <string name="organizer_settings">Settings</string>
+    <string name="organizer_settings_language">Language</string>
+    <string name="organizer_settings_theme">Theme</string>
+    <string name="organizer_theme_light">Light</string>
+    <string name="organizer_theme_dark">Dark</string>
 
     <!-- Shared -->
     <string name="organizer_retry">Try again</string>
@@ -20,6 +24,9 @@
     <string name="organizer_error_title">Something went wrong</string>
     <string name="organizer_tba">Date to be announced</string>
     <string name="organizer_saving">Saving…</string>
+    <string name="organizer_loading">Loading…</string>
+    <string name="organizer_close">Close</string>
+    <string name="organizer_load_more">Load more</string>
 
     <!-- Event status labels: mirror src/lib/event-status.ts -->
     <string name="organizer_status_draft">Created</string>
@@ -56,6 +63,7 @@
     <string name="organizer_tab_tickets">Tickets</string>
     <string name="organizer_tab_access">Scanner access</string>
     <string name="organizer_tab_finance">Finance</string>
+    <string name="organizer_event_settings">Event settings</string>
     <string name="organizer_edit_event">Edit event</string>
     <string name="organizer_submit_review">Submit for review</string>
     <string name="organizer_submitted">Sent to moderation.</string>
@@ -67,6 +75,13 @@
     <string name="organizer_locked_editing">Editing is locked after the event is sent to moderation.</string>
     <string name="organizer_stat_ticket_types">Ticket types</string>
     <string name="organizer_stat_registrations">Registrations</string>
+    <string name="organizer_registrations_title">Registrations</string>
+    <string name="organizer_checked_in_title">Checked in</string>
+    <string name="organizer_attendee">Name and email</string>
+    <string name="organizer_check_in_status">Check-in</string>
+    <string name="organizer_checked_in_yes">Checked in</string>
+    <string name="organizer_checked_in_no">Not checked in</string>
+    <string name="organizer_attendance_empty">No attendees yet.</string>
     <string name="organizer_stat_revenue">Revenue / donations</string>
     <string name="organizer_stat_organizer_net">Organizer net</string>
     <string name="organizer_delete_event">Delete event</string>

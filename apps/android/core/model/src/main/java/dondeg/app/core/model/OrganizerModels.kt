@@ -219,6 +219,21 @@ data class OrganizerEventDetail(
     val scannerAccess: List<ScannerGrant>,
 )
 
+data class OrganizerAttendee(
+    val id: String,
+    val name: String,
+    val email: String,
+    val checkedIn: Boolean,
+    val checkedInAt: String?,
+)
+
+data class OrganizerAttendancePage(
+    val page: Int,
+    val pageSize: Int,
+    val total: Int,
+    val attendees: List<OrganizerAttendee>,
+)
+
 data class LedgerEntry(
     val id: String,
     val type: String,

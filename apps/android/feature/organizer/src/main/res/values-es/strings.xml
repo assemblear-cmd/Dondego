@@ -5,10 +5,14 @@
     <string name="organizer_sign_in">Iniciar sesión</string>
     <string name="organizer_upgrade_title">Herramientas de organizador</string>
     <string name="organizer_upgrade_body">Tu cuenta es de visitante. Crea una cuenta de organizador para publicar eventos y vender entradas.</string>
-    <string name="organizer_dashboard_title">Panel del organizador</string>
+    <string name="organizer_dashboard_title">Organizador</string>
     <string name="organizer_open_web">Abrir en la web</string>
     <string name="organizer_scan">Escanear entradas</string>
     <string name="organizer_settings">Ajustes</string>
+    <string name="organizer_settings_language">Idioma</string>
+    <string name="organizer_settings_theme">Tema</string>
+    <string name="organizer_theme_light">Claro</string>
+    <string name="organizer_theme_dark">Oscuro</string>
 
     <!-- Comunes -->
     <string name="organizer_retry">Reintentar</string>
@@ -20,6 +24,9 @@
     <string name="organizer_error_title">Algo salió mal</string>
     <string name="organizer_tba">Fecha por confirmar</string>
     <string name="organizer_saving">Guardando…</string>
+    <string name="organizer_loading">Cargando…</string>
+    <string name="organizer_close">Cerrar</string>
+    <string name="organizer_load_more">Cargar más</string>
 
     <!-- Estados del evento: reflejan src/lib/event-status.ts -->
     <string name="organizer_status_draft">Creado</string>
@@ -56,6 +63,7 @@
     <string name="organizer_tab_tickets">Entradas</string>
     <string name="organizer_tab_access">Acceso al escáner</string>
     <string name="organizer_tab_finance">Finanzas</string>
+    <string name="organizer_event_settings">Ajustes del evento</string>
     <string name="organizer_edit_event">Editar evento</string>
     <string name="organizer_submit_review">Enviar a moderación</string>
     <string name="organizer_submitted">Enviado a moderación.</string>
@@ -63,8 +71,17 @@
     <string name="organizer_rejected_body">Corrige los problemas y vuelve a enviarlo.</string>
     <string name="organizer_archived_title">Registro de evento archivado</string>
     <string name="organizer_archived_body">Se conservan el afiche, las ventas, los ingresos, el libro contable, los escaneos y el historial de pagos de este evento.</string>
+    <string name="organizer_archived_body_free">Se conservan el afiche, las inscripciones, el conteo de ingresos y el historial de escaneos de este evento.</string>
     <string name="organizer_locked_editing">La edición se bloquea cuando el evento pasa a moderación.</string>
     <string name="organizer_stat_ticket_types">Tipos de entrada</string>
+    <string name="organizer_stat_registrations">Inscripciones</string>
+    <string name="organizer_registrations_title">Inscripciones</string>
+    <string name="organizer_checked_in_title">Ingresados</string>
+    <string name="organizer_attendee">Nombre y correo</string>
+    <string name="organizer_check_in_status">Ingreso</string>
+    <string name="organizer_checked_in_yes">Ingresó</string>
+    <string name="organizer_checked_in_no">No ingresó</string>
+    <string name="organizer_attendance_empty">Aún no hay asistentes.</string>
     <string name="organizer_stat_revenue">Ingresos / donaciones</string>
     <string name="organizer_stat_organizer_net">Neto del organizador</string>
     <string name="organizer_delete_event">Eliminar evento</string>
@@ -79,6 +96,7 @@
     <string name="organizer_ticket_name">Nombre</string>
     <string name="organizer_ticket_description">Descripción</string>
     <string name="organizer_ticket_price">Precio (CLP)</string>
+    <string name="organizer_ticket_free">Gratis</string>
     <string name="organizer_ticket_quantity">Cantidad</string>
     <string name="organizer_ticket_status">Estado</string>
     <string name="organizer_free_event_note">Este evento es gratuito: todos los tipos de entrada deben costar 0. Las personas igual reciben su entrada con QR y el control de acceso funciona normalmente.</string>

@@ -7,6 +7,7 @@
     <string name="scanner_no_events_title">No hay eventos para escanear</string>
     <string name="scanner_no_events_body">Puedes escanear eventos que organizas o donde tengas un permiso de personal activo.</string>
     <string name="scanner_error_title">No se pudieron cargar los eventos</string>
+    <string name="scanner_event_unavailable">Este evento no está publicado o tu cuenta no puede escanearlo.</string>
     <string name="scanner_retry">Reintentar</string>
     <string name="scanner_pick_event">Elige un evento para registrar entradas</string>
     <string name="scanner_back">Volver a eventos</string>

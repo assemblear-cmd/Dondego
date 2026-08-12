@@ -7,6 +7,7 @@
     <string name="scanner_no_events_title">No events to scan</string>
     <string name="scanner_no_events_body">You can scan events you organize, or ones where you have an active staff grant.</string>
     <string name="scanner_error_title">Could not load events</string>
+    <string name="scanner_event_unavailable">This event is not published or your account cannot scan it.</string>
     <string name="scanner_retry">Retry</string>
     <string name="scanner_pick_event">Choose an event to check in tickets</string>
     <string name="scanner_back">Back to events</string>

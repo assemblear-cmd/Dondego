@@ -22,8 +22,10 @@ import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Settings
@@ -70,6 +72,8 @@ fun AccountScreen(
     session: SessionUser?,
     preferencesRepository: PreferencesRepository,
     prefsVersion: Int,
+    themeMode: AppThemeMode,
+    onThemeSelected: (AppThemeMode) -> Unit,
     onSignIn: () -> Unit,
     onSignOut: () -> Unit,
     onEditInterests: () -> Unit,
@@ -112,7 +116,10 @@ fun AccountScreen(
                 fontWeight = FontWeight.ExtraBold,
             )
             Spacer(modifier = Modifier.weight(1f))
-            LanguageMenuIcon()
+            SettingsMenuIcon(
+                themeMode = themeMode,
+                onThemeSelected = onThemeSelected,
+            )
         }
 
         // Profile card.
@@ -345,9 +352,12 @@ private fun AccountRow(
     }
 }
 
-/** Settings gear → language picker (persists and recreates the Activity). */
+/** Settings gear → persisted language and color-theme preferences. */
 @Composable
-private fun LanguageMenuIcon() {
+private fun SettingsMenuIcon(
+    themeMode: AppThemeMode,
+    onThemeSelected: (AppThemeMode) -> Unit,
+) {
     val context = LocalContext.current
     val currentLang = LocalConfiguration.current.locales[0].language
     var expanded by remember { mutableStateOf(false) }
@@ -355,11 +365,18 @@ private fun LanguageMenuIcon() {
         IconButton(onClick = { expanded = true }) {
             Icon(
                 imageVector = Icons.Outlined.Settings,
-                contentDescription = stringResource(R.string.language_menu),
+                contentDescription = stringResource(R.string.settings_menu),
                 tint = MaterialTheme.colorScheme.onBackground,
             )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            Text(
+                text = stringResource(R.string.settings_language),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.Bold,
+            )
             AppLanguage.entries.forEach { language ->
                 DropdownMenuItem(
                     text = { Text(language.label) },
@@ -371,6 +388,44 @@ private fun LanguageMenuIcon() {
                         }
                     },
                     trailingIcon = if (language.tag == currentLang) {
+                        { Icon(Icons.Outlined.Check, contentDescription = null) }
+                    } else {
+                        null
+                    },
+                )
+            }
+            HorizontalDivider()
+            Text(
+                text = stringResource(R.string.settings_theme),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.Bold,
+            )
+            AppThemeMode.entries.forEach { mode ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(
+                                if (mode == AppThemeMode.Light) R.string.theme_light else R.string.theme_dark,
+                            ),
+                        )
+                    },
+                    onClick = {
+                        expanded = false
+                        if (mode != themeMode) onThemeSelected(mode)
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = if (mode == AppThemeMode.Light) {
+                                Icons.Outlined.LightMode
+                            } else {
+                                Icons.Outlined.DarkMode
+                            },
+                            contentDescription = null,
+                        )
+                    },
+                    trailingIcon = if (mode == themeMode) {
                         { Icon(Icons.Outlined.Check, contentDescription = null) }
                     } else {
                         null

@@ -91,3 +91,29 @@ export function mobilePayoutRequest(payout: {
     cancellable: CANCELLABLE_PAYOUT_STATUSES.includes(payout.status),
   };
 }
+
+export type MobileOrganizerAttendee = {
+  id: string;
+  name: string;
+  email: string;
+  checkedIn: boolean;
+  checkedInAt: string | null;
+};
+
+/** Minimal attendee row exposed to an event owner; QR tokens are never sent. */
+export function mobileOrganizerAttendee(ticket: {
+  id: string;
+  status: string;
+  attendeeName?: string | null;
+  attendeeEmail?: string | null;
+  checkedInAt?: Date | null;
+  order: { buyerName: string; buyerEmail: string };
+}): MobileOrganizerAttendee {
+  return {
+    id: ticket.id,
+    name: ticket.attendeeName?.trim() || ticket.order.buyerName,
+    email: ticket.attendeeEmail?.trim() || ticket.order.buyerEmail,
+    checkedIn: ticket.status === 'CHECKED_IN',
+    checkedInAt: ticket.checkedInAt?.toISOString() ?? null,
+  };
+}

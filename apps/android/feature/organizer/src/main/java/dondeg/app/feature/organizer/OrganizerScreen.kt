@@ -15,15 +15,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,7 +46,6 @@ import dondeg.app.core.common.ApiResult
 import dondeg.app.core.data.OrganizerRepository
 import dondeg.app.core.designsystem.formatEventDateTime
 import dondeg.app.core.model.OrganizerEvent
-import dondeg.app.core.model.OrganizerSummary
 import dondeg.app.core.model.SessionUser
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -57,20 +59,20 @@ import kotlinx.coroutines.launch
  * and per-event ownership is enforced server-side on every call. There is no
  * separate organizer role to check for, so this screen only gates on sign-in.
  *
- * The dashboard stays operational: attendance and events live here, while all
- * amounts are shown on the dedicated Finance screen.
+ * The dashboard is deliberately only an event picker. Attendance, scanning
+ * and finance are scoped to the event screen so an organizer can never act on
+ * an ambiguous account-wide total.
  */
 @Composable
 fun OrganizerScreen(
     repository: OrganizerRepository,
     session: SessionUser?,
     onSignIn: () -> Unit,
-    onGoToScanner: () -> Unit,
-    onOpenEvents: () -> Unit,
     onOpenEvent: (String) -> Unit,
-    onOpenFinance: () -> Unit,
     currentLanguage: String,
     onLanguageSelected: (String) -> Unit,
+    darkTheme: Boolean,
+    onThemeSelected: (Boolean) -> Unit,
 ) {
     if (session == null) {
         OrganizerSignedOut(onSignIn = onSignIn)
@@ -87,18 +89,17 @@ fun OrganizerScreen(
     LaunchedEffect(Unit) { viewModel.load() }
 
     when {
-        state.loading && state.summary == null -> OrganizerLoading()
-        state.error != null && state.summary == null ->
+        state.loading && state.events == null -> OrganizerLoading()
+        state.error != null && state.events == null ->
             OrganizerError(message = state.error!!, onRetry = viewModel::load)
-        else -> state.summary?.let { summary ->
+        else -> state.events?.let { events ->
             DashboardContent(
-                summary = summary,
-                onGoToScanner = onGoToScanner,
-                onOpenEvents = onOpenEvents,
+                events = events,
                 onOpenEvent = onOpenEvent,
-                onOpenFinance = onOpenFinance,
                 currentLanguage = currentLanguage,
                 onLanguageSelected = onLanguageSelected,
+                darkTheme = darkTheme,
+                onThemeSelected = onThemeSelected,
             )
         }
     }
@@ -106,19 +107,13 @@ fun OrganizerScreen(
 
 @Composable
 private fun DashboardContent(
-    summary: OrganizerSummary,
-    onGoToScanner: () -> Unit,
-    onOpenEvents: () -> Unit,
+    events: List<OrganizerEvent>,
     onOpenEvent: (String) -> Unit,
-    onOpenFinance: () -> Unit,
     currentLanguage: String,
     onLanguageSelected: (String) -> Unit,
+    darkTheme: Boolean,
+    onThemeSelected: (Boolean) -> Unit,
 ) {
-    val stats = listOf(
-        stringResource(R.string.organizer_stat_tickets_sold) to summary.soldTickets.toString(),
-        stringResource(R.string.organizer_stat_checked_in) to summary.checkedInTickets.toString(),
-    )
-
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -141,37 +136,21 @@ private fun DashboardContent(
                 OrganizerSettingsMenu(
                     currentLanguage = currentLanguage,
                     onLanguageSelected = onLanguageSelected,
+                    darkTheme = darkTheme,
+                    onThemeSelected = onThemeSelected,
                 )
             }
         }
         item {
-            SectionHeader(
-                title = stringResource(R.string.organizer_your_events),
-                action = {
-                    TextButton(onClick = onOpenEvents) {
-                        Text(stringResource(R.string.organizer_all_events))
-                    }
-                },
-            )
+            SectionHeader(title = stringResource(R.string.organizer_your_events))
         }
-        if (summary.events.isEmpty()) {
+        if (events.isEmpty()) {
             item { EmptyCard(stringResource(R.string.organizer_no_events)) }
         } else {
-            items(summary.events, key = { it.id }) { event ->
+            items(events, key = { it.id }) { event ->
                 EventRow(event = event, onClick = { onOpenEvent(event.id) })
             }
         }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onGoToScanner, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.organizer_scan))
-                }
-                OutlinedButton(onClick = onOpenFinance, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.organizer_finance))
-                }
-            }
-        }
-        item { StatGrid(stats = stats) }
     }
 }
 
@@ -179,15 +158,28 @@ private fun DashboardContent(
 private fun OrganizerSettingsMenu(
     currentLanguage: String,
     onLanguageSelected: (String) -> Unit,
+    darkTheme: Boolean,
+    onThemeSelected: (Boolean) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val languages = listOf("en" to "English", "es" to "Español")
 
     Box {
-        TextButton(onClick = { expanded = true }) {
-            Text(stringResource(R.string.organizer_settings))
+        IconButton(onClick = { expanded = true }) {
+            Icon(
+                imageVector = Icons.Outlined.Settings,
+                contentDescription = stringResource(R.string.organizer_settings),
+                tint = MaterialTheme.colorScheme.onBackground,
+            )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            Text(
+                text = stringResource(R.string.organizer_settings_language),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.Bold,
+            )
             languages.forEach { (tag, label) ->
                 DropdownMenuItem(
                     text = { Text(label) },
@@ -196,6 +188,40 @@ private fun OrganizerSettingsMenu(
                         if (tag != currentLanguage) onLanguageSelected(tag)
                     },
                     trailingIcon = if (tag == currentLanguage) {
+                        { Icon(Icons.Outlined.Check, contentDescription = null) }
+                    } else {
+                        null
+                    },
+                )
+            }
+            HorizontalDivider()
+            Text(
+                text = stringResource(R.string.organizer_settings_theme),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.Bold,
+            )
+            listOf(false, true).forEach { isDark ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(
+                                if (isDark) R.string.organizer_theme_dark else R.string.organizer_theme_light,
+                            ),
+                        )
+                    },
+                    onClick = {
+                        expanded = false
+                        if (isDark != darkTheme) onThemeSelected(isDark)
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = if (isDark) Icons.Outlined.DarkMode else Icons.Outlined.LightMode,
+                            contentDescription = null,
+                        )
+                    },
+                    trailingIcon = if (isDark == darkTheme) {
                         { Icon(Icons.Outlined.Check, contentDescription = null) }
                     } else {
                         null
@@ -247,7 +273,7 @@ internal fun EventRow(event: OrganizerEvent, onClick: () -> Unit) {
 
 internal data class DashboardUiState(
     val loading: Boolean = true,
-    val summary: OrganizerSummary? = null,
+    val events: List<OrganizerEvent>? = null,
     val error: String? = null,
 )
 
@@ -260,9 +286,9 @@ internal class OrganizerDashboardViewModel(
     fun load() {
         viewModelScope.launch {
             _state.update { it.copy(loading = true, error = null) }
-            when (val result = repository.summary()) {
+            when (val result = repository.events()) {
                 is ApiResult.Success -> _state.update {
-                    it.copy(loading = false, summary = result.value, error = null)
+                    it.copy(loading = false, events = result.value, error = null)
                 }
                 else -> _state.update {
                     it.copy(loading = false, error = result.errorMessage())

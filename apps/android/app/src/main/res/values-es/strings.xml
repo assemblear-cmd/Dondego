@@ -10,7 +10,11 @@
     <string name="nav_admin">Admin</string>
     <string name="account_sign_in">Iniciar sesión</string>
     <string name="account_sign_out">Cerrar sesión</string>
-    <string name="language_menu">Idioma</string>
+    <string name="settings_menu">Ajustes</string>
+    <string name="settings_language">Idioma</string>
+    <string name="settings_theme">Tema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Oscuro</string>
     <string name="nav_events">Eventos</string>
     <string name="menu_more">Menú</string>
 
