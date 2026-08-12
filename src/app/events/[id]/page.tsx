@@ -132,6 +132,11 @@ export default async function EventPage({ params }: EventPageProps) {
               {isOwner ? (
                 <OrganizerTicketGenerator
                   eventId={id}
+                  event={{
+                    title,
+                    location: eventLocationLine({ venue, address, city }),
+                    dateTime: formatDateTime(startsAt, locale),
+                  }}
                   copy={t}
                   ticketTypes={ticketTypes
                     .filter(

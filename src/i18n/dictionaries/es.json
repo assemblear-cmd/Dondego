@@ -113,16 +113,12 @@
     "generating": "Generando…",
     "generated": "Entradas generadas",
     "save": "Guardar",
-    "email": "Enviar copia por email",
-    "emailFromUser": "Enviar desde mi correo",
-    "openingEmail": "Abriendo el correo…",
-    "emailAttachHint": "La imagen QR se guarda arriba; adjúntala si tu aplicación de correo no la incluyó automáticamente.",
-    "emailShareFailed": "No se pudo abrir tu aplicación de correo.",
-    "emailAddress": "Email del invitado",
-    "sending": "Enviando…",
-    "sent": "Entrada enviada.",
-    "generateFailed": "No se pudieron generar las entradas.",
-    "emailFailed": "No se pudo enviar la entrada."
+    "shareTicket": "Compartir entrada",
+    "sharing": "Compartiendo…",
+    "shareInvitation": "Te invito al evento: {url}",
+    "shareCopied": "Invitación copiada. Adjunta la imagen QR guardada si hace falta.",
+    "shareFailed": "No se pudo abrir el menú para compartir.",
+    "generateFailed": "No se pudieron generar las entradas."
   },
   "home": {
     "heroBadge": "Encuentra tu ambiente",

@@ -26,7 +26,6 @@ import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.Share
@@ -71,6 +70,7 @@ import dondeg.app.core.designsystem.DondeGoCoral
 import dondeg.app.core.designsystem.DondeGoSuccess
 import dondeg.app.core.designsystem.categoryLabel
 import dondeg.app.core.designsystem.formatEventDateTime
+import dondeg.app.core.designsystem.formatEventLocation
 import dondeg.app.core.designsystem.formatMoney
 import dondeg.app.core.designsystem.priceLabel
 import dondeg.app.core.model.EventDetail
@@ -181,7 +181,6 @@ fun EventDetailScreen(
                 onAddGuest = viewModel::addGuest,
                 onRemoveGuest = viewModel::removeGuest,
                 onGenerateTickets = viewModel::generateOrganizerTickets,
-                onEmailTicket = viewModel::emailOrganizerTicket,
             )
         }
     }
@@ -203,7 +202,6 @@ private fun DetailContent(
     onAddGuest: () -> Unit,
     onRemoveGuest: (Int) -> Unit,
     onGenerateTickets: () -> Unit,
-    onEmailTicket: (String, String) -> Unit,
 ) {
     val isOwner = detail.kind == EventKind.Native &&
         viewer != null &&
@@ -286,11 +284,11 @@ private fun DetailContent(
             )
             InfoRow(
                 icon = { Icon(Icons.Outlined.Place, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                text = listOfNotNull(
-                    detail.venueName ?: stringResource(R.string.event_detail_venue_tba),
-                    detail.address,
-                    detail.city,
-                ).joinToString(", "),
+                text = formatEventLocation(
+                    venue = detail.venueName,
+                    address = detail.address,
+                    city = detail.city,
+                ) ?: stringResource(R.string.event_detail_venue_tba),
             )
 
             val price = priceLabel(
@@ -341,7 +339,6 @@ private fun DetailContent(
                     onAddGuest = onAddGuest,
                     onRemoveGuest = onRemoveGuest,
                     onGenerateTickets = onGenerateTickets,
-                    onEmailTicket = onEmailTicket,
                 )
             } else {
                 ScrapedSourceSection(detail = detail, onOpenExternal = onOpenExternal)
@@ -381,7 +378,6 @@ private fun NativeTicketsSection(
     onAddGuest: () -> Unit,
     onRemoveGuest: (Int) -> Unit,
     onGenerateTickets: () -> Unit,
-    onEmailTicket: (String, String) -> Unit,
 ) {
     var generatorExpanded by rememberSaveable { mutableStateOf(false) }
     // The in-app path exists only for a seat that costs nothing: the cheapest
@@ -423,7 +419,6 @@ private fun NativeTicketsSection(
                     onAddGuest = onAddGuest,
                     onRemoveGuest = onRemoveGuest,
                     onGenerate = onGenerateTickets,
-                    onEmail = onEmailTicket,
                 )
             }
             return@Column
@@ -507,7 +502,6 @@ private fun OrganizerTicketGenerator(
     onAddGuest: () -> Unit,
     onRemoveGuest: (Int) -> Unit,
     onGenerate: () -> Unit,
-    onEmail: (String, String) -> Unit,
 ) {
     val issuable = ticketTypes.filter { it.remaining > 0 && it.status in listOf("ACTIVE", "PAUSED") }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -597,10 +591,6 @@ private fun OrganizerTicketGenerator(
                     event = event,
                     eventUrl = eventUrl,
                     ticket = ticket,
-                    emailing = ticket.id in state.emailing,
-                    emailed = ticket.id in state.emailed,
-                    emailError = state.emailErrors[ticket.id],
-                    onEmail = { email -> onEmail(ticket.id, email) },
                 )
             }
         }
@@ -612,18 +602,11 @@ private fun GeneratedTicketCard(
     event: EventDetail,
     eventUrl: String,
     ticket: OrganizerGeneratedTicket,
-    emailing: Boolean,
-    emailed: Boolean,
-    emailError: String?,
-    onEmail: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val bitmap = remember(ticket.qrPayload) { organizerTicketQr(ticket.qrPayload) }
-    var email by remember(ticket.id) { mutableStateOf("") }
-    val eventAddress = listOfNotNull(event.venueName, event.address, event.city)
-        .filter { it.isNotBlank() }
-        .joinToString(", ")
-        .ifBlank { stringResource(R.string.event_detail_venue_tba) }
+    val eventAddress = formatEventLocation(event.venueName, event.address, event.city)
+        ?: stringResource(R.string.event_detail_venue_tba)
     val eventTime = formatEventDateTime(event.startsAt)
         ?: stringResource(R.string.event_detail_tba)
     Card(
@@ -702,60 +685,36 @@ private fun GeneratedTicketCard(
                     Text(stringResource(R.string.event_detail_save_ticket))
                 }
                 Button(
-                    onClick = { onEmail(email) },
-                    enabled = !emailing && email.contains('@'),
+                    onClick = {
+                        val opened = bitmap?.let {
+                            shareOrganizerTicket(
+                                context = context,
+                                bitmap = it,
+                                ticketId = ticket.id,
+                                eventTitle = event.title,
+                                shareText = context.getString(
+                                    R.string.event_detail_share_invitation,
+                                    eventUrl,
+                                ),
+                                chooserTitle = context.getString(R.string.event_detail_share_ticket),
+                            )
+                        } == true
+                        if (!opened) {
+                            Toast.makeText(
+                                context,
+                                R.string.event_detail_share_app_failed,
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        }
+                    },
+                    enabled = bitmap != null,
                     modifier = Modifier.weight(1f),
                 ) {
-                    Icon(Icons.Outlined.Email, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.size(6.dp))
-                    Text(
-                        stringResource(
-                            if (emailing) R.string.event_detail_sending else R.string.event_detail_email_copy,
-                        ),
-                    )
+                    Text(stringResource(R.string.event_detail_share_ticket))
                 }
             }
-            Button(
-                onClick = {
-                    val opened = bitmap?.let {
-                        shareOrganizerTicket(
-                            context = context,
-                            bitmap = it,
-                            ticketId = ticket.id,
-                            eventTitle = event.title,
-                            shareText = context.getString(
-                                R.string.event_detail_share_invitation,
-                                eventUrl,
-                            ),
-                            chooserTitle = context.getString(R.string.event_detail_share_ticket),
-                        )
-                    } == true
-                    if (!opened) {
-                        Toast.makeText(
-                            context,
-                            R.string.event_detail_share_app_failed,
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                    }
-                },
-                enabled = bitmap != null,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.size(6.dp))
-                Text(stringResource(R.string.event_detail_share_ticket))
-            }
-            OutlinedTextField(
-                value = email,
-                onValueChange = { email = it },
-                label = { Text(stringResource(R.string.event_detail_guest_email)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            if (emailed) {
-                Text(stringResource(R.string.event_detail_sent), color = DondeGoSuccess)
-            }
-            emailError?.let { Text(it, color = DondeGoCoral, style = MaterialTheme.typography.bodySmall) }
         }
     }
 }
@@ -886,9 +845,6 @@ private data class GenerationUiState(
     val working: Boolean = false,
     val tickets: List<OrganizerGeneratedTicket> = emptyList(),
     val error: String? = null,
-    val emailing: Set<String> = emptySet(),
-    val emailed: Set<String> = emptySet(),
-    val emailErrors: Map<String, String> = emptyMap(),
 )
 
 private class EventDetailViewModel(
@@ -996,32 +952,6 @@ private class EventDetailViewModel(
                 is ApiResult.UnknownError -> _generation.value = _generation.value.copy(working = false, error = result.throwable.message.orEmpty())
             }
         }
-    }
-
-    fun emailOrganizerTicket(ticketId: String, email: String) {
-        if (ticketId in _generation.value.emailing || !email.contains('@')) return
-        viewModelScope.launch {
-            _generation.value = _generation.value.copy(
-                emailing = _generation.value.emailing + ticketId,
-                emailErrors = _generation.value.emailErrors - ticketId,
-            )
-            when (val result = repository.emailOrganizerTicket(id, ticketId, email)) {
-                is ApiResult.Success -> _generation.value = _generation.value.copy(
-                    emailing = _generation.value.emailing - ticketId,
-                    emailed = _generation.value.emailed + ticketId,
-                )
-                is ApiResult.HttpError -> finishEmailError(ticketId, result.message)
-                is ApiResult.NetworkError -> finishEmailError(ticketId, result.throwable.message.orEmpty())
-                is ApiResult.UnknownError -> finishEmailError(ticketId, result.throwable.message.orEmpty())
-            }
-        }
-    }
-
-    private fun finishEmailError(ticketId: String, message: String) {
-        _generation.value = _generation.value.copy(
-            emailing = _generation.value.emailing - ticketId,
-            emailErrors = _generation.value.emailErrors + (ticketId to message),
-        )
     }
 
     fun load() {

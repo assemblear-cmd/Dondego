@@ -113,16 +113,12 @@
     "generating": "Generating…",
     "generated": "Generated tickets",
     "save": "Save",
-    "email": "Email copy",
-    "emailFromUser": "Send from my email",
-    "openingEmail": "Opening email…",
-    "emailAttachHint": "The QR image is saved above; attach it if your email app did not include it automatically.",
-    "emailShareFailed": "Could not open your email app.",
-    "emailAddress": "Guest email",
-    "sending": "Sending…",
-    "sent": "Ticket sent.",
-    "generateFailed": "Could not generate tickets.",
-    "emailFailed": "Could not send the ticket."
+    "shareTicket": "Share ticket",
+    "sharing": "Sharing…",
+    "shareInvitation": "I invite you to the event: {url}",
+    "shareCopied": "Invitation copied. Attach the saved QR image if needed.",
+    "shareFailed": "Could not open the share menu.",
+    "generateFailed": "Could not generate tickets."
   },
   "home": {
     "heroBadge": "Find your scene",

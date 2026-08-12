@@ -22,13 +22,20 @@ type GeneratedTicket = {
   qrPayload: string;
   qrDataUrl: string;
 };
+type TicketEvent = {
+  title: string;
+  location: string;
+  dateTime: string;
+};
 
 export function OrganizerTicketGenerator({
   eventId,
+  event,
   ticketTypes,
   copy,
 }: {
   eventId: string;
+  event: TicketEvent;
   ticketTypes: TicketType[];
   copy: Dictionary['eventDetail'];
 }) {
@@ -169,7 +176,13 @@ export function OrganizerTicketGenerator({
         <section className="flex flex-col gap-4 border-t border-black/10 pt-5 dark:border-white/10">
           <h3 className="font-bold text-ink">{copy.generated}</h3>
           {generated.map((ticket) => (
-            <GeneratedTicketCard key={ticket.id} eventId={eventId} ticket={ticket} copy={copy} />
+            <GeneratedTicketCard
+              key={ticket.id}
+              eventId={eventId}
+              event={event}
+              ticket={ticket}
+              copy={copy}
+            />
           ))}
         </section>
       )}
@@ -179,61 +192,42 @@ export function OrganizerTicketGenerator({
 
 function GeneratedTicketCard({
   eventId,
+  event,
   ticket,
   copy,
 }: {
   eventId: string;
+  event: TicketEvent;
   ticket: GeneratedTicket;
   copy: Dictionary['eventDetail'];
 }) {
-  const [email, setEmail] = useState('');
-  const [sending, setSending] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
-  async function send() {
-    setSending(true);
-    setMessage(null);
-    try {
-      const response = await fetch(
-        `/api/organizer/events/${eventId}/tickets/${ticket.id}/email`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email }),
-        }
-      );
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error ?? copy.emailFailed);
-      setMessage(copy.sent);
-    } catch (err) {
-      setMessage(err instanceof Error ? err.message : copy.emailFailed);
-    } finally {
-      setSending(false);
-    }
-  }
-
-  async function sendFromUserEmail() {
+  async function shareTicket() {
     setSharing(true);
     setMessage(null);
     try {
       const blob = await fetch(ticket.qrDataUrl).then((response) => response.blob());
       const file = new File([blob], filename, { type: 'image/png' });
+      const eventUrl = `${window.location.origin}/events/${eventId}`;
+      const shareText = fill(copy.shareInvitation, { url: eventUrl });
       const shareData = {
         files: [file],
-        title: `DondeGO ticket — ${ticket.attendeeName}`,
-        text: `${ticket.attendeeName}\nhttps://dondego.cl`,
+        title: `${event.title} — DondeGO`,
+        text: shareText,
       };
       if (navigator.share && (!navigator.canShare || navigator.canShare(shareData))) {
         await navigator.share(shareData);
+      } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(shareText);
+        setMessage(copy.shareCopied);
       } else {
-        window.location.href = `mailto:?subject=${encodeURIComponent(shareData.title)}&body=${encodeURIComponent(
-          `${shareData.text}\n\n${copy.emailAttachHint}`
-        )}`;
+        throw new Error(copy.shareFailed);
       }
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) {
-        setMessage(copy.emailShareFailed);
+        setMessage(copy.shareFailed);
       }
     } finally {
       setSharing(false);
@@ -243,6 +237,9 @@ function GeneratedTicketCard({
   const filename = `dondego-${ticket.attendeeName.toLowerCase().replace(/[^a-z0-9]+/g, '-') || ticket.id}.png`;
   return (
     <article className="rounded-xl bg-surface p-4 ring-1 ring-black/10 dark:ring-white/10">
+      <h4 className="text-center text-xl font-extrabold text-ink">{event.title}</h4>
+      <p className="mt-1 text-center text-sm text-muted">{event.location}</p>
+      <p className="mt-1 text-center text-sm text-muted">{event.dateTime}</p>
       <p className="font-semibold text-ink">{ticket.attendeeName}</p>
       <p className="text-xs text-muted">{ticket.ticketTypeName}</p>
       <Image
@@ -259,26 +256,20 @@ function GeneratedTicketCard({
       >
         dondego.cl
       </a>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-2">
         <a href={ticket.qrDataUrl} download={filename} className="inline-flex min-h-10 items-center justify-center rounded-lg bg-ink px-4 text-sm font-semibold text-surface">
           {copy.save}
         </a>
-        <div className="flex gap-2">
-          <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={copy.emailAddress} required />
-          <Button type="button" variant="secondary" disabled={sending || !email} onClick={send}>
-            {sending ? copy.sending : copy.email}
-          </Button>
-        </div>
+        <Button
+          type="button"
+          variant="primary"
+          className="w-full"
+          disabled={sharing}
+          onClick={shareTicket}
+        >
+          {sharing ? copy.sharing : copy.shareTicket}
+        </Button>
       </div>
-      <Button
-        type="button"
-        variant="primary"
-        className="mt-2 w-full"
-        disabled={sharing}
-        onClick={sendFromUserEmail}
-      >
-        {sharing ? copy.openingEmail : copy.emailFromUser}
-      </Button>
       {message && <p className="mt-2 text-xs text-muted">{message}</p>}
     </article>
   );

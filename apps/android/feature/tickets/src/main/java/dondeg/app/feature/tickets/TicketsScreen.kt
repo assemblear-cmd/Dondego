@@ -52,6 +52,7 @@ import dondeg.app.core.common.ApiResult
 import dondeg.app.core.data.TicketsRepository
 import dondeg.app.core.designsystem.DondeGoSuccess
 import dondeg.app.core.designsystem.formatEventDateTime
+import dondeg.app.core.designsystem.formatEventLocation
 import dondeg.app.core.model.SessionUser
 import dondeg.app.core.model.TicketDetail
 import dondeg.app.core.model.TicketStatus
@@ -338,10 +339,13 @@ private fun TicketDetailView(detail: TicketDetail, onBack: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            detail.event.venue?.let { venue ->
+            formatEventLocation(
+                detail.event.venue,
+                detail.event.address,
+                detail.event.city,
+            )?.let { location ->
                 Text(
-                    text = listOfNotNull(venue, detail.event.address, detail.event.city)
-                        .joinToString(", "),
+                    text = location,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

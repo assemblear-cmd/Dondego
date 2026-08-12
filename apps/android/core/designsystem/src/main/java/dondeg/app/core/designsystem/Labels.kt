@@ -93,3 +93,16 @@ fun formatEventDateTime(startsAt: String?): String? = startsAt?.let { iso ->
         "${dateFormatter.format(zoned)} · ${timeFormatter.format(zoned)}"
     }.getOrNull()
 }
+
+/** Joins venue/address/city without repeating equal values from the API. */
+fun formatEventLocation(
+    venue: String?,
+    address: String?,
+    city: String?,
+): String? {
+    val parts = listOfNotNull(venue, address, city)
+        .map(String::trim)
+        .filter(String::isNotEmpty)
+        .distinctBy { it.lowercase(Locale.ROOT) }
+    return parts.takeIf(List<String>::isNotEmpty)?.joinToString(", ")
+}

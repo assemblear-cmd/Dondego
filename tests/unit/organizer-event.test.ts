@@ -121,6 +121,9 @@ describe('eventLocationLine', () => {
     expect(eventLocationLine({ venue: 'Bar Loreto', address: 'Bar Loreto', city: 'Santiago' })).toBe(
       'Bar Loreto, Santiago'
     );
+    expect(eventLocationLine({ venue: 'Santiago', address: 'santiago', city: ' Santiago ' })).toBe(
+      'Santiago'
+    );
   });
 
   it('falls back instead of rendering stray separators', () => {

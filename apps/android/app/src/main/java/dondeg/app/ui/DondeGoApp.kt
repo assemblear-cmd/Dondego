@@ -1,6 +1,5 @@
 package dondeg.app.ui
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
@@ -106,7 +105,7 @@ fun DondeGoApp(container: DondeGoAppContainer) {
     val darkTheme = when (selectedTheme) {
         AppThemeMode.Light -> false
         AppThemeMode.Dark -> true
-        null -> isSystemInDarkTheme()
+        null -> true
     }
 
     // Validate the stored token against the backend once on launch; expired

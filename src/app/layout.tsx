@@ -16,9 +16,9 @@ export const metadata: Metadata = {
   alternates: { canonical: '/' },
 };
 
-// Runs before paint to set the `dark` class from a saved choice or the OS
-// preference, so there is no light-mode flash. Static string, no user input.
-const themeInit = `(function(){try{var t=localStorage.getItem('theme');var d=t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;if(d)document.documentElement.classList.add('dark');}catch(e){}})();`;
+// Runs before paint so there is no light-mode flash. A saved choice wins;
+// otherwise mobile starts dark while desktop continues to respect the OS.
+const themeInit = `(function(){try{var t=localStorage.getItem('theme');var d=t?t==='dark':matchMedia('(max-width: 767px)').matches||matchMedia('(prefers-color-scheme: dark)').matches;if(d)document.documentElement.classList.add('dark');}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

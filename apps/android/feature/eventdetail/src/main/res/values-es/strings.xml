@@ -32,13 +32,9 @@
     <string name="event_detail_generating">Generando…</string>
     <string name="event_detail_generated">Entradas generadas</string>
     <string name="event_detail_save_ticket">Guardar</string>
-    <string name="event_detail_email_copy">Enviar por email</string>
     <string name="event_detail_share_ticket">Compartir entrada</string>
     <string name="event_detail_share_invitation">Te invito al evento: %1$s</string>
     <string name="event_detail_share_app_failed">No se pudo abrir el menú para compartir.</string>
-    <string name="event_detail_guest_email">Email del invitado</string>
-    <string name="event_detail_sending">Enviando…</string>
-    <string name="event_detail_sent">Entrada enviada.</string>
     <string name="event_detail_saved">Entrada guardada en Imágenes/DondeGO.</string>
     <string name="event_detail_save_failed">No se pudo guardar la entrada.</string>
     <string name="event_detail_generate_failed">No se pudieron generar las entradas.</string>
