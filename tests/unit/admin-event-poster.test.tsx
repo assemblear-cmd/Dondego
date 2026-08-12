@@ -79,6 +79,7 @@ describe('poster on the admin event page', () => {
     const html = await renderPage(AdminEventDetailPage({ params: { id: 'evt_1' } }));
     expect(html).toContain('https://example.com/poster.jpg');
     expect(html).toContain('Lecture poster');
+    expect(html).toContain('Delete event');
   });
 
   it('falls back to the black title poster when there is no artwork', async () => {

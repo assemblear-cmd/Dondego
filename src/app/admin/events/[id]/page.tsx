@@ -6,6 +6,7 @@ import { formatDateTime } from '@/lib/format';
 import { Card, TitlePoster } from '@/components/ui';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
 import { ModerationActions } from '@/components/admin/ModerationActions';
+import { DeleteEventButton } from '@/components/admin/DeleteEventButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -86,6 +87,9 @@ export default async function AdminEventDetailPage({ params }: { params: { id: s
       <section>
         <h2 className="mb-3 text-lg font-bold text-ink">Moderation</h2>
         <ModerationActions eventId={event.id} status={event.status} />
+        <div className="mt-3">
+          <DeleteEventButton eventId={event.id} title={event.title} />
+        </div>
       </section>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
