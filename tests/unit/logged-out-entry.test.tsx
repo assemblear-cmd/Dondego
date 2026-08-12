@@ -16,7 +16,36 @@ vi.mock('next/navigation', () => ({
 }));
 
 import { Header } from '@/components/layout/Header';
-import { AuthForm } from '@/components/auth/AuthForm';
+import { AuthForm, safeRedirect } from '@/components/auth/AuthForm';
+
+// `?redirect=` is attacker-controlled and is assigned to window.location.href
+// on a successful login, so anything but a same-origin path is a way to send a
+// just-authenticated visitor somewhere else — or to run script as them.
+describe('safeRedirect', () => {
+  it('keeps a same-origin path', () => {
+    expect(safeRedirect('/organizer/events/new')).toBe('/organizer/events/new');
+  });
+
+  it('keeps a path with a query string', () => {
+    expect(safeRedirect('/events?city=Santiago')).toBe('/events?city=Santiago');
+  });
+
+  it('falls back home when the param is absent', () => {
+    expect(safeRedirect(null)).toBe('/');
+  });
+
+  it('rejects an absolute URL to another origin', () => {
+    expect(safeRedirect('https://evil.example/phish')).toBe('/');
+  });
+
+  it('rejects a protocol-relative URL', () => {
+    expect(safeRedirect('//evil.example/phish')).toBe('/');
+  });
+
+  it('rejects a javascript: URI', () => {
+    expect(safeRedirect('javascript:alert(1)')).toBe('/');
+  });
+});
 import { MobileMenu } from '@/components/layout/MobileMenu';
 import { getDictionary } from '@/i18n/config';
 

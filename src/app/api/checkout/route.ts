@@ -186,11 +186,22 @@ export async function POST(req: NextRequest) {
       });
 
       // Reserve inventory for PENDING orders; released on expiry/failure.
+      //
+      // The `remaining` check above reads a snapshot, and Postgres runs this
+      // transaction at READ COMMITTED, so two concurrent buyers can both see
+      // the last seats and both pass it. Re-testing capacity inside the write
+      // closes that race: a row with no room left simply does not match the
+      // filter, and `count === 0` is the oversell that did not happen — the
+      // same guarded-updateMany idiom the order and check-in transitions use.
       for (const item of activeItems) {
-        await tx.ticketType.update({
-          where: { id: item.ticketTypeId },
+        const tt = ticketTypes.find((t) => t.id === item.ticketTypeId)!;
+        const reserved = await tx.ticketType.updateMany({
+          where: { id: item.ticketTypeId, sold: { lte: tt.quantity - item.quantity } },
           data: { sold: { increment: item.quantity } },
         });
+        if (reserved.count === 0) {
+          throw new ApiError(409, `"${tt.name}" just sold out. Please choose fewer tickets.`);
+        }
       }
 
       if (isFreeOrder) {

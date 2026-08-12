@@ -187,7 +187,23 @@ export function TicketScanner({
     [eventId, releaseHold, signal, t]
   );
 
+  // The frame loop is started once and reschedules itself, so it keeps the
+  // `verify` it closed over at start — the one bound to the event selected
+  // then. Switching events would leave the door checking tickets in against
+  // the *previous* event. Reading the callback through a ref keeps the loop on
+  // the current event without tearing the camera down and back up.
+  const verifyRef = useRef(verify);
+  useEffect(() => {
+    verifyRef.current = verify;
+  }, [verify]);
+
+  // Bumped by every stop, so a getUserMedia that resolves after its start was
+  // cancelled can tell, and hands the camera back instead of leaving a live
+  // track with no preview and no way to stop it.
+  const startGenRef = useRef(0);
+
   const stopCamera = useCallback(() => {
+    startGenRef.current += 1;
     cancelAnimationFrame(rafRef.current);
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
@@ -205,12 +221,21 @@ export function TicketScanner({
     setScanning(true);
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
+    const generation = startGenRef.current;
+
     let stream: MediaStream | null = null;
     try {
       stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
         audio: false,
       });
+      // Stop pressed (or the component torn down) while the permission prompt
+      // was still open: nobody is going to read streamRef, so release the
+      // camera here rather than lighting it up with the preview hidden.
+      if (generation !== startGenRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       const video = videoRef.current;
       if (!video) throw new Error('Video element is gone.');
       streamRef.current = stream;
@@ -242,7 +267,7 @@ export function TicketScanner({
           try {
             if (detector) {
               const codes = await detector.detect(video);
-              if (codes[0]?.rawValue) verify(codes[0].rawValue);
+              if (codes[0]?.rawValue) verifyRef.current(codes[0].rawValue);
             } else if (context) {
               // Sample only the reticle square: jsQR on a full 720p frame is
               // slow enough to drop the sample rate below usable.
@@ -265,7 +290,7 @@ export function TicketScanner({
                 // Dark-mode tickets render the QR white-on-black.
                 inversionAttempts: 'attemptBoth',
               });
-              if (code?.data) verify(code.data);
+              if (code?.data) verifyRef.current(code.data);
             }
           } catch {
             // Ignore per-frame decode errors and keep scanning.
@@ -281,7 +306,10 @@ export function TicketScanner({
       setCameraError(t.cameraError);
       setScanning(false);
     }
-  }, [verify, t]);
+    // `verify` is reached through verifyRef, so it is deliberately not a
+    // dependency: rebuilding startCamera on every event switch would restart
+    // the camera mid-shift.
+  }, [t]);
 
   const toggleTorch = useCallback(async () => {
     const track = streamRef.current?.getVideoTracks()[0];

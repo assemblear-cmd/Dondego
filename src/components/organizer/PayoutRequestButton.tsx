@@ -75,34 +75,3 @@ export function PayoutRequestButton({
     </form>
   );
 }
-
-export function CancelPayoutButton({ payoutId, locale }: { payoutId: string; locale: Locale }) {
-  const router = useRouter();
-  const t = getOrganizerCopy(locale).payoutRequest;
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function cancel() {
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await fetch(`/api/organizer/payouts/${payoutId}`, { method: 'DELETE' });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? t.cancelFailed);
-      router.refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t.cancelFailed);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <span className="inline-flex items-center gap-2">
-      {error && <span className="text-xs text-red-600 dark:text-red-400">{error}</span>}
-      <Button variant="secondary" size="sm" disabled={busy} onClick={cancel}>
-        {busy ? t.cancelling : t.cancel}
-      </Button>
-    </span>
-  );
-}

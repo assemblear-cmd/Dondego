@@ -3,7 +3,12 @@ import { prisma } from '@/lib/prisma';
 import { ApiError, errorHandler } from '@/lib/api-error';
 import { requireOrganizer, requireEventOwnership } from '@/lib/authz';
 import { payoutRequestSchema } from '@/lib/organizer/validation';
-import { eventFinance, payoutEligibility, postPayoutHold } from '@/lib/finance/ledger';
+import {
+  eventAvailableClp,
+  eventFinance,
+  payoutEligibility,
+  postPayoutHold,
+} from '@/lib/finance/ledger';
 
 // Payout requests: ownership + COMPLETED event + available balance are all
 // verified server-side; the amount is immediately held on the ledger so the
@@ -34,6 +39,21 @@ export async function POST(req: NextRequest) {
     if (!eligibility.ok) throw new ApiError(400, eligibility.reason!);
 
     const payout = await prisma.$transaction(async (tx) => {
+      // The balance above was read outside this transaction, so two requests
+      // fired together would both see the full amount and each post a hold —
+      // the same pesos requested twice. Lock the event row (the same locking
+      // discipline the tile-placement paths use), then re-derive the balance
+      // and re-run the gate under that lock.
+      await tx.$queryRaw`SELECT id FROM "Event" WHERE id = ${event.id} FOR UPDATE`;
+
+      const availableClp = await eventAvailableClp(tx, event.id);
+      const settled = payoutEligibility({
+        eventStatus: event.status,
+        availableClp,
+        requestedClp: amountClp,
+      });
+      if (!settled.ok) throw new ApiError(400, settled.reason!);
+
       const created = await tx.payoutRequest.create({
         data: {
           organizerId: user.id,
