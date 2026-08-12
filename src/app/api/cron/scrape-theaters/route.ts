@@ -7,7 +7,10 @@ import { isCronAuthorized } from '@/lib/cron-auth';
 // `Authorization: Bearer ${CRON_SECRET}`. A `?secret=` query param is accepted
 // only outside production for manual triggering during development.
 export const dynamic = 'force-dynamic';
-export const maxDuration = 60;
+// A full pass currently processes roughly 200 sources and takes about three
+// minutes. Keep enough headroom for slower upstream sites while staying within
+// the Vercel Hobby limit when Fluid Compute is enabled.
+export const maxDuration = 300;
 
 export async function GET(req: NextRequest) {
   if (!isCronAuthorized(req)) {
