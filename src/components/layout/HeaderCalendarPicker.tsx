@@ -11,6 +11,7 @@ type HeaderCalendarPickerProps = {
   className?: string;
   label: string;
   locale: Locale;
+  showLabel?: boolean;
 };
 
 type CalendarCell = {
@@ -153,6 +154,7 @@ export function HeaderCalendarPicker({
   className,
   label,
   locale,
+  showLabel = false,
 }: HeaderCalendarPickerProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -214,6 +216,7 @@ export function HeaderCalendarPicker({
         className={buttonClassName}
       >
         <CalendarIcon />
+        {showLabel && <span>{label}</span>}
       </button>
 
       {open && (

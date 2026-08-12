@@ -7,7 +7,7 @@ import { eventLocationLine } from '@/lib/event-display';
 import { isEventEditable } from '@/lib/event-status';
 import { formatDateTime } from '@/lib/format';
 import { eventFinance } from '@/lib/finance/ledger';
-import { Card, TitlePoster } from '@/components/ui';
+import { Card, LinkButton, TitlePoster } from '@/components/ui';
 import { eventHasHistory } from '@/lib/organizer/event-deletion';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
 import { SubmitEventButton } from '@/components/organizer/SubmitEventButton';
@@ -24,7 +24,6 @@ export const dynamic = 'force-dynamic';
 function subNav(isFree: boolean, t: OrganizerCopy) {
   return [
     { suffix: 'tickets', label: t.event.tabTickets },
-    { suffix: 'promotion', label: t.event.tabPromotion },
     { suffix: 'access', label: t.event.tabAccess },
     ...(isFree ? [] : [{ suffix: 'finance', label: t.event.tabFinance }]),
   ];
@@ -80,76 +79,72 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
         </Card>
       )}
 
-      <div className="flex flex-wrap gap-2">
-        {editable && (
-          <Link
-            href="#edit-event"
-            className="rounded border border-black/10 px-3 py-1.5 text-sm font-semibold text-body no-underline transition hover:border-coral hover:text-coral dark:border-white/15"
+      <div className="grid items-start gap-5 sm:grid-cols-[12rem_minmax(0,1fr)] lg:grid-cols-[14rem_minmax(0,1fr)]">
+        <div className="w-44 sm:w-48 lg:w-56">
+          <Card className="overflow-hidden">
+            {event.coverImage ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                alt={t.event.posterAlt(event.title)}
+                className="aspect-[4/3] w-full object-cover"
+                src={event.coverImage}
+              />
+            ) : (
+              <div className="relative aspect-[4/3] w-full">
+                <TitlePoster title={event.title} />
+              </div>
+            )}
+          </Card>
+          <LinkButton
+            href={`/organizer/scanner?eventId=${encodeURIComponent(event.id)}`}
+            variant="secondary"
+            size="sm"
+            className="mt-2 w-full"
           >
-            {t.event.editEvent}
-          </Link>
-        )}
-        {subNav(event.isFree, t).map((item) => (
-          <Link
-            key={item.suffix}
-            href={`/organizer/events/${event.id}/${item.suffix}`}
-            className="rounded border border-black/10 px-3 py-1.5 text-sm font-semibold text-body no-underline transition hover:border-coral hover:text-coral dark:border-white/15"
-          >
-            {item.label}
-          </Link>
-        ))}
-        {event.status === 'PUBLISHED' && (
-          <Link
-            href={`/events/${event.id}`}
-            className="rounded border border-black/10 px-3 py-1.5 text-sm font-semibold text-body no-underline transition hover:border-coral hover:text-coral dark:border-white/15"
-          >
-            {t.event.publicPage}
-          </Link>
-        )}
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <Card className="p-4">
-            <p className="text-lg font-bold text-ink">{event.ticketTypes.length}</p>
-            <p className="text-xs text-muted">{t.event.ticketTypes}</p>
-          </Card>
-          <Card className="p-4">
-            <p className="text-lg font-bold text-ink">{sold}</p>
-            <p className="text-xs text-muted">{t.event.ticketsSold}</p>
-          </Card>
-          <Card className="p-4">
-            <p className="text-lg font-bold text-ink">{finance.checkedInTickets}</p>
-            <p className="text-xs text-muted">{t.event.checkedIn}</p>
-          </Card>
-          <Card className="p-4">
-            <p className="text-lg font-bold text-ink">{t.event.scannerEnabled}</p>
-            <p className="text-xs text-muted">{t.event.scanner}</p>
-          </Card>
+            {t.event.scanner}
+          </LinkButton>
         </div>
 
-        <Card className="overflow-hidden">
-          {event.coverImage ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              alt={t.event.posterAlt(event.title)}
-              className="aspect-[4/3] w-full object-cover"
-              src={event.coverImage}
-            />
-          ) : (
-            <div className="relative aspect-[4/3] w-full">
-              <TitlePoster title={event.title} />
-            </div>
-          )}
-          <div className="space-y-1 p-4 text-sm">
-            <p className="font-semibold text-ink">{t.event.archiveTitle}</p>
-            <p className="text-muted">
-              {event.completedAt
-                ? t.event.completedOn(formatDateTime(event.completedAt, locale))
-                : t.event.completedAutomatically}
-            </p>
+        <div className="min-w-0 space-y-4">
+          <div className="flex flex-wrap gap-2">
+            {editable && (
+              <Link
+                href="#edit-event"
+                className="rounded border border-black/10 px-3 py-1.5 text-sm font-semibold text-body no-underline transition hover:border-coral hover:text-coral dark:border-white/15"
+              >
+                {t.event.editEvent}
+              </Link>
+            )}
+            {subNav(event.isFree, t).map((item) => (
+              <Link
+                key={item.suffix}
+                href={`/organizer/events/${event.id}/${item.suffix}`}
+                className="rounded border border-black/10 px-3 py-1.5 text-sm font-semibold text-body no-underline transition hover:border-coral hover:text-coral dark:border-white/15"
+              >
+                {item.label}
+              </Link>
+            ))}
+            {event.status === 'PUBLISHED' && (
+              <Link
+                href={`/events/${event.id}`}
+                className="rounded border border-black/10 px-3 py-1.5 text-sm font-semibold text-body no-underline transition hover:border-coral hover:text-coral dark:border-white/15"
+              >
+                {t.event.publicPage}
+              </Link>
+            )}
           </div>
-        </Card>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Card className="p-4">
+              <p className="text-lg font-bold text-ink">{sold}</p>
+              <p className="text-xs text-muted">{t.event.ticketsSold}</p>
+            </Card>
+            <Card className="p-4">
+              <p className="text-lg font-bold text-ink">{finance.checkedInTickets}</p>
+              <p className="text-xs text-muted">{t.event.checkedIn}</p>
+            </Card>
+          </div>
+        </div>
       </div>
 
       {editable ? (
@@ -177,9 +172,7 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
             }}
           />
         </section>
-      ) : (
-        <Card className="p-4 text-sm text-muted">{t.event.editLocked}</Card>
-      )}
+      ) : null}
 
       <Card className="p-4">
         <p className="text-sm font-semibold text-ink">{t.event.deleteTitle}</p>

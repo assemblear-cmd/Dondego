@@ -43,7 +43,6 @@ export type OrganizerCopy = {
   };
   event: {
     tabTickets: string;
-    tabPromotion: string;
     tabAccess: string;
     tabFinance: string;
     publicPage: string;
@@ -126,8 +125,6 @@ export type OrganizerCopy = {
     paidOut: string;
   };
   scanner: {
-    title: string;
-    intro: string;
     noEvents: string;
     event: string;
     camera: string;
@@ -138,11 +135,6 @@ export type OrganizerCopy = {
     tallyCheckedIn: string;
     tallyRejected: string;
     cameraError: string;
-    manualInput: string;
-    tokenLabel: string;
-    tokenPlaceholder: string;
-    checking: string;
-    verify: string;
     scanAnother: string;
     networkError: string;
     scanFailed: string;
@@ -320,7 +312,6 @@ const es: OrganizerCopy = {
   },
   event: {
     tabTickets: 'Entradas',
-    tabPromotion: 'Promoción',
     tabAccess: 'Acceso al escáner',
     tabFinance: 'Finanzas',
     publicPage: 'Página pública ↗',
@@ -410,9 +401,6 @@ const es: OrganizerCopy = {
     paidOut: 'Pagado',
   },
   scanner: {
-    title: 'Escáner de entradas',
-    intro:
-      'Apunta la cámara al código QR del asistente o escribe el token de la entrada a mano. Cada escaneo se verifica en el servidor y queda registrado en el historial.',
     noEvents:
       'No hay eventos disponibles para escanear. Puedes escanear los eventos que organizas y aquellos donde te dieron acceso como personal.',
     event: 'Evento',
@@ -424,12 +412,7 @@ const es: OrganizerCopy = {
     tallyCheckedIn: 'Validadas',
     tallyRejected: 'Rechazadas',
     cameraError:
-      'No se pudo acceder a la cámara. Permite el acceso a la cámara o usa la entrada manual del token más abajo.',
-    manualInput: 'Entrada manual',
-    tokenLabel: 'Token de la entrada (alternativa cuando la cámara no lee el QR)',
-    tokenPlaceholder: 'DGO1.… o token en bruto',
-    checking: 'Verificando…',
-    verify: 'Verificar',
+      'No se pudo acceder a la cámara. Permite el acceso a la cámara e inténtalo de nuevo.',
     scanAnother: 'Escanear otra',
     networkError: 'Error de red — inténtalo de nuevo.',
     scanFailed: 'Falló el escaneo.',
@@ -621,7 +604,6 @@ const en: OrganizerCopy = {
   },
   event: {
     tabTickets: 'Tickets',
-    tabPromotion: 'Promotion',
     tabAccess: 'Scanner access',
     tabFinance: 'Finance',
     publicPage: 'Public page ↗',
@@ -710,9 +692,6 @@ const en: OrganizerCopy = {
     paidOut: 'Paid out',
   },
   scanner: {
-    title: 'Ticket scanner',
-    intro:
-      'Point the camera at the attendee’s QR code, or type the ticket token manually. Every scan is verified server-side and recorded in the scan history.',
     noEvents:
       'No events available for scanning. You can scan events you organize or events where you were granted staff access.',
     event: 'Event',
@@ -724,12 +703,7 @@ const en: OrganizerCopy = {
     tallyCheckedIn: 'Checked in',
     tallyRejected: 'Rejected',
     cameraError:
-      'Could not access the camera. Allow camera permission or use manual token input below.',
-    manualInput: 'Manual input',
-    tokenLabel: 'Ticket token (fallback when the camera can’t read the QR)',
-    tokenPlaceholder: 'DGO1.… or raw token',
-    checking: 'Checking…',
-    verify: 'Verify',
+      'Could not access the camera. Allow camera permission and try again.',
     scanAnother: 'Scan another',
     networkError: 'Network error — try again.',
     scanFailed: 'Scan failed.',

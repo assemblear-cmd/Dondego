@@ -47,7 +47,7 @@ function stubEvent(isFree: boolean, status = 'PUBLISHED') {
     address: 'Av. Providencia 1',
     city: 'Santiago',
     venueName: null,
-    coverImage: '',
+    coverImage: 'https://example.com/poster.jpg',
     completedAt: null,
     moderationNotes: null,
     ticketTypes: [{ id: 'tt-1', sold: 4, quantity: 100 }],
@@ -89,6 +89,22 @@ describe('the organizer console for a free event', () => {
     expect(html).toContain('Validadas');
     expect(html).toContain('/organizer/events/evt-1/tickets');
     expect(html).toContain('/organizer/events/evt-1/access');
+  });
+
+  it('keeps only attendance stats and puts the event scanner below the poster', async () => {
+    stubEvent(true);
+    const html = renderToStaticMarkup(await OrganizerEventPage({ params: { id: 'evt-1' } }));
+
+    const poster = html.indexOf('Afiche de Lecture');
+    const scanner = html.indexOf('/organizer/scanner?eventId=evt-1');
+    expect(poster).toBeGreaterThan(-1);
+    expect(scanner).toBeGreaterThan(poster);
+    expect(html).not.toContain('Promoción');
+    expect(html).not.toContain('Tipos de entrada');
+    expect(html).not.toContain('Activado');
+    expect(html).not.toContain('Archivo del evento');
+    expect(html).not.toContain('Se completa automáticamente');
+    expect(html).not.toContain('La edición se bloquea');
   });
 
   it('keeps paid-event amounts inside the Finance page', async () => {

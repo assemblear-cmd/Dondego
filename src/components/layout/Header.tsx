@@ -37,7 +37,6 @@ export async function Header() {
     ...(!user ? [{ label: t.login, href: '/login' }] : []),
     { label: t.myEvents, href: '/organizer/events' },
     { label: t.createEvent, href: '/organizer/events/new' },
-    { label: t.calendar, href: '/calendario' },
     { label: t.contactUs, href: 'mailto:admin@dondego.cl' },
   ];
 
@@ -91,21 +90,14 @@ export async function Header() {
                 className="min-w-0 flex-1 bg-transparent px-1.5 text-sm font-semibold lowercase text-ink placeholder:text-muted focus:outline-none"
               />
             </form>
-            <LanguageMenu
-              current={locale}
-              buttonClassName="flex shrink-0 items-center gap-1 text-sm font-semibold text-ink no-underline hover:text-coral"
-            />
-            <HeaderCalendarPicker
-              className="block sm:hidden"
-              label={t.calendar}
-              locale={locale}
-              buttonClassName="grid h-10 w-10 shrink-0 place-items-center rounded-full text-ink transition hover:text-coral"
-            />
             <MobileMenu
               label={t.menu}
               items={mobileMenuItems}
               user={user ? { name: user.name, email: user.email } : null}
               logoutLabel={t.logout}
+              locale={locale}
+              calendarLabel={t.calendar}
+              languageLabel={t.language}
             />
           </div>
 

@@ -3,6 +3,9 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
+import type { Locale } from '@/i18n/config';
+import { HeaderCalendarPicker } from './HeaderCalendarPicker';
+import { LanguageMenu } from './LanguageMenu';
 
 type MenuItem = { label: string; href: string };
 
@@ -21,11 +24,17 @@ export function MobileMenu({
   items,
   user,
   logoutLabel,
+  locale,
+  calendarLabel,
+  languageLabel,
 }: {
   label: string;
   items: MenuItem[];
   user: { name: string; email: string } | null;
   logoutLabel: string;
+  locale: Locale;
+  calendarLabel: string;
+  languageLabel: string;
 }) {
   const detailsRef = useRef<HTMLDetailsElement>(null);
   const pathname = usePathname();
@@ -51,6 +60,17 @@ export function MobileMenu({
               <p className="mt-1 break-all text-sm text-muted">{user.email}</p>
             </div>
           )}
+          <LanguageMenu
+            current={locale}
+            label={languageLabel}
+            buttonClassName="flex w-full items-center gap-3 border-b border-ink/15 py-5 text-left text-lg font-medium lowercase tracking-tight text-ink transition hover:bg-ink hover:px-4 hover:text-card"
+          />
+          <HeaderCalendarPicker
+            label={calendarLabel}
+            locale={locale}
+            showLabel
+            buttonClassName="flex w-full items-center gap-3 border-b border-ink/15 py-5 text-left text-lg font-medium lowercase tracking-tight text-ink transition hover:bg-ink hover:px-4 hover:text-card"
+          />
           {items.map((item) => (
             <Link
               key={item.href}

@@ -46,17 +46,31 @@ describe('header for a logged-out visitor', () => {
     expect(html).toContain('href="/organizer/events/new"');
   });
 
-  it('renders only the five requested links in the minimalist mobile menu', async () => {
+  it('gives the mobile search the space between the logo and burger', async () => {
+    const { container } = render(await Header());
+    const mobileBar = container.querySelector('div[class*="sm:hidden"]');
+
+    expect(mobileBar).not.toBeNull();
+    expect(Array.from(mobileBar?.children ?? []).map((node) => node.tagName)).toEqual([
+      'A',
+      'FORM',
+      'DETAILS',
+    ]);
+    expect(mobileBar?.querySelector('form')).toHaveClass('flex-1');
+  });
+
+  it('moves language and calendar controls into the minimalist mobile menu', async () => {
     const html = renderToStaticMarkup(await Header());
     const mobileMenu = html.match(/<nav aria-label="Mobile menu"[^>]*>(.*?)<\/nav>/)?.[1];
 
     expect(mobileMenu).toBeDefined();
-    expect(mobileMenu?.match(/<a /g)).toHaveLength(5);
+    expect(mobileMenu?.match(/<a /g)).toHaveLength(4);
     expect(mobileMenu).toContain('href="/login"');
     expect(mobileMenu).toContain('href="/organizer/events"');
     expect(mobileMenu).toContain('href="/organizer/events/new"');
-    expect(mobileMenu).toContain('href="/calendario"');
     expect(mobileMenu).toContain('href="mailto:admin@dondego.cl"');
+    expect(mobileMenu).toContain('Idioma / Language');
+    expect(mobileMenu).toContain('Calendar');
   });
 });
 
@@ -88,6 +102,9 @@ describe('mobile menu navigation', () => {
         items={[{ label: 'Calendar', href: '/calendario' }]}
         user={null}
         logoutLabel="Log out"
+        locale="en"
+        calendarLabel="Calendar"
+        languageLabel="Language"
       />
     );
 

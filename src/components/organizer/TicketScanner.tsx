@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import jsQR from 'jsqr';
-import { Button, Card, Field, Input, Select } from '@/components/ui';
+import { Button, Card, Field, Select } from '@/components/ui';
 import {
   SCAN_CROP_FRACTION,
   centeredCrop,
@@ -16,7 +16,7 @@ import { getOrganizerCopy, scanResultMessage, scanResultTitle } from '@/i18n/org
 
 // Camera QR scanner with server-side verification. Decoding prefers the
 // native BarcodeDetector API (Chrome/Android) and falls back to jsQR frame
-// sampling elsewhere (Safari/iOS). Manual token input is always available.
+// sampling elsewhere (Safari/iOS).
 
 type ScannerEvent = {
   id: string;
@@ -117,8 +117,6 @@ export function TicketScanner({
   const [eventId, setEventId] = useState(events[0]?.id ?? '');
   const [scanning, setScanning] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
-  const [manualValue, setManualValue] = useState('');
-  const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<ScanOutcome | null>(null);
   const [history, setHistory] = useState<Array<ScanOutcome & { at: string }>>([]);
   const [tally, setTally] = useState({ checkedIn: 0, rejected: 0 });
@@ -154,7 +152,6 @@ export function TicketScanner({
       lastValueRef.current = { value, at: now };
 
       busyRef.current = true;
-      setBusy(true);
       try {
         const res = await fetch('/api/scan', {
           method: 'POST',
@@ -185,7 +182,6 @@ export function TicketScanner({
         holdingRef.current = true;
       } finally {
         busyRef.current = false;
-        setBusy(false);
       }
     },
     [eventId, releaseHold, signal, t]
@@ -402,34 +398,6 @@ export function TicketScanner({
         )}
 
         {cameraError && <p className="mt-2 text-sm text-red-600 dark:text-red-400">{cameraError}</p>}
-      </Card>
-
-      <Card className="p-5">
-        <h2 className="mb-3 text-lg font-bold text-ink">{t.manualInput}</h2>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (manualValue.trim()) {
-              releaseHold();
-              verify(manualValue.trim());
-              setManualValue('');
-            }
-          }}
-          className="flex flex-wrap items-end gap-3"
-        >
-          <div className="min-w-64 flex-1">
-            <Field label={t.tokenLabel}>
-              <Input
-                value={manualValue}
-                onChange={(e) => setManualValue(e.target.value)}
-                placeholder={t.tokenPlaceholder}
-              />
-            </Field>
-          </div>
-          <Button type="submit" variant="primary" disabled={busy || !selectedEvent}>
-            {busy ? t.checking : t.verify}
-          </Button>
-        </form>
       </Card>
 
       {outcome && (
