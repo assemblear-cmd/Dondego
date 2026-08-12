@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 // Logging in is the single door for a logged-out visitor: the header offers
 // only "Create event" and "Log in", and signing up lives under the login form.
@@ -16,6 +17,7 @@ vi.mock('next/navigation', () => ({
 
 import { Header } from '@/components/layout/Header';
 import { AuthForm } from '@/components/auth/AuthForm';
+import { MobileMenu } from '@/components/layout/MobileMenu';
 import { getDictionary } from '@/i18n/config';
 
 // The locale mock above pins the render to English, so the assertions read the
@@ -55,6 +57,47 @@ describe('header for a logged-out visitor', () => {
     expect(mobileMenu).toContain('href="/organizer/events/new"');
     expect(mobileMenu).toContain('href="/calendario"');
     expect(mobileMenu).toContain('href="mailto:admin@dondego.cl"');
+  });
+});
+
+describe('mobile menu for a logged-in visitor', () => {
+  it('identifies the account and offers Log out instead of Log in', async () => {
+    getCurrentUser.mockResolvedValue({
+      id: 'user-1',
+      name: 'Jane Smith',
+      email: 'jane@example.com',
+      role: 'visitor',
+    });
+
+    const html = renderToStaticMarkup(await Header());
+    const mobileMenu = html.match(/<nav aria-label="Mobile menu"[^>]*>(.*?)<\/nav>/)?.[1];
+
+    expect(mobileMenu).toContain('Jane Smith');
+    expect(mobileMenu).toContain('jane@example.com');
+    expect(mobileMenu).toContain('action="/api/auth/logout"');
+    expect(mobileMenu).toContain('Log out');
+    expect(mobileMenu).not.toContain('href="/login"');
+  });
+});
+
+describe('mobile menu navigation', () => {
+  it('closes the drawer when a menu link is selected', () => {
+    render(
+      <MobileMenu
+        label="Menu"
+        items={[{ label: 'Calendar', href: '/calendario' }]}
+        user={null}
+        logoutLabel="Log out"
+      />
+    );
+
+    const details = screen.getByLabelText('Menu').closest('details');
+    details?.setAttribute('open', '');
+    const link = screen.getByRole('link', { name: 'Calendar' });
+    link.addEventListener('click', (event) => event.preventDefault());
+    fireEvent.click(link);
+
+    expect(details).not.toHaveAttribute('open');
   });
 });
 
