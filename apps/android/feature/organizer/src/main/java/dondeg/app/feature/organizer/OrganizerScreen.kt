@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -146,23 +145,6 @@ private fun DashboardContent(
             }
         }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onOpenEvents, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.organizer_your_events))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onGoToScanner, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.organizer_scan))
-                    }
-                    OutlinedButton(onClick = onOpenFinance, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.organizer_finance))
-                    }
-                }
-            }
-        }
-        item { StatGrid(stats = stats) }
-
-        item {
             SectionHeader(
                 title = stringResource(R.string.organizer_your_events),
                 action = {
@@ -179,6 +161,17 @@ private fun DashboardContent(
                 EventRow(event = event, onClick = { onOpenEvent(event.id) })
             }
         }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = onGoToScanner, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.organizer_scan))
+                }
+                OutlinedButton(onClick = onOpenFinance, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.organizer_finance))
+                }
+            }
+        }
+        item { StatGrid(stats = stats) }
     }
 }
 
