@@ -25,6 +25,8 @@ export type OrganizerCopy = {
   dashboard: {
     title: string;
     settings: string;
+    settingsLanguage: string;
+    settingsTheme: string;
     openScanner: string;
     finance: string;
     ticketsSold: string;
@@ -300,6 +302,8 @@ const es: OrganizerCopy = {
   dashboard: {
     title: 'Panel del organizador',
     settings: 'Ajustes',
+    settingsLanguage: 'Idioma',
+    settingsTheme: 'Tema',
     openScanner: 'Abrir escáner',
     finance: 'Finanzas',
     ticketsSold: 'Entradas vendidas',
@@ -599,6 +603,8 @@ const en: OrganizerCopy = {
   dashboard: {
     title: 'Organizer dashboard',
     settings: 'Settings',
+    settingsLanguage: 'Language',
+    settingsTheme: 'Theme',
     openScanner: 'Open scanner',
     finance: 'Finance',
     ticketsSold: 'Tickets sold',

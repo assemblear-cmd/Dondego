@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -155,11 +156,12 @@ private fun DashboardContent(
 }
 
 @Composable
-private fun OrganizerSettingsMenu(
+internal fun OrganizerSettingsMenu(
     currentLanguage: String,
     onLanguageSelected: (String) -> Unit,
     darkTheme: Boolean,
     onThemeSelected: (Boolean) -> Unit,
+    iconTint: Color = MaterialTheme.colorScheme.onBackground,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val languages = listOf("en" to "English", "es" to "Español")
@@ -169,7 +171,7 @@ private fun OrganizerSettingsMenu(
             Icon(
                 imageVector = Icons.Outlined.Settings,
                 contentDescription = stringResource(R.string.organizer_settings),
-                tint = MaterialTheme.colorScheme.onBackground,
+                tint = iconTint,
             )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {

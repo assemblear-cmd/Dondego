@@ -10,6 +10,9 @@ const db = vi.hoisted(() => ({
 
 // No locale cookie, so the console renders in the default language (Spanish).
 vi.mock('next/headers', () => ({ cookies: () => ({ get: () => undefined }) }));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
+}));
 vi.mock('@/lib/prisma', () => ({
   prisma: { event: { findUnique: db.eventFindUnique } },
 }));
@@ -32,19 +35,19 @@ const FINANCE = {
   isCompleted: false,
 };
 
-function stubEvent(isFree: boolean) {
+function stubEvent(isFree: boolean, status = 'PUBLISHED') {
   db.eventFindUnique.mockResolvedValue({
     id: 'evt-1',
     title: 'Lecture',
     organizerId: 'org-1',
-    status: 'PUBLISHED',
+    status,
     isFree,
     startsAt: new Date('2026-08-20T13:00:00Z'),
     endsAt: new Date('2026-08-20T15:00:00Z'),
     address: 'Av. Providencia 1',
     city: 'Santiago',
     venueName: null,
-    coverImage: null,
+    coverImage: '',
     completedAt: null,
     moderationNotes: null,
     ticketTypes: [{ id: 'tt-1', sold: 4, quantity: 100 }],
@@ -62,6 +65,19 @@ const MONEY_UI = [
 ];
 
 describe('the organizer console for a free event', () => {
+  it('puts Edit event in the same action row as Tickets and Scanner access', async () => {
+    stubEvent(true, 'DRAFT');
+    const html = renderToStaticMarkup(await OrganizerEventPage({ params: { id: 'evt-1' } }));
+
+    const edit = html.indexOf('Editar evento');
+    const tickets = html.indexOf('Entradas');
+    const access = html.indexOf('Acceso al escáner');
+    expect(edit).toBeGreaterThan(-1);
+    expect(tickets).toBeGreaterThan(edit);
+    expect(access).toBeGreaterThan(tickets);
+    expect(html).toContain('href="#edit-event"');
+  });
+
   it('shows no finance tab and no money figures', async () => {
     stubEvent(true);
     const html = renderToStaticMarkup(await OrganizerEventPage({ params: { id: 'evt-1' } }));

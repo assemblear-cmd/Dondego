@@ -33,6 +33,8 @@
     <string name="event_detail_generated">Entradas generadas</string>
     <string name="event_detail_save_ticket">Guardar</string>
     <string name="event_detail_email_copy">Enviar por email</string>
+    <string name="event_detail_email_from_user">Enviar desde mi correo</string>
+    <string name="event_detail_email_app_failed">No se pudo abrir una aplicación de correo.</string>
     <string name="event_detail_guest_email">Email del invitado</string>
     <string name="event_detail_sending">Enviando…</string>
     <string name="event_detail_sent">Entrada enviada.</string>

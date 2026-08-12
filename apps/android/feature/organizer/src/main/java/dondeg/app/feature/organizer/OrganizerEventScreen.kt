@@ -16,7 +16,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -24,7 +23,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -82,6 +80,10 @@ fun OrganizerEventScreen(
     onEdit: (String) -> Unit,
     onGoToScanner: () -> Unit,
     onDeleted: () -> Unit,
+    currentLanguage: String,
+    onLanguageSelected: (String) -> Unit,
+    darkTheme: Boolean,
+    onThemeSelected: (Boolean) -> Unit,
 ) {
     val viewModel = viewModel(key = "organizer-event-$eventId") {
         OrganizerEventViewModel(repository, eventId)
@@ -100,13 +102,13 @@ fun OrganizerEventScreen(
             title = state.detail?.event?.title.orEmpty(),
             onBack = onBack,
             actions = {
-                IconButton(onClick = { onEdit(eventId) }) {
-                    Icon(
-                        imageVector = Icons.Outlined.Settings,
-                        contentDescription = stringResource(R.string.organizer_event_settings),
-                        tint = Color.White,
-                    )
-                }
+                OrganizerSettingsMenu(
+                    currentLanguage = currentLanguage,
+                    onLanguageSelected = onLanguageSelected,
+                    darkTheme = darkTheme,
+                    onThemeSelected = onThemeSelected,
+                    iconTint = Color.White,
+                )
             },
         )
         when {
@@ -161,6 +163,12 @@ private fun EventTabs(
                     text = { Text(label) },
                 )
             }
+            Tab(
+                selected = false,
+                enabled = detail.event.editable,
+                onClick = onEdit,
+                text = { Text(stringResource(R.string.organizer_edit_event)) },
+            )
         }
         when (tab) {
             EventTab.Overview -> OverviewTab(
@@ -309,11 +317,7 @@ private fun OverviewTab(
                         Text(stringResource(R.string.organizer_finance))
                     }
                 }
-                if (event.editable) {
-                    Button(onClick = onEdit, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.organizer_edit_event))
-                    }
-                } else {
+                if (!event.editable) {
                     Text(
                         text = stringResource(R.string.organizer_locked_editing),
                         style = MaterialTheme.typography.bodySmall,

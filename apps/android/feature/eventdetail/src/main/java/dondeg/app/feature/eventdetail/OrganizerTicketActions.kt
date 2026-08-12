@@ -2,11 +2,14 @@ package dondeg.app.feature.eventdetail
 
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import androidx.core.content.FileProvider
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
@@ -69,3 +72,33 @@ internal fun saveOrganizerTicket(context: Context, bitmap: Bitmap, ticketId: Str
             }
         }
     }.getOrDefault(false)
+
+/** Opens the user's share sheet with the QR attached so their own mail app sends it. */
+internal fun emailOrganizerTicket(
+    context: Context,
+    bitmap: Bitmap,
+    ticketId: String,
+    attendeeName: String,
+    chooserTitle: String,
+): Boolean = runCatching {
+    val directory = File(context.cacheDir, "shared_tickets").apply { mkdirs() }
+    val file = File(directory, "dondego-ticket-$ticketId.png")
+    FileOutputStream(file).use { output ->
+        check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output))
+    }
+    val uri: Uri = FileProvider.getUriForFile(
+        context,
+        "${context.packageName}.fileprovider",
+        file,
+    )
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "image/png"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        putExtra(Intent.EXTRA_SUBJECT, "DondeGO ticket — $attendeeName")
+        putExtra(Intent.EXTRA_TEXT, "Ticket for $attendeeName\nhttps://dondego.cl")
+        clipData = android.content.ClipData.newUri(context.contentResolver, file.name, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    context.startActivity(Intent.createChooser(intent, chooserTitle))
+    true
+}.getOrDefault(false)
