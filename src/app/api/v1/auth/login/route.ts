@@ -25,7 +25,12 @@ export async function POST(req: Request) {
   const emailLimit = consumeRateLimit('login_email', email.toLowerCase());
   if (!emailLimit.ok) return tooManyRequests(emailLimit);
 
-  const user = await prisma.user.findUnique({ where: { email } });
+  // Case-insensitive so accounts registered before emails were canonicalized
+  // (e.g. "John@Example.com") can still sign in. registerSchema lower-cases the
+  // input, so this matches whatever casing the row happens to carry.
+  const user = await prisma.user.findFirst({
+    where: { email: { equals: email, mode: 'insensitive' } },
+  });
   if (!user || !(await verifyPassword(password, user.passwordHash))) {
     return NextResponse.json({ error: 'Invalid email or password.' }, { status: 401 });
   }

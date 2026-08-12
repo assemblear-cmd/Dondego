@@ -1,7 +1,6 @@
 import type { EventStatus } from '@prisma/client';
 
 export const EDITABLE_EVENT_STATUSES: EventStatus[] = ['DRAFT', 'REJECTED'];
-export const REVIEW_EVENT_STATUSES: EventStatus[] = ['SUBMITTED', 'IN_REVIEW', 'APPROVED'];
 export const ARCHIVED_EVENT_STATUSES: EventStatus[] = ['ARCHIVED', 'CANCELLED', 'COMPLETED'];
 
 const EVENT_STATUS_LABELS = {
@@ -59,8 +58,4 @@ export function eventStatusLabel(status: string, locale: EventStatusLabelLocale 
 
 export function isEventEditable(status: string): boolean {
   return EDITABLE_EVENT_STATUSES.includes(status as EventStatus);
-}
-
-export function isEventPublished(event: { status: string; isPublished: boolean }): boolean {
-  return event.status === 'PUBLISHED' && event.isPublished;
 }

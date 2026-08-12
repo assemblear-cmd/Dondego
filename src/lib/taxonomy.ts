@@ -38,18 +38,6 @@ export const EVENT_CATEGORIES = [
 ] as const;
 export type EventCategory = (typeof EVENT_CATEGORIES)[number];
 
-// The homepage mosaic keeps its original seven-slot rhythm even as the source
-// taxonomy grows for Eventbrite/Fever/Bandsintown imports.
-export const FEATURED_EVENT_CATEGORIES = [
-  'concierto',
-  'festival',
-  'exposicion',
-  'charla',
-  'obra-de-teatro',
-  'evento-interactivo',
-  'otros',
-] satisfies EventCategory[];
-
 // ---- Location categories (Theater.categories) -----------------------------
 export const LOCATION_CATEGORIES = [
   'teatro', //              театр

@@ -1044,25 +1044,3 @@ export function scanResultMessage(result: string, locale: Locale, fallback: stri
 }
 
 // Lowercase status word for the "this ticket is …" sentence on a dead ticket.
-const TICKET_STATE_WORDS: Record<Locale, Record<string, string>> = {
-  es: {
-    ISSUED: 'emitida',
-    CHECKED_IN: 'validada',
-    CANCELLED: 'cancelada',
-    REFUNDED: 'reembolsada',
-    EXPIRED: 'vencida',
-    INVALIDATED: 'anulada',
-  },
-  en: {
-    ISSUED: 'issued',
-    CHECKED_IN: 'checked in',
-    CANCELLED: 'cancelled',
-    REFUNDED: 'refunded',
-    EXPIRED: 'expired',
-    INVALIDATED: 'invalidated',
-  },
-};
-
-export function ticketStateWord(status: string, locale: Locale): string {
-  return TICKET_STATE_WORDS[locale]?.[status] ?? status.toLowerCase().replace(/_/g, ' ');
-}

@@ -91,14 +91,6 @@ function finalEventCategories(
  * Eventbrite-style categories are mapped, free-text ones inferred). Exported
  * for preference-based reordering of native event lists.
  */
-export function organizerEventCategories(event: {
-  category: string;
-  title?: string | null;
-  description?: string | null;
-}): EventCategory[] {
-  return eventCategories(event);
-}
-
 function eventCategories(event: { category: string; title?: string | null; description?: string | null }): EventCategory[] {
   const category = event.category;
   const candidates = isEventCategory(category)
@@ -490,5 +482,3 @@ export async function getTheatersWithShows() {
     orderBy: [{ name: 'asc' }],
   });
 }
-
-export type TheaterWithShows = Awaited<ReturnType<typeof getTheatersWithShows>>[number];

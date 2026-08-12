@@ -22,7 +22,13 @@ export async function POST(req: Request) {
 
   const { name, email, password, role } = result.data;
 
-  const existing = await prisma.user.findUnique({ where: { email } });
+  // Must be case-insensitive: the address is lower-cased above, so a plain
+  // lookup would miss a legacy row stored as "Victim@example.com" and happily
+  // create a second account for the same person — which is the takeover this
+  // normalization exists to prevent.
+  const existing = await prisma.user.findFirst({
+    where: { email: { equals: email, mode: 'insensitive' } },
+  });
   if (existing) {
     return NextResponse.json(
       { error: 'An account with this email already exists.' },

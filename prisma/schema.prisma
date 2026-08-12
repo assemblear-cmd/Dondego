@@ -113,6 +113,11 @@ model Event {
   payoutRequests  PayoutRequest[]
 
   @@index([status, startsAt])
+  // PostgreSQL does not index a foreign key automatically. Every organizer
+  // console read filters on organizerId (the events list, the layout's
+  // "is an organizer" count, the dashboard counters, /api/v1/organizer/*),
+  // so without this each one sequentially scans Event.
+  @@index([organizerId])
 }
 
 enum TicketTypeStatus {
@@ -141,6 +146,10 @@ model TicketType {
   salesEndAt    DateTime?
   status        TicketTypeStatus @default(ACTIVE)
   tickets       Ticket[]
+
+  // Unindexed foreign key: every event page, checkout and organizer console
+  // read loads a ticket-type set by eventId.
+  @@index([eventId])
 }
 
 model Order {
@@ -443,6 +452,9 @@ model Payment {
   updatedAt               DateTime        @updatedAt
 
   @@index([status])
+  // handleChargeRefunded looks a payment up by this column on every
+  // charge.refunded webhook; unindexed it scans the whole Payment table.
+  @@index([providerPaymentIntentId])
 }
 
 // Processed webhook events, keyed by the provider's event id, so retried

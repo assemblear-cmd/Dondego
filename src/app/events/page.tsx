@@ -53,23 +53,28 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
     status: 'PUBLISHED',
     startsAt: { gte: startsAtGte, ...(startsAtLt ? { lt: startsAtLt } : {}) },
     ...(category ? { category } : {}),
-    city: { contains: city ?? 'Santiago' },
+    // `contains` is case-SENSITIVE on PostgreSQL: without `mode`, searching
+    // "teatro" matches nothing titled "Teatro ...". Same fix as /api/events.
+    city: { contains: city ?? 'Santiago', mode: 'insensitive' },
     ...(query
       ? {
           OR: [
-            { title: { contains: query } },
-            { description: { contains: query } },
-            { venue: { contains: query } },
-            { city: { contains: query } },
+            { title: { contains: query, mode: 'insensitive' } },
+            { description: { contains: query, mode: 'insensitive' } },
+            { venue: { contains: query, mode: 'insensitive' } },
+            { city: { contains: query, mode: 'insensitive' } },
           ],
         }
       : {}),
   };
 
+  // Bounded so one page render cannot pull the whole catalogue (with every
+  // ticket type) into memory and emit a card — and a remote image — for each.
   const events = await prisma.event.findMany({
     where,
     include: { ticketTypes: true },
     orderBy: { startsAt: 'asc' },
+    take: 200,
   });
 
   const locale = getLocale();

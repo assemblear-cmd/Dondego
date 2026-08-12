@@ -101,6 +101,18 @@ export async function syncCommerceDefaults(prisma: PrismaClient): Promise<void> 
 export async function ensureAdminUser(prisma: PrismaClient): Promise<string> {
   const email = process.env.ADMIN_SEED_EMAIL ?? 'admin@dondego.test';
   const configuredPassword = process.env.ADMIN_SEED_PASSWORD;
+  // The demo fallback creates a *live admin account* with a password that is
+  // published in this repository. A warning is not enough of a guard: these
+  // scripts are run by hand, and DATABASE_URL routinely points at the hosted
+  // database rather than a local one — a single `npm run db:seed` with the
+  // variable unset would mint `password123` admin access to production. So the
+  // fallback is opt-in to development only; anywhere else, refuse outright.
+  if (!configuredPassword && process.env.NODE_ENV === 'production') {
+    throw new Error(
+      'ADMIN_SEED_PASSWORD must be set to seed the admin account outside development. ' +
+        'Refusing to create an admin with the demo password.'
+    );
+  }
   const password = configuredPassword ?? 'password123';
   if (!configuredPassword) {
     console.warn('ADMIN_SEED_PASSWORD not set — using the local demo default. Do not use in production.');

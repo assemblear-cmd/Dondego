@@ -277,6 +277,32 @@ export async function eventFinance(eventId: string): Promise<EventFinance> {
   };
 }
 
+/**
+ * `eventFinance().availableClp` recomputed on a transaction client, so a payout
+ * request can re-check the balance inside the same transaction that posts the
+ * hold. Reading it outside leaves a window where two concurrent requests both
+ * see the full balance and each hold it — the same pesos paid out twice.
+ */
+export async function eventAvailableClp(
+  tx: Prisma.TransactionClient,
+  eventId: string
+): Promise<number> {
+  const [event, sums] = await Promise.all([
+    tx.event.findUnique({ where: { id: eventId }, select: { status: true } }),
+    tx.ledgerTransaction.groupBy({
+      by: ['type'],
+      where: { eventId },
+      _sum: { amountClp: true },
+    }),
+  ]);
+  if (event?.status !== 'COMPLETED') return 0;
+
+  const sumOf = (type: LedgerType) => sums.find((row) => row.type === type)?._sum.amountClp ?? 0;
+  const netClp = EARNING_TYPES.reduce((total, type) => total + sumOf(type), 0);
+  const payoutFlow = PAYOUT_TYPES.reduce((total, type) => total + sumOf(type), 0);
+  return netClp + payoutFlow;
+}
+
 export type PayoutEligibilityInput = {
   eventStatus: string;
   availableClp: number;

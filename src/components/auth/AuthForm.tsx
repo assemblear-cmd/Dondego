@@ -17,9 +17,21 @@ interface AuthFormProps {
   copy: Dictionary['auth'];
 }
 
+/**
+ * `?redirect=` is attacker-controlled and ends up in `window.location.href`.
+ * Only a same-origin *path* is safe there: an absolute URL turns the login page
+ * into an open redirect for phishing, and a `javascript:` URI runs as the
+ * visitor who just signed in. A leading `//` is rejected too — the browser
+ * reads `//evil.com` as protocol-relative and leaves the site.
+ */
+export function safeRedirect(value: string | null): string {
+  if (!value || !value.startsWith('/') || value.startsWith('//')) return '/';
+  return value;
+}
+
 export function AuthForm({ mode, copy }: AuthFormProps) {
   const searchParams = useSearchParams();
-  const redirect = searchParams.get('redirect') || '/';
+  const redirect = safeRedirect(searchParams.get('redirect'));
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');

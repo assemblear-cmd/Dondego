@@ -45,16 +45,20 @@ export async function GET(req: NextRequest) {
     where.category = category;
   }
 
+  // `contains` is case-SENSITIVE on PostgreSQL, so without this a search for
+  // "teatro" misses every "Teatro ..." — which is most of the catalogue. The
+  // rest of the codebase already searches with `mode: 'insensitive'`
+  // (admin/sources, my-tickets); these public filters were the ones missing it.
   if (city) {
-    where.city = { contains: city };
+    where.city = { contains: city, mode: 'insensitive' };
   }
 
   if (query) {
     where.OR = [
-      { title: { contains: query } },
-      { description: { contains: query } },
-      { venue: { contains: query } },
-      { city: { contains: query } },
+      { title: { contains: query, mode: 'insensitive' } },
+      { description: { contains: query, mode: 'insensitive' } },
+      { venue: { contains: query, mode: 'insensitive' } },
+      { city: { contains: query, mode: 'insensitive' } },
     ];
   }
 
@@ -66,10 +70,14 @@ export async function GET(req: NextRequest) {
     }
   }
 
+  // Unauthenticated endpoint: without a bound, one request returns every
+  // published future event with its full description and ticket types, and the
+  // cost grows with the catalogue. Cap it the way the listing pages already do.
   const events = await prisma.event.findMany({
     where,
     select: PUBLIC_EVENT_SELECT,
     orderBy: { startsAt: 'asc' },
+    take: 200,
   });
 
   return NextResponse.json({ events });

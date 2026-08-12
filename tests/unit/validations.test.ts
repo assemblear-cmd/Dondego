@@ -7,6 +7,18 @@ import {
 // ---------------------------------------------------------------------------
 // registerSchema
 // ---------------------------------------------------------------------------
+describe('loginSchema email normalization', () => {
+  // Login must canonicalize the same way registration does, or the account
+  // created from the lower-cased address becomes unreachable.
+  it('lower-cases the email so it matches the stored canonical form', () => {
+    const result = loginSchema.safeParse({ email: 'Jane@Example.COM', password: 'x' });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.email).toBe('jane@example.com');
+    }
+  });
+});
+
 describe('registerSchema', () => {
   const validBase = {
     name: 'Jane Smith',
@@ -32,6 +44,25 @@ describe('registerSchema', () => {
     expect(
       registerSchema.safeParse({ ...validBase, role: 'organizer' }).success
     ).toBe(true);
+  });
+
+  // Ticket ownership and scanner grants are matched case-insensitively, so an
+  // un-normalized email lets `Victim@example.com` register alongside
+  // `victim@example.com` and inherit the other account's tickets and QR codes.
+  it('lower-cases the email so a case variant cannot become a second account', () => {
+    const result = registerSchema.safeParse({ ...validBase, email: 'Jane@Example.COM' });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.email).toBe('jane@example.com');
+    }
+  });
+
+  it('trims surrounding whitespace from the email', () => {
+    const result = registerSchema.safeParse({ ...validBase, email: '  jane@example.com  ' });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.email).toBe('jane@example.com');
+    }
   });
 
   it('rejects a password shorter than 8 characters', () => {
