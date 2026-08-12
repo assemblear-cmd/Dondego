@@ -52,45 +52,48 @@ export default async function OrganizerEventsPage() {
           const sold = event.ticketTypes.reduce((sum, tt) => sum + tt.sold, 0);
           const capacity = event.ticketTypes.reduce((sum, tt) => sum + tt.quantity, 0);
           return (
-            <Card key={event.id} className="p-4 sm:p-5">
-              {/* The app's row: poster on the left, title, one line of
-                  "when · where", and the numbers. Stacking the poster above the
-                  text and spelling out the full address cost four lines a row
-                  on a phone — the address belongs on the event page. */}
-              <div className="flex items-start gap-3 sm:items-center sm:gap-4">
-                <Link href={`/organizer/events/${event.id}`} className="shrink-0 no-underline">
-                  <EventPosterThumb
-                    eventId={event.id}
-                    title={event.title}
-                    coverImage={event.coverImage}
-                    className="w-16 sm:w-24"
-                  />
-                </Link>
-                <div className="min-w-0 flex-1">
-                  <Link
-                    href={`/organizer/events/${event.id}`}
-                    className="block truncate font-semibold text-ink no-underline hover:text-coral"
-                  >
-                    {event.title}
-                  </Link>
-                  <p className="mt-0.5 truncate text-sm text-muted">
-                    {formatDateTime(event.startsAt, locale)} · {eventPlaceLabel(event)}
-                  </p>
-                  <p className="mt-0.5 truncate text-sm text-muted sm:hidden">
-                    {t.events.soldLine(sold, capacity, event._count.tickets)}
-                  </p>
-                  <p className="mt-2 sm:hidden">
-                    <StatusBadge status={event.status} locale={locale} />
-                  </p>
-                </div>
-                <div className="hidden shrink-0 items-center gap-4 text-sm sm:flex">
-                  <span className="text-muted">
-                    {t.events.soldLine(sold, capacity, event._count.tickets)}
+            <Link
+              key={event.id}
+              href={`/organizer/events/${event.id}`}
+              className="block no-underline"
+            >
+              <Card className="p-4 transition hover:border-coral/40 sm:p-5">
+                {/* The app's row: poster on the left, title, one line of
+                    "when · where", and the numbers. Stacking the poster above the
+                    text and spelling out the full address cost four lines a row
+                    on a phone — the address belongs on the event page. */}
+                <div className="flex items-start gap-3 sm:items-center sm:gap-4">
+                  <span className="shrink-0">
+                    <EventPosterThumb
+                      eventId={event.id}
+                      title={event.title}
+                      coverImage={event.coverImage}
+                      className="w-16 sm:w-24"
+                    />
                   </span>
-                  <StatusBadge status={event.status} locale={locale} />
+                  <div className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold text-ink">
+                      {event.title}
+                    </span>
+                    <p className="mt-0.5 truncate text-sm text-muted">
+                      {formatDateTime(event.startsAt, locale)} · {eventPlaceLabel(event)}
+                    </p>
+                    <p className="mt-0.5 truncate text-sm text-muted sm:hidden">
+                      {t.events.soldLine(sold, capacity, event._count.tickets)}
+                    </p>
+                    <p className="mt-2 sm:hidden">
+                      <StatusBadge status={event.status} locale={locale} />
+                    </p>
+                  </div>
+                  <div className="hidden shrink-0 items-center gap-4 text-sm sm:flex">
+                    <span className="text-muted">
+                      {t.events.soldLine(sold, capacity, event._count.tickets)}
+                    </span>
+                    <StatusBadge status={event.status} locale={locale} />
+                  </div>
                 </div>
-              </div>
-            </Card>
+              </Card>
+            </Link>
           );
         })}
       </div>

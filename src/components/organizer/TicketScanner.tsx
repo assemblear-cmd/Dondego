@@ -105,9 +105,13 @@ function useScanFeedback() {
 export function TicketScanner({
   events,
   locale = defaultLocale,
+  autoStart = false,
+  hideEventPicker = false,
 }: {
   events: ScannerEvent[];
   locale?: Locale;
+  autoStart?: boolean;
+  hideEventPicker?: boolean;
 }) {
   const t = getOrganizerCopy(locale).scanner;
   const [eventId, setEventId] = useState(events[0]?.id ?? '');
@@ -130,6 +134,7 @@ export function TicketScanner({
   // while staff are reading the answer.
   const holdingRef = useRef(false);
   const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const autoStartAttemptedRef = useRef(false);
   const signal = useScanFeedback();
 
   const releaseHold = useCallback(() => {
@@ -295,6 +300,16 @@ export function TicketScanner({
   }, [torchOn]);
 
   useEffect(() => stopCamera, [stopCamera]);
+  useEffect(() => {
+    if (!autoStart || !eventId || autoStartAttemptedRef.current) return;
+    // Defer one turn so React's development-only Strict Mode cleanup does not
+    // immediately stop the camera that this effect just opened.
+    const timer = window.setTimeout(() => {
+      autoStartAttemptedRef.current = true;
+      void startCamera();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [autoStart, eventId, startCamera]);
   useEffect(() => () => {
     if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
   }, []);
@@ -319,17 +334,19 @@ export function TicketScanner({
 
   return (
     <div className="space-y-4">
-      <Card className="p-5">
-        <Field label={t.event}>
-          <Select value={eventId} onChange={(e) => setEventId(e.target.value)}>
-            {events.map((event) => (
-              <option key={event.id} value={event.id}>
-                {event.title} — {formatDate(event.startsAt, locale)}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      </Card>
+      {!hideEventPicker && (
+        <Card className="p-5">
+          <Field label={t.event}>
+            <Select value={eventId} onChange={(e) => setEventId(e.target.value)}>
+              {events.map((event) => (
+                <option key={event.id} value={event.id}>
+                  {event.title} — {formatDate(event.startsAt, locale)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </Card>
+      )}
 
       <Card className="p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">

@@ -62,41 +62,47 @@ export default async function OrganizerDashboardPage() {
         ) : (
           <div className="space-y-2">
             {events.map((event) => (
-              <Card key={event.id} className="flex items-center gap-4 p-4">
-                <Link
-                  href={`/organizer/events/${event.id}`}
-                  className="flex min-w-0 flex-1 items-center gap-3 no-underline"
-                >
-                  <EventPosterThumb
-                    eventId={event.id}
-                    title={event.title}
-                    coverImage={event.coverImage}
-                    className="w-16 sm:w-20"
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold text-ink hover:text-coral">
-                      {event.title}
-                    </span>
-                    <span className="mt-0.5 block text-sm text-muted">
-                      {formatDateTime(event.startsAt, locale)}
+              <Link
+                key={event.id}
+                href={`/organizer/events/${event.id}`}
+                className="block no-underline"
+              >
+                <Card className="flex items-center gap-4 p-4 transition hover:border-coral/40">
+                  <span className="flex min-w-0 flex-1 items-center gap-3">
+                    <EventPosterThumb
+                      eventId={event.id}
+                      title={event.title}
+                      coverImage={event.coverImage}
+                      className="w-16 sm:w-20"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold text-ink hover:text-coral">
+                        {event.title}
+                      </span>
+                      <span className="mt-0.5 block text-sm text-muted">
+                        {formatDateTime(event.startsAt, locale)}
+                      </span>
                     </span>
                   </span>
-                </Link>
-                <StatusBadge status={event.status} locale={locale} />
-              </Card>
+                  <StatusBadge status={event.status} locale={locale} />
+                </Card>
+              </Link>
             ))}
           </div>
         )}
       </section>
 
-      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-        <LinkButton href="/organizer/scanner" variant="secondary" size="sm">
-          {t.dashboard.openScanner}
-        </LinkButton>
-        <LinkButton href="/organizer/payouts" variant="secondary" size="sm">
-          {t.dashboard.finance}
-        </LinkButton>
-      </div>
+      {events[0] && (
+        <div className="sm:flex sm:flex-wrap sm:items-center">
+          <LinkButton
+            href={`/organizer/scanner?eventId=${encodeURIComponent(events[0].id)}`}
+            variant="secondary"
+            size="sm"
+          >
+            {t.dashboard.openScanner}
+          </LinkButton>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3 sm:max-w-xl">
         {stats.map((stat) => (

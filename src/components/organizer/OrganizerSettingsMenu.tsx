@@ -63,12 +63,12 @@ export function OrganizerSettingsMenu({
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
+        aria-label={labels.settings}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className="flex items-center gap-2 rounded border border-black/15 px-3 py-2 text-sm font-semibold text-ink hover:border-coral hover:text-coral dark:border-white/20"
+        className="flex size-10 items-center justify-center rounded border border-black/15 text-ink hover:border-coral hover:text-coral dark:border-white/20"
       >
         <GearIcon />
-        <span>{labels.settings}</span>
       </button>
       {open && (
         <div className="absolute right-0 z-50 mt-2 w-64 rounded-xl border border-ink/10 bg-card p-3 text-ink shadow-card">
