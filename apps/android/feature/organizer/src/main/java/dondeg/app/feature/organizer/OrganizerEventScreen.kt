@@ -162,13 +162,15 @@ private fun EventTabs(
                     onClick = { tab = value },
                     text = { Text(label) },
                 )
+                if (value == EventTab.Overview) {
+                    Tab(
+                        selected = false,
+                        enabled = detail.event.editable,
+                        onClick = onEdit,
+                        text = { Text(stringResource(R.string.organizer_edit_event)) },
+                    )
+                }
             }
-            Tab(
-                selected = false,
-                enabled = detail.event.editable,
-                onClick = onEdit,
-                text = { Text(stringResource(R.string.organizer_edit_event)) },
-            )
         }
         when (tab) {
             EventTab.Overview -> OverviewTab(
