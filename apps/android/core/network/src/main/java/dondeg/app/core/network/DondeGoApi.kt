@@ -119,6 +119,13 @@ interface DondeGoApi {
     @GET("api/v1/organizer/events/{id}")
     suspend fun organizerEvent(@Path("id") id: String): OrganizerEventDetailResponse
 
+    @GET("api/v1/organizer/events/{id}/attendees")
+    suspend fun organizerEventAttendees(
+        @Path("id") id: String,
+        @Query("scope") scope: String,
+        @Query("page") page: Int = 1,
+    ): OrganizerAttendeesResponse
+
     @GET("api/v1/organizer/events/{id}/finance")
     suspend fun organizerEventFinance(@Path("id") id: String): OrganizerFinanceResponse
 
@@ -416,6 +423,7 @@ data class ScannerEventDto(
     val title: String,
     val startsAt: String? = null,
     val isFree: Boolean = false,
+    val coverImage: String? = null,
     val scannerEnabled: Boolean = true,
 )
 
@@ -590,6 +598,23 @@ data class OrganizerEventDetailResponse(
     val finance: EventFinanceDto = EventFinanceDto(),
     val ticketTypes: List<OrganizerTicketTypeDto> = emptyList(),
     val scannerAccess: List<ScannerGrantDto> = emptyList(),
+)
+
+@Serializable
+data class OrganizerAttendeeDto(
+    val id: String,
+    val name: String = "",
+    val email: String = "",
+    val checkedIn: Boolean = false,
+    val checkedInAt: String? = null,
+)
+
+@Serializable
+data class OrganizerAttendeesResponse(
+    val page: Int = 1,
+    val pageSize: Int = 100,
+    val total: Int = 0,
+    val attendees: List<OrganizerAttendeeDto> = emptyList(),
 )
 
 @Serializable

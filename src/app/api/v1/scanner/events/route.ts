@@ -22,6 +22,7 @@ export async function GET() {
         title: event.title,
         startsAt: event.startsAt.toISOString(),
         isFree: event.isFree,
+        coverImage: event.coverImage,
         scannerEnabled: true,
       })),
     });

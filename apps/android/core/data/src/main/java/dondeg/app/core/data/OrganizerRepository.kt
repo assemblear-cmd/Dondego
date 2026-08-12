@@ -7,6 +7,8 @@ import dondeg.app.core.model.EventFinance
 import dondeg.app.core.model.EventFinanceDetail
 import dondeg.app.core.model.LedgerEntry
 import dondeg.app.core.model.OrganizerBalances
+import dondeg.app.core.model.OrganizerAttendancePage
+import dondeg.app.core.model.OrganizerAttendee
 import dondeg.app.core.model.OrganizerEvent
 import dondeg.app.core.model.OrganizerEventDetail
 import dondeg.app.core.model.OrganizerEventInput
@@ -28,6 +30,7 @@ import dondeg.app.core.network.DondeGoApi
 import dondeg.app.core.network.EventFinanceDto
 import dondeg.app.core.network.LedgerEntryDto
 import dondeg.app.core.network.OrganizerBalancesDto
+import dondeg.app.core.network.OrganizerAttendeeDto
 import dondeg.app.core.network.OrganizerEventDto
 import dondeg.app.core.network.OrganizerEventRequest
 import dondeg.app.core.network.OrganizerEventTicketRequest
@@ -102,6 +105,26 @@ class OrganizerRepository(
                 finance = response.finance.toModel(),
                 ledger = response.ledger.map(LedgerEntryDto::toModel),
                 payouts = response.payouts.map(PayoutRequestDto::toModel),
+            )
+        }
+
+    suspend fun attendees(
+        eventId: String,
+        checkedInOnly: Boolean,
+        page: Int = 1,
+    ): ApiResult<OrganizerAttendancePage> =
+        safeApiCall {
+            api.organizerEventAttendees(
+                id = eventId,
+                scope = if (checkedInOnly) "checked-in" else "registrations",
+                page = page,
+            )
+        }.map { response ->
+            OrganizerAttendancePage(
+                page = response.page,
+                pageSize = response.pageSize,
+                total = response.total,
+                attendees = response.attendees.map(OrganizerAttendeeDto::toModel),
             )
         }
 
@@ -222,6 +245,14 @@ private fun OrganizerTicketTypeDto.toModel() = OrganizerTicketType(
     salesStartAt = salesStartAt,
     salesEndAt = salesEndAt,
     status = ticketTypeStatus(status),
+)
+
+private fun OrganizerAttendeeDto.toModel() = OrganizerAttendee(
+    id = id,
+    name = name,
+    email = email,
+    checkedIn = checkedIn,
+    checkedInAt = checkedInAt,
 )
 
 private fun ScannerGrantDto.toModel() = ScannerGrant(

@@ -51,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -60,6 +61,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil3.compose.AsyncImage
 import dondeg.app.core.common.ApiResult
 import dondeg.app.core.data.ScannerRepository
 import dondeg.app.core.designsystem.DondeGoSuccess
@@ -87,23 +89,32 @@ fun ScannerScreen(
     repository: ScannerRepository,
     session: SessionUser?,
     onSignIn: () -> Unit,
+    initialEventId: String? = null,
+    onBack: (() -> Unit)? = null,
 ) {
     if (session == null) {
         SignedOutState(onSignIn = onSignIn)
         return
     }
 
-    val viewModel = viewModel(key = "scanner-${session.id}") { ScannerViewModel(repository) }
+    val viewModel = viewModel(key = "scanner-${session.id}-${initialEventId.orEmpty()}") {
+        ScannerViewModel(repository, initialEventId)
+    }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     val selected = state.selectedEvent
     when {
         state.loading -> LoadingState()
         state.loadError != null -> ErrorState(message = state.loadError!!, onRetry = viewModel::load)
+        state.requestedEventUnavailable -> ErrorState(
+            message = stringResource(R.string.scanner_event_unavailable),
+            onRetry = viewModel::load,
+        )
         selected != null -> ScanEventView(
             event = selected,
             state = state,
             viewModel = viewModel,
+            onBack = onBack ?: viewModel::clearEvent,
         )
         else -> EventPicker(
             events = state.events,
@@ -243,22 +254,57 @@ private fun EventPicker(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
             ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Text(
-                        text = event.title,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = formatEventDateTime(event.startsAt)
-                            ?: stringResource(R.string.scanner_tba),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    EventPoster(event = event)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = event.title,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = formatEventDateTime(event.startsAt)
+                                ?: stringResource(R.string.scanner_tba),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun EventPoster(event: ScannableEvent) {
+    val posterModifier = Modifier
+        .size(width = 72.dp, height = 96.dp)
+        .clip(RoundedCornerShape(8.dp))
+
+    if (event.coverImage.isNullOrBlank()) {
+        Box(
+            modifier = posterModifier.background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = event.title.trim().take(1).uppercase(),
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+    } else {
+        AsyncImage(
+            model = event.coverImage,
+            contentDescription = event.title,
+            contentScale = ContentScale.Crop,
+            modifier = posterModifier,
+        )
     }
 }
 
@@ -267,6 +313,7 @@ private fun ScanEventView(
     event: ScannableEvent,
     state: ScannerUiState,
     viewModel: ScannerViewModel,
+    onBack: () -> Unit,
 ) {
     val context = LocalContext.current
     val feedback = rememberScanFeedback()
@@ -303,7 +350,7 @@ private fun ScanEventView(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = viewModel::clearEvent) {
+            IconButton(onClick = onBack) {
                 Icon(
                     Icons.AutoMirrored.Outlined.ArrowBack,
                     contentDescription = stringResource(R.string.scanner_back),
@@ -648,10 +695,12 @@ internal data class ScannerUiState(
     val checkedInCount: Int = 0,
     val rejectedCount: Int = 0,
     val recent: List<ScanOutcome> = emptyList(),
+    val requestedEventUnavailable: Boolean = false,
 )
 
 internal class ScannerViewModel(
     private val repository: ScannerRepository,
+    private val initialEventId: String? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(ScannerUiState())
     val state: StateFlow<ScannerUiState> = _state
@@ -669,8 +718,16 @@ internal class ScannerViewModel(
         viewModelScope.launch {
             _state.update { it.copy(loading = true, loadError = null) }
             when (val result = repository.events()) {
-                is ApiResult.Success -> _state.update {
-                    it.copy(loading = false, events = result.value)
+                is ApiResult.Success -> _state.update { current ->
+                    val selected = initialEventId?.let { requested ->
+                        result.value.firstOrNull { it.id == requested }
+                    }
+                    current.copy(
+                        loading = false,
+                        events = result.value,
+                        selectedEvent = selected,
+                        requestedEventUnavailable = initialEventId != null && selected == null,
+                    )
                 }
                 is ApiResult.HttpError -> _state.update {
                     it.copy(loading = false, loadError = result.message)

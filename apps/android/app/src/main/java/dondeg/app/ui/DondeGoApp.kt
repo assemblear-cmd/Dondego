@@ -1,5 +1,7 @@
 package dondeg.app.ui
 
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
@@ -18,13 +20,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -69,6 +71,7 @@ private const val ROUTE_ORGANIZER_EVENT_NEW = "organizer_event_new"
 private const val ROUTE_ORGANIZER_EVENT_EDIT = "organizer_event_edit/{id}"
 private const val ROUTE_ORGANIZER_PAYOUTS = "organizer_payouts"
 private const val ROUTE_SCANNER = "scanner"
+private const val ROUTE_EVENT_SCANNER = "scanner/{eventId}"
 private const val ROUTE_ADMIN = "admin"
 private const val ROUTE_AUTH = "auth"
 private const val ROUTE_ONBOARDING = "onboarding/{mode}"
@@ -99,6 +102,12 @@ fun DondeGoApp(container: DondeGoAppContainer) {
     val currentLanguage = LocalConfiguration.current.locales[0].language
     val uriHandler = LocalUriHandler.current
     val session by container.authRepository.session.collectAsStateWithLifecycle()
+    var selectedTheme by remember { mutableStateOf(AppTheme.stored(context)) }
+    val darkTheme = when (selectedTheme) {
+        AppThemeMode.Light -> false
+        AppThemeMode.Dark -> true
+        null -> isSystemInDarkTheme()
+    }
 
     // Validate the stored token against the backend once on launch; expired
     // sessions are cleared so role-gated UI falls back to logged-out state.
@@ -135,7 +144,7 @@ fun DondeGoApp(container: DondeGoAppContainer) {
         }
     }
 
-    DondeGoTheme {
+    DondeGoTheme(darkTheme = darkTheme) {
         Scaffold(
             bottomBar = {
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
@@ -247,6 +256,11 @@ fun DondeGoApp(container: DondeGoAppContainer) {
                         session = session,
                         preferencesRepository = container.preferencesRepository,
                         prefsVersion = prefsVersion,
+                        themeMode = if (darkTheme) AppThemeMode.Dark else AppThemeMode.Light,
+                        onThemeSelected = { mode ->
+                            AppTheme.persist(context, mode)
+                            selectedTheme = mode
+                        },
                         onSignIn = { navController.navigate(ROUTE_AUTH) },
                         onSignOut = { container.authRepository.logout() },
                         onEditInterests = { navController.navigate("onboarding/interests") },
@@ -262,14 +276,17 @@ fun DondeGoApp(container: DondeGoAppContainer) {
                         repository = container.organizerRepository,
                         session = session,
                         onSignIn = { navController.navigate(ROUTE_AUTH) },
-                        onGoToScanner = { navController.navigate(ROUTE_SCANNER) },
-                        onOpenEvents = { navController.navigate(ROUTE_ORGANIZER_EVENTS) },
                         onOpenEvent = { id -> navController.navigate("organizer_event/$id") },
-                        onOpenFinance = { navController.navigate(ROUTE_ORGANIZER_PAYOUTS) },
                         currentLanguage = currentLanguage,
                         onLanguageSelected = { language ->
                             AppLocale.persist(context, language)
                             context.findActivity()?.recreate()
+                        },
+                        darkTheme = darkTheme,
+                        onThemeSelected = { isDark ->
+                            val mode = if (isDark) AppThemeMode.Dark else AppThemeMode.Light
+                            AppTheme.persist(context, mode)
+                            selectedTheme = mode
                         },
                     )
                 }
@@ -285,12 +302,13 @@ fun DondeGoApp(container: DondeGoAppContainer) {
                     route = ROUTE_ORGANIZER_EVENT,
                     arguments = listOf(navArgument("id") { type = NavType.StringType }),
                 ) { backStackEntry ->
+                    val eventId = backStackEntry.arguments?.getString("id").orEmpty()
                     OrganizerEventScreen(
                         repository = container.organizerRepository,
-                        eventId = backStackEntry.arguments?.getString("id").orEmpty(),
+                        eventId = eventId,
                         onBack = { navController.popBackStack() },
                         onEdit = { id -> navController.navigate("organizer_event_edit/$id") },
-                        onGoToScanner = { navController.navigate(ROUTE_SCANNER) },
+                        onGoToScanner = { navController.navigate("scanner/$eventId") },
                         // The event no longer exists, so its screen must not
                         // stay on the back stack for a Back press to return to.
                         // This screen is also reachable from a public event
@@ -340,6 +358,18 @@ fun DondeGoApp(container: DondeGoAppContainer) {
                         repository = container.scannerRepository,
                         session = session,
                         onSignIn = { navController.navigate(ROUTE_AUTH) },
+                    )
+                }
+                composable(
+                    route = ROUTE_EVENT_SCANNER,
+                    arguments = listOf(navArgument("eventId") { type = NavType.StringType }),
+                ) { backStackEntry ->
+                    ScannerScreen(
+                        repository = container.scannerRepository,
+                        session = session,
+                        onSignIn = { navController.navigate(ROUTE_AUTH) },
+                        initialEventId = backStackEntry.arguments?.getString("eventId"),
+                        onBack = { navController.popBackStack() },
                     )
                 }
                 composable(ROUTE_ADMIN) {

@@ -8,15 +8,23 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -32,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -44,6 +53,7 @@ import dondeg.app.core.data.OrganizerRepository
 import dondeg.app.core.designsystem.DondeGoSuccess
 import dondeg.app.core.designsystem.formatEventDateTime
 import dondeg.app.core.model.EventFinanceDetail
+import dondeg.app.core.model.OrganizerAttendee
 import dondeg.app.core.model.OrganizerEventDetail
 import dondeg.app.core.model.OrganizerEventStatus
 import dondeg.app.core.model.OrganizerTicketType
@@ -89,6 +99,15 @@ fun OrganizerEventScreen(
         OrganizerTopBar(
             title = state.detail?.event?.title.orEmpty(),
             onBack = onBack,
+            actions = {
+                IconButton(onClick = { onEdit(eventId) }) {
+                    Icon(
+                        imageVector = Icons.Outlined.Settings,
+                        contentDescription = stringResource(R.string.organizer_event_settings),
+                        tint = Color.White,
+                    )
+                }
+            },
         )
         when {
             state.loading && state.detail == null -> OrganizerLoading()
@@ -118,15 +137,11 @@ private fun EventTabs(
     onGoToScanner: () -> Unit,
 ) {
     var tab by remember { mutableStateOf(EventTab.Overview) }
-    // A free event earns nothing, owes no commission and can never request a
-    // payout, so the money side of the console does not exist for it: no
-    // Finance tab, and no amounts anywhere in the tabs that remain.
-    val isFree = detail.event.isFree
-    val titles = listOfNotNull(
+    val titles = listOf(
         EventTab.Overview to stringResource(R.string.organizer_tab_overview),
         EventTab.Tickets to stringResource(R.string.organizer_tab_tickets),
         EventTab.Access to stringResource(R.string.organizer_tab_access),
-        if (isFree) null else (EventTab.Finance to stringResource(R.string.organizer_tab_finance)),
+        EventTab.Finance to stringResource(R.string.organizer_tab_finance),
     )
 
     // The finance tab is a separate query; fetch it the first time it opens
@@ -154,11 +169,16 @@ private fun EventTabs(
                 viewModel = viewModel,
                 onEdit = onEdit,
                 onGoToScanner = onGoToScanner,
+                onOpenFinance = { tab = EventTab.Finance },
             )
             EventTab.Tickets -> TicketsTab(detail = detail, state = state, viewModel = viewModel)
             EventTab.Access -> AccessTab(detail = detail, state = state, viewModel = viewModel)
             EventTab.Finance -> FinanceTab(state = state, viewModel = viewModel)
         }
+    }
+
+    if (state.attendanceScope != null) {
+        AttendanceDialog(state = state, viewModel = viewModel)
     }
 }
 
@@ -169,23 +189,10 @@ private fun OverviewTab(
     viewModel: OrganizerEventViewModel,
     onEdit: () -> Unit,
     onGoToScanner: () -> Unit,
+    onOpenFinance: () -> Unit,
 ) {
     var confirmDelete by remember { mutableStateOf(false) }
     val event = detail.event
-
-    // The overview is operational only. Every amount lives in Finance.
-    val stats = listOf(
-        stringResource(R.string.organizer_stat_ticket_types) to detail.ticketTypes.size.toString(),
-        stringResource(
-            if (event.isFree) {
-                R.string.organizer_stat_registrations
-            } else {
-                R.string.organizer_stat_tickets_sold
-            },
-        ) to detail.finance.soldTickets.toString(),
-        stringResource(R.string.organizer_stat_checked_in) to
-            detail.finance.checkedInTickets.toString(),
-    )
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -269,12 +276,38 @@ private fun OverviewTab(
             }
         }
 
-        item { StatGrid(stats = stats) }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                AttendanceCard(
+                    label = stringResource(
+                        if (event.isFree) {
+                            R.string.organizer_stat_registrations
+                        } else {
+                            R.string.organizer_stat_tickets_sold
+                        },
+                    ),
+                    value = detail.finance.soldTickets,
+                    onClick = { viewModel.openAttendance(AttendanceScope.Registrations) },
+                    modifier = Modifier.weight(1f),
+                )
+                AttendanceCard(
+                    label = stringResource(R.string.organizer_stat_checked_in),
+                    value = detail.finance.checkedInTickets,
+                    onClick = { viewModel.openAttendance(AttendanceScope.CheckedIn) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
 
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onGoToScanner, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.organizer_scan))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = onGoToScanner, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.organizer_scan))
+                    }
+                    OutlinedButton(onClick = onOpenFinance, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.organizer_finance))
+                    }
                 }
                 if (event.editable) {
                     Button(onClick = onEdit, modifier = Modifier.fillMaxWidth()) {
@@ -352,6 +385,164 @@ private fun OverviewTab(
             },
             onDismiss = { confirmDelete = false },
         )
+    }
+}
+
+@Composable
+private fun AttendanceCard(
+    label: String,
+    value: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Card(
+        modifier = modifier.clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Text(
+                text = value.toString(),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+                fontWeight = FontWeight.ExtraBold,
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AttendanceDialog(state: EventUiState, viewModel: OrganizerEventViewModel) {
+    val scope = state.attendanceScope ?: return
+    val registrations = scope == AttendanceScope.Registrations
+    AlertDialog(
+        onDismissRequest = viewModel::closeAttendance,
+        title = {
+            Text(
+                stringResource(
+                    if (registrations) {
+                        R.string.organizer_registrations_title
+                    } else {
+                        R.string.organizer_checked_in_title
+                    },
+                ),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = viewModel::closeAttendance) {
+                Text(stringResource(R.string.organizer_close))
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = stringResource(R.string.organizer_attendee),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    if (registrations) {
+                        Text(
+                            text = stringResource(R.string.organizer_check_in_status),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+                when {
+                    state.attendanceLoading && state.attendees.isEmpty() ->
+                        CircularProgressIndicator(
+                            modifier = Modifier.align(Alignment.CenterHorizontally),
+                        )
+                    state.attendanceError != null && state.attendees.isEmpty() -> {
+                        Text(
+                            text = state.attendanceError,
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        TextButton(onClick = viewModel::retryAttendance) {
+                            Text(stringResource(R.string.organizer_retry))
+                        }
+                    }
+                    state.attendees.isEmpty() -> Text(
+                        text = stringResource(R.string.organizer_attendance_empty),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    else -> LazyColumn(
+                        modifier = Modifier.heightIn(max = 440.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        items(state.attendees, key = { it.id }) { attendee ->
+                            AttendeeRow(attendee = attendee, showStatus = registrations)
+                        }
+                        if (state.attendees.size < state.attendanceTotal) {
+                            item {
+                                TextButton(
+                                    onClick = viewModel::loadMoreAttendance,
+                                    enabled = !state.attendanceLoading,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(
+                                        if (state.attendanceLoading) {
+                                            stringResource(R.string.organizer_loading)
+                                        } else {
+                                            stringResource(R.string.organizer_load_more)
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun AttendeeRow(attendee: OrganizerAttendee, showStatus: Boolean) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = attendee.name,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = attendee.email,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (showStatus) {
+            Icon(
+                imageVector = if (attendee.checkedIn) Icons.Outlined.Check else Icons.Outlined.Close,
+                contentDescription = stringResource(
+                    if (attendee.checkedIn) {
+                        R.string.organizer_checked_in_yes
+                    } else {
+                        R.string.organizer_checked_in_no
+                    },
+                ),
+                tint = if (attendee.checkedIn) DondeGoSuccess else MaterialTheme.colorScheme.primary,
+            )
+        }
     }
 }
 
@@ -770,6 +961,8 @@ private fun FinanceContent(
 
 // --- State and ViewModel ----------------------------------------------------
 
+internal enum class AttendanceScope { Registrations, CheckedIn }
+
 internal data class EventUiState(
     val loading: Boolean = true,
     val detail: OrganizerEventDetail? = null,
@@ -781,6 +974,12 @@ internal data class EventUiState(
     val financeLoading: Boolean = false,
     val finance: EventFinanceDetail? = null,
     val financeError: String? = null,
+    val attendanceScope: AttendanceScope? = null,
+    val attendanceLoading: Boolean = false,
+    val attendees: List<OrganizerAttendee> = emptyList(),
+    val attendanceTotal: Int = 0,
+    val attendancePage: Int = 0,
+    val attendanceError: String? = null,
 )
 
 internal class OrganizerEventViewModel(
@@ -811,6 +1010,71 @@ internal class OrganizerEventViewModel(
                 }
                 else -> _state.update {
                     it.copy(financeLoading = false, financeError = result.errorMessage())
+                }
+            }
+        }
+    }
+
+    fun openAttendance(scope: AttendanceScope) {
+        _state.update {
+            it.copy(
+                attendanceScope = scope,
+                attendanceLoading = false,
+                attendees = emptyList(),
+                attendanceTotal = 0,
+                attendancePage = 0,
+                attendanceError = null,
+            )
+        }
+        loadAttendance(page = 1)
+    }
+
+    fun closeAttendance() = _state.update {
+        it.copy(
+            attendanceScope = null,
+            attendanceLoading = false,
+            attendees = emptyList(),
+            attendanceError = null,
+        )
+    }
+
+    fun retryAttendance() = loadAttendance(page = 1)
+
+    fun loadMoreAttendance() {
+        val snapshot = _state.value
+        if (!snapshot.attendanceLoading && snapshot.attendees.size < snapshot.attendanceTotal) {
+            loadAttendance(page = snapshot.attendancePage + 1)
+        }
+    }
+
+    private fun loadAttendance(page: Int) {
+        val scope = _state.value.attendanceScope ?: return
+        if (_state.value.attendanceLoading) return
+        viewModelScope.launch {
+            _state.update { it.copy(attendanceLoading = true, attendanceError = null) }
+            when (
+                val result = repository.attendees(
+                    eventId = eventId,
+                    checkedInOnly = scope == AttendanceScope.CheckedIn,
+                    page = page,
+                )
+            ) {
+                is ApiResult.Success -> _state.update { current ->
+                    if (current.attendanceScope != scope) current
+                    else current.copy(
+                        attendanceLoading = false,
+                        attendees = if (page == 1) {
+                            result.value.attendees
+                        } else {
+                            current.attendees + result.value.attendees
+                        },
+                        attendanceTotal = result.value.total,
+                        attendancePage = result.value.page,
+                        attendanceError = null,
+                    )
+                }
+                else -> _state.update {
+                    it.copy(attendanceLoading = false, attendanceError = result.errorMessage())
                 }
             }
         }

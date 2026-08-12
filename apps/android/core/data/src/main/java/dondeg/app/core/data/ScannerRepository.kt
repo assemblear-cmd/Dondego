@@ -34,6 +34,7 @@ private fun ScannerEventDto.toModel(): ScannableEvent = ScannableEvent(
     title = title,
     startsAt = startsAt,
     isFree = isFree,
+    coverImage = coverImage,
 )
 
 private fun scanResultFromWire(result: String): ScanResult = when (result) {

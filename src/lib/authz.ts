@@ -134,6 +134,7 @@ export async function scannableEvents(user: SessionUser) {
       title: true,
       startsAt: true,
       isFree: true,
+      coverImage: true,
       status: true,
     },
     orderBy: { startsAt: 'desc' },

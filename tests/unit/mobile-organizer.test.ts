@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { mobileOrganizerEvent, mobilePayoutRequest } from '@/lib/mobile/organizer';
+import {
+  mobileOrganizerAttendee,
+  mobileOrganizerEvent,
+  mobilePayoutRequest,
+} from '@/lib/mobile/organizer';
 
 // The Android organizer console renders straight from these shapes, so the
 // flags they carry are what decides which buttons a shipped build draws.
@@ -81,5 +85,42 @@ describe('mobilePayoutRequest', () => {
   it('falls back to an empty title when the event was not joined in', () => {
     const { event: _event, ...withoutEvent } = base;
     expect(mobilePayoutRequest(withoutEvent).eventTitle).toBe('');
+  });
+});
+
+describe('mobileOrganizerAttendee', () => {
+  const order = { buyerName: 'Buyer Name', buyerEmail: 'buyer@example.com' };
+
+  it('uses the ticket holder details and exposes only check-in state', () => {
+    expect(mobileOrganizerAttendee({
+      id: 'ticket_1',
+      status: 'CHECKED_IN',
+      attendeeName: 'Guest Name',
+      attendeeEmail: 'guest@example.com',
+      checkedInAt: new Date('2026-08-12T10:00:00.000Z'),
+      order,
+    })).toEqual({
+      id: 'ticket_1',
+      name: 'Guest Name',
+      email: 'guest@example.com',
+      checkedIn: true,
+      checkedInAt: '2026-08-12T10:00:00.000Z',
+    });
+  });
+
+  it('falls back to buyer details when legacy tickets have no holder fields', () => {
+    expect(mobileOrganizerAttendee({
+      id: 'ticket_2',
+      status: 'ISSUED',
+      attendeeName: ' ',
+      attendeeEmail: null,
+      order,
+    })).toEqual({
+      id: 'ticket_2',
+      name: 'Buyer Name',
+      email: 'buyer@example.com',
+      checkedIn: false,
+      checkedInAt: null,
+    });
   });
 });
