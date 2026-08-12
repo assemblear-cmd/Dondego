@@ -221,6 +221,7 @@ data class EventSummaryDto(
     val categories: List<String> = emptyList(),
     val sourceUrl: String? = null,
     val priceText: String? = null,
+    val isFree: Boolean = false,
     @SerialName("priceMinor")
     val scrapedPriceMinor: Long? = null,
     val minPriceMinor: Long? = null,

@@ -62,6 +62,20 @@ describe('mobileEventSummary', () => {
   it('serializes TBA dates as null', () => {
     expect(mobileEventSummary(listedShow({ startsAt: null })).startsAt).toBeNull();
   });
+
+  it('hides TBA prices and marks explicit free source events', () => {
+    const unknown = mobileEventSummary(
+      listedShow({ priceCents: null, priceText: 'Price TBA' })
+    );
+    expect(unknown.priceText).toBeNull();
+    expect(unknown.isFree).toBe(false);
+
+    const free = mobileEventSummary(
+      listedShow({ priceCents: null, priceText: 'Entrada liberada' })
+    );
+    expect(free.priceText).toBe('Free');
+    expect(free.isFree).toBe(true);
+  });
 });
 
 describe('unprefixedId', () => {

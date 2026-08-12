@@ -7,6 +7,7 @@ import {
   type EventCategory,
 } from '@/lib/taxonomy';
 import { dateKeyRange, weekendDateRange } from '@/lib/weekend';
+import { sourcePriceIsFree } from '@/lib/money';
 
 const CALENDAR_LOOKAHEAD_DAYS = 31;
 
@@ -19,6 +20,7 @@ export type ListedShow = {
   categories: string[];
   priceText: string | null;
   priceCents: number | null;
+  isFree?: boolean;
   currency: string;
   sourceUrl: string | null;
   imageUrl: string | null;
@@ -114,7 +116,7 @@ function showCategories(show: { title: string; description?: string | null; cate
 }
 
 function scrapedShowToListedShow(
-  show: Omit<ListedShow, 'category' | 'categories'> & {
+  show: Omit<ListedShow, 'category' | 'categories' | 'isFree'> & {
     description?: string | null;
     category: string | null;
     categories: string[];
@@ -126,6 +128,8 @@ function scrapedShowToListedShow(
     ...listedShow,
     category: categories[0] ?? 'otros',
     categories,
+    isFree:
+      (show.priceCents != null && show.priceCents <= 0) || sourcePriceIsFree(show.priceText),
   };
 }
 
@@ -143,6 +147,7 @@ function organizerEventToListedShow(event: {
   category: string;
   description: string;
   coverImage: string;
+  isFree: boolean;
   ticketTypes: { priceCents: number; currency: string }[];
 }): ListedShow {
   const categories = eventCategories(event);
@@ -157,6 +162,7 @@ function organizerEventToListedShow(event: {
     categories,
     priceText: null,
     priceCents: price.priceCents,
+    isFree: event.isFree,
     currency: price.currency,
     sourceUrl: `/events/${event.id}`,
     imageUrl: event.coverImage,
@@ -230,6 +236,7 @@ async function getPublishedOrganizerEvents(options: {
       venue: true,
       category: true,
       coverImage: true,
+      isFree: true,
       ticketTypes: {
         where: { status: { in: ['ACTIVE', 'SOLD_OUT'] } },
         select: { priceCents: true, currency: true },

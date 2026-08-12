@@ -1,7 +1,6 @@
 <resources>
     <!-- Shared price labels -->
     <string name="ds_price_free">Free</string>
-    <string name="ds_price_tba">Price TBA</string>
     <string name="ds_price_from">From %1$s</string>
 
     <!-- Event taxonomy labels (slugs from src/lib/taxonomy.ts on the backend).

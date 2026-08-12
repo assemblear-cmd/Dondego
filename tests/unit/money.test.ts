@@ -59,10 +59,23 @@ describe('formatPriceLabel', () => {
   });
 
   it('falls back to the source wording when no price was parsed', () => {
-    expect(formatPriceLabel(null, 'CLP', { fallbackText: 'Entrada liberada' })).toBe(
-      'Entrada liberada'
+    expect(formatPriceLabel(null, 'CLP', { fallbackText: 'Desde $12.000' })).toBe(
+      'Desde $12.000'
     );
     expect(formatPriceLabel(null, 'CLP')).toBe('');
+  });
+
+  it('hides unknown-price placeholders', () => {
+    expect(formatPriceLabel(null, 'CLP', { fallbackText: 'Price TBA' })).toBe('');
+    expect(formatPriceLabel(null, 'CLP', { fallbackText: 'Precio por confirmar' })).toBe('');
+  });
+
+  it('normalizes explicit free source wording and zero CLP to Free', () => {
+    expect(formatPriceLabel(null, 'CLP', { fallbackText: 'Entrada liberada' })).toBe('Free');
+    expect(formatPriceLabel(null, 'CLP', { fallbackText: '0 CLP' })).toBe('Free');
+    expect(formatPriceLabel(null, 'CLP', { fallbackText: 'Gratis', freeLabel: 'Gratis' })).toBe(
+      'Gratis'
+    );
   });
 
   it('keeps non-CLP amounts in their own minor units', () => {

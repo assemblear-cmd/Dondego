@@ -36,6 +36,7 @@ export async function GET() {
         imageUrl: e.coverImage,
         categories: [e.category],
         sourceUrl: null,
+        isFree: e.isFree,
         priceText: e.isFree ? null : cheapest ? formatPriceLabel(cheapest.priceCents, cheapest.currency) : null,
         priceMinor: null,
         minPriceMinor: cheapest ? cheapest.priceCents : null,

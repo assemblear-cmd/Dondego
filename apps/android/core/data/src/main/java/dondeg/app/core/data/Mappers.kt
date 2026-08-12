@@ -74,6 +74,7 @@ internal fun EventSummaryDto.toModel(): EventSummary = EventSummary(
     sourceUrl = sourceUrl,
     minPriceMinor = minPriceMinor ?: scrapedPriceMinor,
     priceText = priceText,
+    isFree = isFree,
     currency = currency,
 )
 
