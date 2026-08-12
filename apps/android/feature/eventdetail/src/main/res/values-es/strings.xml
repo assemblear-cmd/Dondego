@@ -18,7 +18,7 @@
     <string name="event_detail_claimed">Tu entrada está lista — la encuentras en Entradas.</string>
     <string name="event_detail_open_tickets">Ver mis entradas</string>
     <string name="event_detail_claim_failed">No se pudo obtener tu entrada.</string>
-    <string name="event_detail_open_source">Conseguir entradas en la fuente</string>
+    <string name="event_detail_open_source">Conseguir entradas</string>
     <string name="event_detail_source_note">La venta de entradas de este evento ocurre en el sitio original, no en DondeGO.</string>
     <string name="event_detail_source_label">Fuente</string>
     <string name="event_detail_organizer_label">Organizado por %1$s</string>
