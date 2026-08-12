@@ -29,6 +29,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Save
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -413,6 +414,8 @@ private fun NativeTicketsSection(
             }
             if (generatorExpanded) {
                 OrganizerTicketGenerator(
+                    event = detail,
+                    eventUrl = nativeWebUrl("/events/${detail.id.removePrefix("event_")}"),
                     ticketTypes = detail.ticketTypes,
                     state = generation,
                     onSelectTicketType = onSelectTicketType,
@@ -495,6 +498,8 @@ private fun NativeTicketsSection(
 
 @Composable
 private fun OrganizerTicketGenerator(
+    event: EventDetail,
+    eventUrl: String,
     ticketTypes: List<TicketTypeInfo>,
     state: GenerationUiState,
     onSelectTicketType: (String) -> Unit,
@@ -589,6 +594,8 @@ private fun OrganizerTicketGenerator(
             )
             state.tickets.forEach { ticket ->
                 GeneratedTicketCard(
+                    event = event,
+                    eventUrl = eventUrl,
                     ticket = ticket,
                     emailing = ticket.id in state.emailing,
                     emailed = ticket.id in state.emailed,
@@ -602,6 +609,8 @@ private fun OrganizerTicketGenerator(
 
 @Composable
 private fun GeneratedTicketCard(
+    event: EventDetail,
+    eventUrl: String,
     ticket: OrganizerGeneratedTicket,
     emailing: Boolean,
     emailed: Boolean,
@@ -611,6 +620,12 @@ private fun GeneratedTicketCard(
     val context = LocalContext.current
     val bitmap = remember(ticket.qrPayload) { organizerTicketQr(ticket.qrPayload) }
     var email by remember(ticket.id) { mutableStateOf("") }
+    val eventAddress = listOfNotNull(event.venueName, event.address, event.city)
+        .filter { it.isNotBlank() }
+        .joinToString(", ")
+        .ifBlank { stringResource(R.string.event_detail_venue_tba) }
+    val eventTime = formatEventDateTime(event.startsAt)
+        ?: stringResource(R.string.event_detail_tba)
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
@@ -620,8 +635,33 @@ private fun GeneratedTicketCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(ticket.attendeeName, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
-            Text(ticket.ticketTypeName, style = MaterialTheme.typography.bodySmall)
+            Text(
+                text = event.title,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            Text(
+                text = eventAddress,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = eventTime,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = ticket.attendeeName,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            Text(
+                text = ticket.ticketTypeName,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             bitmap?.let { qr ->
                 Surface(color = Color.White, shape = RoundedCornerShape(10.dp)) {
                     Image(
@@ -678,18 +718,22 @@ private fun GeneratedTicketCard(
             Button(
                 onClick = {
                     val opened = bitmap?.let {
-                        emailOrganizerTicket(
+                        shareOrganizerTicket(
                             context = context,
                             bitmap = it,
                             ticketId = ticket.id,
-                            attendeeName = ticket.attendeeName,
-                            chooserTitle = context.getString(R.string.event_detail_email_from_user),
+                            eventTitle = event.title,
+                            shareText = context.getString(
+                                R.string.event_detail_share_invitation,
+                                eventUrl,
+                            ),
+                            chooserTitle = context.getString(R.string.event_detail_share_ticket),
                         )
                     } == true
                     if (!opened) {
                         Toast.makeText(
                             context,
-                            R.string.event_detail_email_app_failed,
+                            R.string.event_detail_share_app_failed,
                             Toast.LENGTH_SHORT,
                         ).show()
                     }
@@ -697,9 +741,9 @@ private fun GeneratedTicketCard(
                 enabled = bitmap != null,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Icon(Icons.Outlined.Email, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.size(6.dp))
-                Text(stringResource(R.string.event_detail_email_from_user))
+                Text(stringResource(R.string.event_detail_share_ticket))
             }
             OutlinedTextField(
                 value = email,

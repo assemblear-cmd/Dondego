@@ -73,12 +73,13 @@ internal fun saveOrganizerTicket(context: Context, bitmap: Bitmap, ticketId: Str
         }
     }.getOrDefault(false)
 
-/** Opens the user's share sheet with the QR attached so their own mail app sends it. */
-internal fun emailOrganizerTicket(
+/** Opens Android's share sheet with the QR and a localized event invitation. */
+internal fun shareOrganizerTicket(
     context: Context,
     bitmap: Bitmap,
     ticketId: String,
-    attendeeName: String,
+    eventTitle: String,
+    shareText: String,
     chooserTitle: String,
 ): Boolean = runCatching {
     val directory = File(context.cacheDir, "shared_tickets").apply { mkdirs() }
@@ -94,8 +95,8 @@ internal fun emailOrganizerTicket(
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "image/png"
         putExtra(Intent.EXTRA_STREAM, uri)
-        putExtra(Intent.EXTRA_SUBJECT, "DondeGO ticket — $attendeeName")
-        putExtra(Intent.EXTRA_TEXT, "Ticket for $attendeeName\nhttps://dondego.cl")
+        putExtra(Intent.EXTRA_SUBJECT, "$eventTitle — DondeGO")
+        putExtra(Intent.EXTRA_TEXT, shareText)
         clipData = android.content.ClipData.newUri(context.contentResolver, file.name, uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }

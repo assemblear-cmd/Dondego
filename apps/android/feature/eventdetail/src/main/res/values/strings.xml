@@ -33,8 +33,9 @@
     <string name="event_detail_generated">Generated tickets</string>
     <string name="event_detail_save_ticket">Save</string>
     <string name="event_detail_email_copy">Email copy</string>
-    <string name="event_detail_email_from_user">Send from my email</string>
-    <string name="event_detail_email_app_failed">Could not open an email app.</string>
+    <string name="event_detail_share_ticket">Share ticket</string>
+    <string name="event_detail_share_invitation">I invite you to the event: %1$s</string>
+    <string name="event_detail_share_app_failed">Could not open the share menu.</string>
     <string name="event_detail_guest_email">Guest email</string>
     <string name="event_detail_sending">Sending…</string>
     <string name="event_detail_sent">Ticket sent.</string>

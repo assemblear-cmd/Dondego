@@ -38,7 +38,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -107,7 +106,7 @@ fun OrganizerEventScreen(
                     onLanguageSelected = onLanguageSelected,
                     darkTheme = darkTheme,
                     onThemeSelected = onThemeSelected,
-                    iconTint = Color.White,
+                    iconTint = MaterialTheme.colorScheme.onBackground,
                 )
             },
         )
@@ -160,16 +159,10 @@ private fun EventTabs(
                 Tab(
                     selected = tab == value,
                     onClick = { tab = value },
+                    selectedContentColor = MaterialTheme.colorScheme.onBackground,
+                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     text = { Text(label) },
                 )
-                if (value == EventTab.Overview) {
-                    Tab(
-                        selected = false,
-                        enabled = detail.event.editable,
-                        onClick = onEdit,
-                        text = { Text(stringResource(R.string.organizer_edit_event)) },
-                    )
-                }
             }
         }
         when (tab) {
@@ -311,6 +304,13 @@ private fun OverviewTab(
 
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = onEdit,
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = event.editable,
+                ) {
+                    Text(stringResource(R.string.organizer_edit_event))
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = onGoToScanner, modifier = Modifier.weight(1f)) {
                         Text(stringResource(R.string.organizer_scan))
