@@ -45,29 +45,6 @@ export default async function OrganizerDashboardPage() {
         />
       </div>
 
-      <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
-        <LinkButton href="/organizer/events" variant="primary" size="sm" className="w-full sm:w-auto">
-          {t.dashboard.yourEvents}
-        </LinkButton>
-        <div className="grid grid-cols-2 gap-2 sm:contents">
-          <LinkButton href="/organizer/scanner" variant="secondary" size="sm">
-            {t.dashboard.openScanner}
-          </LinkButton>
-          <LinkButton href="/organizer/payouts" variant="secondary" size="sm">
-            {t.dashboard.finance}
-          </LinkButton>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 sm:max-w-xl">
-        {stats.map((stat) => (
-          <Card key={stat.label} className="p-4">
-            <p className="text-lg font-bold text-ink">{stat.value}</p>
-            <p className="text-xs text-muted">{stat.label}</p>
-          </Card>
-        ))}
-      </div>
-
       <section>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-bold text-ink">{t.dashboard.yourEvents}</h2>
@@ -106,6 +83,24 @@ export default async function OrganizerDashboardPage() {
           </div>
         )}
       </section>
+
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+        <LinkButton href="/organizer/scanner" variant="secondary" size="sm">
+          {t.dashboard.openScanner}
+        </LinkButton>
+        <LinkButton href="/organizer/payouts" variant="secondary" size="sm">
+          {t.dashboard.finance}
+        </LinkButton>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 sm:max-w-xl">
+        {stats.map((stat) => (
+          <Card key={stat.label} className="p-4">
+            <p className="text-lg font-bold text-ink">{stat.value}</p>
+            <p className="text-xs text-muted">{stat.label}</p>
+          </Card>
+        ))}
+      </div>
     </div>
   );
 }
