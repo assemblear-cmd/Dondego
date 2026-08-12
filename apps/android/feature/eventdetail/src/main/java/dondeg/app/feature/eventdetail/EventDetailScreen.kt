@@ -1,8 +1,11 @@
 package dondeg.app.feature.eventdetail
 
+import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,6 +57,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -628,6 +632,15 @@ private fun GeneratedTicketCard(
                     )
                 }
             }
+            Text(
+                text = "dondego.cl",
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.bodyMedium,
+                textDecoration = TextDecoration.Underline,
+                modifier = Modifier.clickable {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://dondego.cl")))
+                },
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -661,6 +674,32 @@ private fun GeneratedTicketCard(
                         ),
                     )
                 }
+            }
+            Button(
+                onClick = {
+                    val opened = bitmap?.let {
+                        emailOrganizerTicket(
+                            context = context,
+                            bitmap = it,
+                            ticketId = ticket.id,
+                            attendeeName = ticket.attendeeName,
+                            chooserTitle = context.getString(R.string.event_detail_email_from_user),
+                        )
+                    } == true
+                    if (!opened) {
+                        Toast.makeText(
+                            context,
+                            R.string.event_detail_email_app_failed,
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                },
+                enabled = bitmap != null,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(Icons.Outlined.Email, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.size(6.dp))
+                Text(stringResource(R.string.event_detail_email_from_user))
             }
             OutlinedTextField(
                 value = email,

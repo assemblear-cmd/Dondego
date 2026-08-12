@@ -5,7 +5,8 @@ import { formatDateTime } from '@/lib/format';
 import { Card, LinkButton } from '@/components/ui';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
 import { EventPosterThumb } from '@/components/organizer/EventPosterThumb';
-import { LanguageMenu } from '@/components/layout/LanguageMenu';
+import { OrganizerSettingsMenu } from '@/components/organizer/OrganizerSettingsMenu';
+import { getDictionary } from '@/i18n/config';
 import { getLocale } from '@/i18n/getLocale';
 import { getOrganizerCopy } from '@/i18n/organizer';
 
@@ -38,10 +39,14 @@ export default async function OrganizerDashboardPage() {
     <div className="space-y-8">
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-bold text-ink">{t.dashboard.title}</h1>
-        <LanguageMenu
+        <OrganizerSettingsMenu
           current={locale}
-          label={t.dashboard.settings}
-          buttonClassName="flex items-center gap-2 rounded border border-black/15 px-3 py-2 text-sm font-semibold text-ink hover:border-coral hover:text-coral dark:border-white/20"
+          labels={{
+            settings: t.dashboard.settings,
+            language: t.dashboard.settingsLanguage,
+            theme: t.dashboard.settingsTheme,
+          }}
+          themeCopy={getDictionary(locale).theme}
         />
       </div>
 

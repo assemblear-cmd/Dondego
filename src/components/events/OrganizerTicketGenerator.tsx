@@ -188,6 +188,7 @@ function GeneratedTicketCard({
 }) {
   const [email, setEmail] = useState('');
   const [sending, setSending] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   async function send() {
@@ -212,6 +213,33 @@ function GeneratedTicketCard({
     }
   }
 
+  async function sendFromUserEmail() {
+    setSharing(true);
+    setMessage(null);
+    try {
+      const blob = await fetch(ticket.qrDataUrl).then((response) => response.blob());
+      const file = new File([blob], filename, { type: 'image/png' });
+      const shareData = {
+        files: [file],
+        title: `DondeGO ticket — ${ticket.attendeeName}`,
+        text: `${ticket.attendeeName}\nhttps://dondego.cl`,
+      };
+      if (navigator.share && (!navigator.canShare || navigator.canShare(shareData))) {
+        await navigator.share(shareData);
+      } else {
+        window.location.href = `mailto:?subject=${encodeURIComponent(shareData.title)}&body=${encodeURIComponent(
+          `${shareData.text}\n\n${copy.emailAttachHint}`
+        )}`;
+      }
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) {
+        setMessage(copy.emailShareFailed);
+      }
+    } finally {
+      setSharing(false);
+    }
+  }
+
   const filename = `dondego-${ticket.attendeeName.toLowerCase().replace(/[^a-z0-9]+/g, '-') || ticket.id}.png`;
   return (
     <article className="rounded-xl bg-surface p-4 ring-1 ring-black/10 dark:ring-white/10">
@@ -225,6 +253,12 @@ function GeneratedTicketCard({
         unoptimized
         className="mx-auto my-3 h-auto w-full max-w-64 rounded-lg bg-white p-2"
       />
+      <a
+        href="https://dondego.cl"
+        className="mx-auto mb-3 block w-fit text-sm font-semibold text-coral no-underline hover:underline"
+      >
+        dondego.cl
+      </a>
       <div className="grid gap-2 sm:grid-cols-2">
         <a href={ticket.qrDataUrl} download={filename} className="inline-flex min-h-10 items-center justify-center rounded-lg bg-ink px-4 text-sm font-semibold text-surface">
           {copy.save}
@@ -236,6 +270,15 @@ function GeneratedTicketCard({
           </Button>
         </div>
       </div>
+      <Button
+        type="button"
+        variant="primary"
+        className="mt-2 w-full"
+        disabled={sharing}
+        onClick={sendFromUserEmail}
+      >
+        {sharing ? copy.openingEmail : copy.emailFromUser}
+      </Button>
       {message && <p className="mt-2 text-xs text-muted">{message}</p>}
     </article>
   );

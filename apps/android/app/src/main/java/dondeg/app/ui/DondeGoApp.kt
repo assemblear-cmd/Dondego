@@ -309,6 +309,17 @@ fun DondeGoApp(container: DondeGoAppContainer) {
                         onBack = { navController.popBackStack() },
                         onEdit = { id -> navController.navigate("organizer_event_edit/$id") },
                         onGoToScanner = { navController.navigate("scanner/$eventId") },
+                        currentLanguage = currentLanguage,
+                        onLanguageSelected = { language ->
+                            AppLocale.persist(context, language)
+                            context.findActivity()?.recreate()
+                        },
+                        darkTheme = darkTheme,
+                        onThemeSelected = { isDark ->
+                            val mode = if (isDark) AppThemeMode.Dark else AppThemeMode.Light
+                            AppTheme.persist(context, mode)
+                            selectedTheme = mode
+                        },
                         // The event no longer exists, so its screen must not
                         // stay on the back stack for a Back press to return to.
                         // This screen is also reachable from a public event

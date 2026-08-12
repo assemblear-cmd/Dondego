@@ -81,6 +81,14 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
       )}
 
       <div className="flex flex-wrap gap-2">
+        {editable && (
+          <Link
+            href="#edit-event"
+            className="rounded border border-black/10 px-3 py-1.5 text-sm font-semibold text-body no-underline transition hover:border-coral hover:text-coral dark:border-white/15"
+          >
+            {t.event.editEvent}
+          </Link>
+        )}
         {subNav(event.isFree, t).map((item) => (
           <Link
             key={item.suffix}
@@ -145,7 +153,7 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
       </div>
 
       {editable ? (
-        <section>
+        <section id="edit-event" className="scroll-mt-24">
           <h2 className="mb-3 text-lg font-bold text-ink">{t.event.editEvent}</h2>
           <EventForm
             mode="edit"
