@@ -5,6 +5,24 @@
 
 const ZERO_DECIMAL_CURRENCIES = new Set(['CLP', 'JPY', 'KRW', 'VND']);
 
+const FREE_PRICE_WORDING = /liberad|gratis|gratuit|entrada\s+libre|sin\s+costo|\bfree\b/i;
+const UNKNOWN_PRICE_WORDING =
+  /^(?:price\s*)?(?:tba|to\s+be\s+announced)|^(?:precio\s+)?por\s+confirmar|^consultar(?:\s+en\s+boleter[ií]a)?/i;
+
+/** Source wording that explicitly says admission costs nothing. */
+export function sourcePriceIsFree(text: string | null | undefined): boolean {
+  const value = text?.trim();
+  if (!value) return false;
+  if (FREE_PRICE_WORDING.test(value)) return true;
+  return /(?:^|[^\d])0(?:[.,]0+)?\s*(?:CLP)?(?:\s|$)/i.test(value);
+}
+
+/** Placeholder wording that carries no usable price and must stay invisible. */
+export function sourcePriceIsUnknown(text: string | null | undefined): boolean {
+  const value = text?.trim();
+  return !!value && UNKNOWN_PRICE_WORDING.test(value);
+}
+
 export function isZeroDecimal(currency: string): boolean {
   return ZERO_DECIMAL_CURRENCIES.has(currency.toUpperCase());
 }
@@ -52,9 +70,9 @@ export function formatMoney(minor: number, currency = 'CLP'): string {
 /**
  * The one price formatter for anything a visitor reads — feed rows, cards,
  * theater listings, the mobile API — so the same amount never renders two ways
- * depending on the surface it lands on. `null` means "no price known" and falls
- * back to the source's own wording; zero or less is free; everything else goes
- * through formatMoney.
+ * depending on the surface it lands on. `null` means "no parsed price": an
+ * explicit free source label becomes Free, a TBA placeholder disappears, and
+ * other useful source wording survives. Zero or less is always free.
  */
 export function formatPriceLabel(
   minor: number | null | undefined,
@@ -62,7 +80,13 @@ export function formatPriceLabel(
   options: { freeLabel?: string; fallbackText?: string | null } = {}
 ): string {
   const { freeLabel = 'Free', fallbackText = null } = options;
-  if (minor == null) return fallbackText?.trim() ?? '';
-  if (minor <= 0) return freeLabel;
-  return formatMoney(minor, currency);
+  if (minor != null) {
+    if (minor <= 0) return freeLabel;
+    return formatMoney(minor, currency);
+  }
+
+  const fallback = fallbackText?.trim() ?? '';
+  if (!fallback || sourcePriceIsUnknown(fallback)) return '';
+  if (sourcePriceIsFree(fallback)) return freeLabel;
+  return fallback;
 }

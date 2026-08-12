@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { errorHandler } from '@/lib/api-error';
 import { requireUser } from '@/lib/authz';
-import { formatPriceLabel } from '@/lib/money';
+import { formatPriceLabel, sourcePriceIsFree } from '@/lib/money';
 import type { MobileEventSummary } from '@/lib/mobile/events';
 
 // Feed likes. A target is the mobile wire-id ("event_<id>" native organizer
@@ -82,6 +82,7 @@ export async function GET() {
           imageUrl: e.coverImage,
           categories: [e.category],
           sourceUrl: null,
+          isFree: e.isFree,
           priceText: e.isFree ? null : cheapest ? formatPriceLabel(cheapest.priceCents, cheapest.currency) : null,
           priceMinor: null,
           minPriceMinor: cheapest ? cheapest.priceCents : null,
@@ -99,7 +100,10 @@ export async function GET() {
           imageUrl: s.imageUrl,
           categories: s.categories,
           sourceUrl: s.sourceUrl,
-          priceText: s.priceText?.trim() || formatPriceLabel(s.priceCents, s.currency) || null,
+          isFree:
+            (s.priceCents != null && s.priceCents <= 0) || sourcePriceIsFree(s.priceText),
+          priceText:
+            formatPriceLabel(s.priceCents, s.currency, { fallbackText: s.priceText }) || null,
           priceMinor: s.priceCents,
           minPriceMinor: null,
           currency: s.currency,

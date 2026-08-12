@@ -1,4 +1,9 @@
-import { amountToMinorUnits, isZeroDecimal, minorUnitsToAmount } from '@/lib/money';
+import {
+  amountToMinorUnits,
+  isZeroDecimal,
+  minorUnitsToAmount,
+  sourcePriceIsFree,
+} from '@/lib/money';
 
 // Price gate between a scraper's parse and the Show row it becomes.
 //
@@ -56,9 +61,6 @@ const MAX_PLAUSIBLE_MINOR: Record<string, number> = {
   CLP: 1_000_000,
 };
 
-/** Wordings that state a price of zero instead of printing a number. */
-const FREE_WORDING = /liberad|gratis|gratuit|entrada\s+libre|sin\s+costo|\bfree\b/i;
-
 function decodeEntities(text: string): string {
   return text.replace(/&#\d+;/g, ' ').replace(/&[a-z]+;/gi, ' ');
 }
@@ -81,7 +83,7 @@ export function amountFromSourceLabel(
   if (!label) return null;
   const text = decodeEntities(label);
   const match = text.match(/\d[\d.,\s]*/);
-  if (!match) return FREE_WORDING.test(text) ? 0 : null;
+  if (!match) return sourcePriceIsFree(text) ? 0 : null;
 
   const cleaned = match[0].replace(/[^\d.,]/g, '').replace(/[.,]+$/, '');
   if (!cleaned) return null;

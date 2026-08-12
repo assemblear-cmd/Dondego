@@ -40,18 +40,39 @@ fun categoryLabel(slug: String?): String = when (slug) {
 }
 
 /**
- * Price label from server data: the raw source `priceText` wins, then the
- * minor-unit price, then TBA. CLP amounts format with es-CL separators
- * regardless of UI language.
+ * Price label from server data. An explicit free flag, source wording, or zero
+ * amount renders Free. Unknown/TBA prices render nothing. CLP amounts format
+ * with es-CL separators regardless of UI language.
  */
 @Composable
-fun priceLabel(priceText: String?, priceMinor: Long?, currency: String): String {
+fun priceLabel(
+    priceText: String?,
+    priceMinor: Long?,
+    currency: String,
+    isFree: Boolean = false,
+): String {
+    if (isFree) return stringResource(R.string.ds_price_free)
+    if (priceMinor != null) {
+        if (priceMinor <= 0L) return stringResource(R.string.ds_price_free)
+        return stringResource(R.string.ds_price_from, formatMoney(priceMinor, currency))
+    }
+
     val explicit = priceText?.trim().orEmpty()
-    if (explicit.isNotEmpty()) return explicit
-    val minor = priceMinor ?: return stringResource(R.string.ds_price_tba)
-    if (minor <= 0L) return stringResource(R.string.ds_price_free)
-    return stringResource(R.string.ds_price_from, formatMoney(minor, currency))
+    if (explicit.isEmpty() || UnknownPricePattern.containsMatchIn(explicit)) return ""
+    if (FreePricePattern.containsMatchIn(explicit) || ZeroPricePattern.containsMatchIn(explicit)) {
+        return stringResource(R.string.ds_price_free)
+    }
+    return explicit
 }
+
+private val FreePricePattern =
+    Regex("""liberad|gratis|gratuit|entrada\s+libre|sin\s+costo|\bfree\b""", RegexOption.IGNORE_CASE)
+private val UnknownPricePattern = Regex(
+    """^(?:(?:price\s*)?(?:tba|to\s+be\s+announced)|(?:precio\s+)?por\s+confirmar|consultar(?:\s+en\s+boleter[ií]a)?)""",
+    RegexOption.IGNORE_CASE,
+)
+private val ZeroPricePattern =
+    Regex("""(?:^|[^\d])0(?:[.,]0+)?\s*(?:CLP)?(?:\s|$)""", RegexOption.IGNORE_CASE)
 
 private val clpLocale: Locale = Locale.Builder().setLanguage("es").setRegion("CL").build()
 

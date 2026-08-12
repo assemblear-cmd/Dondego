@@ -1,5 +1,5 @@
 import type { ListedShow } from '@/lib/data/shows';
-import { formatPriceLabel } from '@/lib/money';
+import { formatPriceLabel, sourcePriceIsFree } from '@/lib/money';
 import { EVENT_CATEGORIES } from '@/lib/taxonomy';
 import { santiagoDateKey, weekendWindow } from '@/lib/weekend';
 
@@ -20,6 +20,7 @@ export type MobileEventSummary = {
   // the app opens the in-app detail screen instead of a browser.
   sourceUrl: string | null;
   priceText: string | null;
+  isFree: boolean;
   priceMinor: number | null;
   minPriceMinor: number | null;
   currency: string;
@@ -48,7 +49,9 @@ export function unprefixedId(wireId: string, kind: 'native' | 'scraped'): string
 
 export function mobileEventSummary(show: ListedShow): MobileEventSummary {
   const native = isNativeListedShow(show);
-  const priceText = show.priceText?.trim() || formatPriceLabel(show.priceCents, show.currency);
+  const priceText = formatPriceLabel(show.priceCents, show.currency, {
+    fallbackText: show.priceText,
+  });
 
   return {
     id: `${native ? 'event' : 'show'}_${show.id}`,
@@ -60,6 +63,10 @@ export function mobileEventSummary(show: ListedShow): MobileEventSummary {
     categories: show.categories,
     sourceUrl: native ? null : show.sourceUrl,
     priceText: priceText || null,
+    isFree:
+      show.isFree === true ||
+      (show.priceCents != null && show.priceCents <= 0) ||
+      sourcePriceIsFree(show.priceText),
     priceMinor: native ? null : show.priceCents,
     minPriceMinor: native ? show.priceCents : null,
     currency: show.currency,

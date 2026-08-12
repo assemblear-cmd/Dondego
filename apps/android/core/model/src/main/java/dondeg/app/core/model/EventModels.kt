@@ -29,6 +29,7 @@ data class EventSummary(
     val sourceUrl: String?,
     val minPriceMinor: Long?,
     val priceText: String?,
+    val isFree: Boolean,
     val currency: String,
 )
 

@@ -1,7 +1,6 @@
 <resources>
     <!-- Etiquetas de precio compartidas -->
     <string name="ds_price_free">Gratis</string>
-    <string name="ds_price_tba">Precio por confirmar</string>
     <string name="ds_price_from">Desde %1$s</string>
 
     <!-- Etiquetas de taxonomía de eventos (slugs de src/lib/taxonomy.ts). -->

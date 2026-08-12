@@ -257,12 +257,20 @@ private fun DetailContent(
                 ).joinToString(", "),
             )
 
-            Text(
-                text = priceLabel(detail.priceText, detail.priceMinor, detail.currency),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                fontWeight = FontWeight.Bold,
+            val price = priceLabel(
+                priceText = detail.priceText,
+                priceMinor = detail.priceMinor,
+                currency = detail.currency,
+                isFree = detail.isFree,
             )
+            if (price.isNotEmpty()) {
+                Text(
+                    text = price,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
 
             detail.organizer?.let { organizer ->
                 Text(

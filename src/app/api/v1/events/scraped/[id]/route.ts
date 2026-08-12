@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { errorHandler } from '@/lib/api-error';
-import { formatPriceLabel } from '@/lib/money';
+import { formatPriceLabel, sourcePriceIsFree } from '@/lib/money';
 
 // Scraped show detail. The CTA is always the original sourceUrl (opened in a
 // browser/custom tab); scraped events never enter DondeGO checkout, so this
@@ -22,8 +22,11 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
       return NextResponse.json({ error: 'Event not found.' }, { status: 404 });
     }
 
-    const priceText =
-      show.priceText?.trim() || formatPriceLabel(show.priceCents, show.currency);
+    const priceText = formatPriceLabel(show.priceCents, show.currency, {
+      fallbackText: show.priceText,
+    });
+    const isFree =
+      (show.priceCents != null && show.priceCents <= 0) || sourcePriceIsFree(show.priceText);
 
     return NextResponse.json({
       event: {
@@ -37,6 +40,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
         city: show.theater.city,
         imageUrl: show.imageUrl,
         categories: show.categories.length > 0 ? show.categories : ['otros'],
+        isFree,
         priceText: priceText || null,
         priceMinor: show.priceCents,
         currency: show.currency,

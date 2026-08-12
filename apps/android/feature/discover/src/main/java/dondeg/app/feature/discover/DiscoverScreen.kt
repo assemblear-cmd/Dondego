@@ -590,12 +590,24 @@ internal fun EventRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                text = priceLabel(event.priceText, event.minPriceMinor, event.currency),
-                style = MaterialTheme.typography.labelLarge,
-                color = if (event.minPriceMinor == 0L) DondeGoSuccess else MaterialTheme.colorScheme.onBackground,
-                fontWeight = FontWeight.SemiBold,
+            val price = priceLabel(
+                priceText = event.priceText,
+                priceMinor = event.minPriceMinor,
+                currency = event.currency,
+                isFree = event.isFree,
             )
+            if (price.isNotEmpty()) {
+                Text(
+                    text = price,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (event.isFree || event.minPriceMinor == 0L) {
+                        DondeGoSuccess
+                    } else {
+                        MaterialTheme.colorScheme.onBackground
+                    },
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
         }
         IconButton(onClick = onToggleLike) {
             Icon(
