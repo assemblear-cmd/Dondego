@@ -6,10 +6,13 @@ import dondeg.app.core.model.EventDetail
 import dondeg.app.core.model.EventKind
 import dondeg.app.core.model.EventPage
 import dondeg.app.core.model.TicketClaim
+import dondeg.app.core.model.OrganizerGeneratedTicket
 import dondeg.app.core.network.CheckoutItem
 import dondeg.app.core.network.CheckoutRequest
 import dondeg.app.core.network.DondeGoApi
 import dondeg.app.core.network.EventSummaryDto
+import dondeg.app.core.network.OrganizerTicketEmailRequest
+import dondeg.app.core.network.OrganizerTicketGenerateRequest
 import dondeg.app.core.network.safeApiCall
 
 class EventsRepository(
@@ -65,6 +68,41 @@ class EventsRepository(
     }.map { response ->
         TicketClaim(orderId = response.orderId, issued = response.free, paymentUrl = response.url)
     }
+
+    suspend fun generateOrganizerTickets(
+        eventId: String,
+        ticketTypeId: String,
+        guestNames: List<String>,
+    ): ApiResult<List<OrganizerGeneratedTicket>> = safeApiCall {
+        api.generateOrganizerTickets(
+            id = eventId.removePrefix("event_"),
+            body = OrganizerTicketGenerateRequest(
+                ticketTypeId = ticketTypeId,
+                guestNames = guestNames,
+            ),
+        )
+    }.map { response ->
+        response.tickets.map { ticket ->
+            OrganizerGeneratedTicket(
+                id = ticket.id,
+                attendeeName = ticket.attendeeName,
+                ticketTypeName = ticket.ticketTypeName,
+                qrPayload = ticket.qrPayload,
+            )
+        }
+    }
+
+    suspend fun emailOrganizerTicket(
+        eventId: String,
+        ticketId: String,
+        email: String,
+    ): ApiResult<Unit> = safeApiCall {
+        api.emailOrganizerTicket(
+            id = eventId.removePrefix("event_"),
+            ticketId = ticketId,
+            body = OrganizerTicketEmailRequest(email.trim()),
+        )
+    }.map { Unit }
 
     suspend fun detail(kind: EventKind, id: String): ApiResult<EventDetail> = safeApiCall {
         when (kind) {

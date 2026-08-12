@@ -42,6 +42,14 @@ data class TicketClaim(
     val paymentUrl: String?,
 )
 
+/** A complimentary ticket returned immediately to its event organizer. */
+data class OrganizerGeneratedTicket(
+    val id: String,
+    val attendeeName: String,
+    val ticketTypeName: String,
+    val qrPayload: String,
+)
+
 data class TicketDetail(
     val id: String,
     val status: TicketStatus,

@@ -16,8 +16,8 @@ android {
         applicationId = "dondeg.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "0.2.1"
+        versionCode = 6
+        versionName = "0.2.2"
 
         // Google OAuth *web* client ID for Sign in with Google. Supply per build:
         //   ./gradlew :app:assembleDebug -PdondegoGoogleClientId=<web-client-id>

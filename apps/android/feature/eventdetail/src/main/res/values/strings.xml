@@ -24,4 +24,20 @@
     <string name="event_detail_organizer_label">Organized by %1$s</string>
     <string name="event_detail_free_badge">Free event</string>
     <string name="event_detail_enter_organizer">Enter as organizer</string>
+    <string name="event_detail_generate_tickets">Generate tickets</string>
+    <string name="event_detail_ticket_type">Ticket type</string>
+    <string name="event_detail_guest_name">Guest %1$d name</string>
+    <string name="event_detail_add_guest">Add guest</string>
+    <string name="event_detail_remove_guest">Remove guest</string>
+    <string name="event_detail_generating">Generating…</string>
+    <string name="event_detail_generated">Generated tickets</string>
+    <string name="event_detail_save_ticket">Save</string>
+    <string name="event_detail_email_copy">Email copy</string>
+    <string name="event_detail_guest_email">Guest email</string>
+    <string name="event_detail_sending">Sending…</string>
+    <string name="event_detail_sent">Ticket sent.</string>
+    <string name="event_detail_saved">Ticket saved to Pictures/DondeGO.</string>
+    <string name="event_detail_save_failed">Could not save the ticket.</string>
+    <string name="event_detail_generate_failed">Could not generate tickets.</string>
+    <string name="event_detail_qr_description">Generated ticket QR code</string>
 </resources>

@@ -71,6 +71,19 @@ interface DondeGoApi {
     @POST("api/checkout")
     suspend fun checkout(@Body body: CheckoutRequest): CheckoutResponse
 
+    @POST("api/organizer/events/{id}/tickets")
+    suspend fun generateOrganizerTickets(
+        @Path("id") id: String,
+        @Body body: OrganizerTicketGenerateRequest,
+    ): OrganizerGeneratedTicketsResponse
+
+    @POST("api/organizer/events/{id}/tickets/{ticketId}/email")
+    suspend fun emailOrganizerTicket(
+        @Path("id") id: String,
+        @Path("ticketId") ticketId: String,
+        @Body body: OrganizerTicketEmailRequest,
+    ): OkResponse
+
     // --- Account tickets (Bearer required) ---
 
     // --- Events tab: organized events + liked feed items (Bearer required) ---
@@ -389,6 +402,28 @@ data class CheckoutResponse(
     val orderId: String,
     val free: Boolean = false,
     val url: String? = null,
+)
+
+@Serializable
+data class OrganizerTicketGenerateRequest(
+    val ticketTypeId: String,
+    val guestNames: List<String>,
+)
+
+@Serializable
+data class OrganizerTicketEmailRequest(val email: String)
+
+@Serializable
+data class OrganizerGeneratedTicketDto(
+    val id: String,
+    val attendeeName: String,
+    val ticketTypeName: String,
+    val qrPayload: String,
+)
+
+@Serializable
+data class OrganizerGeneratedTicketsResponse(
+    val tickets: List<OrganizerGeneratedTicketDto> = emptyList(),
 )
 
 // --- Ticket DTOs ---

@@ -81,6 +81,64 @@ export async function sendTicketEmailsForOrder(orderId: string): Promise<number>
 }
 
 /**
+ * Explicit organizer delivery for a generated guest-list ticket. Unlike the
+ * automatic order sweep this intentionally permits resending: "Email copy"
+ * is a user action and may target a corrected address. The address is stored
+ * on the ticket only after the provider accepts the message.
+ */
+export async function sendTicketEmailTo(ticketId: string, recipient: string): Promise<boolean> {
+  if (!emailConfigured()) {
+    console.warn(`[email] Mail not configured — generated ticket ${ticketId} was not sent.`);
+    return false;
+  }
+
+  try {
+    const ticket = await prisma.ticket.findUnique({
+      where: { id: ticketId },
+      include: {
+        event: {
+          select: { title: true, startsAt: true, venue: true, address: true, city: true },
+        },
+        ticketType: { select: { name: true } },
+        order: { select: { buyerName: true } },
+      },
+    });
+    if (!ticket || !LIVE_STATUSES.includes(ticket.status as (typeof LIVE_STATUSES)[number])) {
+      return false;
+    }
+
+    const attachment = await qrAttachmentFor(ticket.token);
+    const message = renderTicketEmail({
+      eventTitle: ticket.event.title,
+      startsAt: ticket.event.startsAt,
+      location: eventLocationLine(ticket.event),
+      ticketTypeName: ticket.ticketType.name,
+      attendeeName: ticket.attendeeName ?? ticket.order.buyerName,
+      ticketUrl: `${getAppUrl()}/account/tickets/${ticket.id}`,
+      hasQrImage: attachment !== null,
+    });
+    const delivered = await sendEmail({
+      to: recipient,
+      subject: message.subject,
+      html: message.html,
+      text: message.text,
+      attachments: attachment ? [attachment] : undefined,
+    });
+
+    if (delivered) {
+      await prisma.ticket.update({
+        where: { id: ticket.id },
+        data: { attendeeEmail: recipient, emailSentAt: new Date() },
+      });
+    }
+    return delivered;
+  } catch (error) {
+    console.error('[email] Generated ticket delivery failed:', error);
+    return false;
+  }
+}
+
+/**
  * Retry sweep behind the cron target: picks up tickets whose email never left
  * — mail was unconfigured at issue time, or the provider was down — and sends
  * them. Idempotent against everything already stamped `emailSentAt`.

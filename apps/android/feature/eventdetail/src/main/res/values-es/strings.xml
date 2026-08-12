@@ -24,4 +24,20 @@
     <string name="event_detail_organizer_label">Organizado por %1$s</string>
     <string name="event_detail_free_badge">Evento gratis</string>
     <string name="event_detail_enter_organizer">Entrar como organizador</string>
+    <string name="event_detail_generate_tickets">Generar entradas</string>
+    <string name="event_detail_ticket_type">Tipo de entrada</string>
+    <string name="event_detail_guest_name">Nombre del invitado %1$d</string>
+    <string name="event_detail_add_guest">Agregar invitado</string>
+    <string name="event_detail_remove_guest">Quitar invitado</string>
+    <string name="event_detail_generating">Generando…</string>
+    <string name="event_detail_generated">Entradas generadas</string>
+    <string name="event_detail_save_ticket">Guardar</string>
+    <string name="event_detail_email_copy">Enviar por email</string>
+    <string name="event_detail_guest_email">Email del invitado</string>
+    <string name="event_detail_sending">Enviando…</string>
+    <string name="event_detail_sent">Entrada enviada.</string>
+    <string name="event_detail_saved">Entrada guardada en Imágenes/DondeGO.</string>
+    <string name="event_detail_save_failed">No se pudo guardar la entrada.</string>
+    <string name="event_detail_generate_failed">No se pudieron generar las entradas.</string>
+    <string name="event_detail_qr_description">Código QR de la entrada generada</string>
 </resources>

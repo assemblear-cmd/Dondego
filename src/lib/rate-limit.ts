@@ -33,6 +33,7 @@ export const RATE_LIMIT_RULES = {
   scan_user: { limit: 120, windowSec: 60 },
   checkout_ip: { limit: 10, windowSec: 60 },
   promo_checkout_user: { limit: 10, windowSec: 60 },
+  organizer_ticket_user: { limit: 30, windowSec: 60 },
   upload_user: { limit: 20, windowSec: 10 * 60 },
 } as const satisfies Record<string, RateLimitRule>;
 
