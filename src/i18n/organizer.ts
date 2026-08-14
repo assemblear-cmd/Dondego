@@ -345,7 +345,7 @@ const es: OrganizerCopy = {
   nav: {
     section: 'Organizador',
     dashboard: 'Panel',
-    organization: 'Organización',
+    organization: 'Mis organizaciones',
     events: 'Eventos',
     scanner: 'Escáner',
     payouts: 'Finanzas',
@@ -698,7 +698,7 @@ const en: OrganizerCopy = {
   nav: {
     section: 'Organizer',
     dashboard: 'Dashboard',
-    organization: 'Organization',
+    organization: 'My organizations',
     events: 'Events',
     scanner: 'Scanner',
     payouts: 'Finance',

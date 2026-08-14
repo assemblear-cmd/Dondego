@@ -46,6 +46,23 @@ describe('the My events shell', () => {
     expect(html).toContain('/organizer/tickets');
   });
 
+  it('offers the organization page whether or not there are events yet', async () => {
+    // Creating the page is how someone becomes an organizer, so the tab cannot
+    // sit behind already having an event.
+    for (const eventCount of [0, 3]) {
+      const html = await renderNav(eventCount);
+      expect(html).toContain('/organizer/organization');
+      expect(html).toContain('Mis organizaciones');
+    }
+  });
+
+  it('puts the organization tab straight after the events tab', async () => {
+    const html = await renderNav(3);
+
+    expect(html.indexOf('/organizer/events')).toBeLessThan(html.indexOf('/organizer/organization'));
+    expect(html.indexOf('/organizer/organization')).toBeLessThan(html.indexOf('/organizer/scanner'));
+  });
+
   it('marks the open tab', async () => {
     const html = await renderNav(0, '/organizer/tickets');
 

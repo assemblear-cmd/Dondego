@@ -31,8 +31,10 @@ export default async function OrganizerLayout({ children }: { children: React.Re
   const organizationNav = { href: '/organizer/organization', label: t.nav.organization };
   const organizerNav = [
     { href: '/organizer', label: t.nav.dashboard },
-    organizationNav,
     { href: '/organizer/events', label: t.nav.events },
+    // Sits right after Events: the organization page is what those events get
+    // published under, so the two belong next to each other in the strip.
+    organizationNav,
     { href: '/organizer/scanner', label: t.nav.scanner },
     { href: '/organizer/payouts', label: t.nav.payouts },
   ];
