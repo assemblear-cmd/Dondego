@@ -16,6 +16,7 @@ export type OrganizerCopy = {
   nav: {
     section: string;
     dashboard: string;
+    organization: string;
     events: string;
     scanner: string;
     payouts: string;
@@ -279,12 +280,72 @@ export type OrganizerCopy = {
     quoteFailed: string;
     checkoutFailed: string;
   };
+  // The organization page an organizer publishes under, its blue-check
+  // application, and the public /organizations/<slug> page. The public strings
+  // live here rather than in the shared dictionaries because the whole feature
+  // reads as one screen flow and the dictionaries are owned by the i18n chat.
+  organization: {
+    metaTitle: string;
+    title: string;
+    intro: string;
+    createTitle: string;
+    createIntro: string;
+    name: string;
+    namePlaceholder: string;
+    description: string;
+    descriptionPlaceholder: string;
+    city: string;
+    website: string;
+    contactEmail: string;
+    contactPhone: string;
+    logoUrl: string;
+    logoHint: string;
+    coverImage: string;
+    create: string;
+    creating: string;
+    save: string;
+    saving: string;
+    saved: string;
+    saveFailed: string;
+    publicPage: string;
+    publishingAs: (name: string) => string;
+    upcomingEvents: string;
+    noEvents: string;
+    badgeVerified: string;
+    badgePending: string;
+    badgeApply: string;
+    verification: {
+      dialogTitle: string;
+      dialogIntro: string;
+      fullName: string;
+      fullNamePlaceholder: string;
+      message: string;
+      messagePlaceholder: string;
+      contactEmail: string;
+      contactPhone: string;
+      document: string;
+      documentHint: string;
+      documentUploading: string;
+      documentRemove: string;
+      documentFailed: string;
+      submit: string;
+      submitting: string;
+      submitFailed: string;
+      cancel: string;
+      pendingNotice: string;
+      verifiedNotice: string;
+      rejectedNotice: string;
+      adminNotes: string;
+      submittedOn: (date: string) => string;
+    };
+  };
 };
 
 const es: OrganizerCopy = {
   nav: {
     section: 'Organizador',
     dashboard: 'Panel',
+    organization: 'Organización',
     events: 'Eventos',
     scanner: 'Escáner',
     payouts: 'Finanzas',
@@ -571,12 +632,73 @@ const es: OrganizerCopy = {
     quoteFailed: 'No se pudo calcular el precio.',
     checkoutFailed: 'No se pudo iniciar el pago.',
   },
+  organization: {
+    metaTitle: 'Mi organización',
+    title: 'Mi organización',
+    intro:
+      'Publica tus eventos a nombre de tu teatro, sala o productora. Tu página es pública y reúne todos tus eventos en un solo lugar.',
+    createTitle: 'Crea tu página de organización',
+    createIntro:
+      'Cuéntanos a quién representas. Podrás editar estos datos cuando quieras; el enlace público se genera a partir del nombre.',
+    name: 'Nombre de la organización',
+    namePlaceholder: 'Teatro Municipal de Santiago',
+    description: 'Descripción',
+    descriptionPlaceholder: '¿Qué hace tu organización? ¿Qué tipo de eventos produce?',
+    city: 'Ciudad',
+    website: 'Sitio web',
+    contactEmail: 'Correo de contacto',
+    contactPhone: 'Teléfono de contacto',
+    logoUrl: 'Logo',
+    logoHint: 'Sube una imagen o pega un enlace. Se muestra junto al nombre.',
+    coverImage: 'Portada',
+    create: 'Crear página',
+    creating: 'Creando…',
+    save: 'Guardar cambios',
+    saving: 'Guardando…',
+    saved: 'Cambios guardados.',
+    saveFailed: 'No se pudieron guardar los cambios.',
+    publicPage: 'Ver página pública',
+    publishingAs: (name) => `Tus eventos se publican como ${name}.`,
+    upcomingEvents: 'Próximos eventos',
+    noEvents: 'Todavía no hay eventos publicados.',
+    badgeVerified: 'Organización verificada',
+    badgePending: 'Verificación en revisión',
+    badgeApply: 'Solicitar verificación',
+    verification: {
+      dialogTitle: 'Solicitar verificación',
+      dialogIntro:
+        'Un administrador de DondeGO revisará tu solicitud. Cuéntanos quién eres y cómo te relacionas con la organización que representas.',
+      fullName: 'Nombre y apellidos',
+      fullNamePlaceholder: 'María González Pérez',
+      message: 'Mensaje',
+      messagePlaceholder:
+        'Soy la directora de producción del Teatro Municipal y gestiono la programación desde 2021…',
+      contactEmail: 'Correo de contacto',
+      contactPhone: 'Teléfono (opcional)',
+      document: 'Documento de respaldo (opcional)',
+      documentHint:
+        'PDF o imagen de hasta 8 MB: carta de la organización, credencial o cualquier documento que acredite tu vínculo. Solo lo ven los administradores.',
+      documentUploading: 'Subiendo…',
+      documentRemove: 'Quitar',
+      documentFailed: 'No se pudo subir el documento.',
+      submit: 'Enviar solicitud',
+      submitting: 'Enviando…',
+      submitFailed: 'No se pudo enviar la solicitud.',
+      cancel: 'Cancelar',
+      pendingNotice: 'Tu solicitud está en revisión. Te avisaremos cuando haya una respuesta.',
+      verifiedNotice: 'Tu organización está verificada.',
+      rejectedNotice: 'Tu solicitud fue rechazada. Puedes corregir los datos y volver a enviarla.',
+      adminNotes: 'Comentario del administrador',
+      submittedOn: (date) => `Enviada el ${date}`,
+    },
+  },
 };
 
 const en: OrganizerCopy = {
   nav: {
     section: 'Organizer',
     dashboard: 'Dashboard',
+    organization: 'Organization',
     events: 'Events',
     scanner: 'Scanner',
     payouts: 'Finance',
@@ -859,6 +981,66 @@ const en: OrganizerCopy = {
     payWithStripe: 'Pay with Stripe',
     quoteFailed: 'Quote failed.',
     checkoutFailed: 'Checkout failed.',
+  },
+  organization: {
+    metaTitle: 'My organization',
+    title: 'My organization',
+    intro:
+      'Publish your events under your theater, venue, or production company. Your page is public and gathers all of your events in one place.',
+    createTitle: 'Create your organization page',
+    createIntro:
+      'Tell us who you represent. You can edit these details at any time; the public link is generated from the name.',
+    name: 'Organization name',
+    namePlaceholder: 'Teatro Municipal de Santiago',
+    description: 'Description',
+    descriptionPlaceholder: 'What does your organization do? What kind of events does it produce?',
+    city: 'City',
+    website: 'Website',
+    contactEmail: 'Contact email',
+    contactPhone: 'Contact phone',
+    logoUrl: 'Logo',
+    logoHint: 'Upload an image or paste a link. It appears next to the name.',
+    coverImage: 'Cover image',
+    create: 'Create page',
+    creating: 'Creating…',
+    save: 'Save changes',
+    saving: 'Saving…',
+    saved: 'Changes saved.',
+    saveFailed: 'Could not save your changes.',
+    publicPage: 'View public page',
+    publishingAs: (name) => `Your events are published as ${name}.`,
+    upcomingEvents: 'Upcoming events',
+    noEvents: 'No published events yet.',
+    badgeVerified: 'Verified organization',
+    badgePending: 'Verification under review',
+    badgeApply: 'Request verification',
+    verification: {
+      dialogTitle: 'Request verification',
+      dialogIntro:
+        'A DondeGO administrator will review your request. Tell us who you are and how you are connected to the organization you represent.',
+      fullName: 'Full name',
+      fullNamePlaceholder: 'María González Pérez',
+      message: 'Message',
+      messagePlaceholder:
+        'I am the production director at Teatro Municipal and have managed its programming since 2021…',
+      contactEmail: 'Contact email',
+      contactPhone: 'Phone (optional)',
+      document: 'Supporting document (optional)',
+      documentHint:
+        'PDF or image up to 8 MB: a letter from the organization, a staff credential, or anything proving your connection. Only administrators can see it.',
+      documentUploading: 'Uploading…',
+      documentRemove: 'Remove',
+      documentFailed: 'Could not upload the document.',
+      submit: 'Send request',
+      submitting: 'Sending…',
+      submitFailed: 'Could not send the request.',
+      cancel: 'Cancel',
+      pendingNotice: 'Your request is under review. We will let you know when there is an answer.',
+      verifiedNotice: 'Your organization is verified.',
+      rejectedNotice: 'Your request was rejected. You can fix the details and send it again.',
+      adminNotes: 'Administrator note',
+      submittedOn: (date) => `Sent on ${date}`,
+    },
   },
 };
 

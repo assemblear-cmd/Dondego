@@ -42,6 +42,11 @@ yarn-error.log*
 # local user uploads
 /public/uploads
 
+# verification documents (IDs, letters of authority) written by
+# src/lib/organizations/documents.ts in local development — never public,
+# never committed
+/private-uploads
+
 # vercel
 .vercel
 .env*
