@@ -137,9 +137,10 @@ describe('header for an administrator', () => {
     const html = renderToStaticMarkup(await Header());
 
     expect(html).toContain('dark:text-[#F4F2F8]');
-    expect(html.match(/data-header-contrast="true"/g)).toHaveLength(4);
+    expect(html.match(/data-header-contrast="true"/g)).toHaveLength(3);
     expect(html).toContain('data-header-theme-toggle="true"');
-    expect(html).toContain('My tickets');
+    // The ticket list lives inside the consoles now, so no header carries it.
+    expect(html).not.toContain('My tickets');
     expect(html).toContain('Dashboard');
     expect(html).not.toContain('title="Calendar"');
     expect(html).not.toContain('>Calendar<');

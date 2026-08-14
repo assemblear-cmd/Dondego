@@ -118,24 +118,14 @@ export async function Header() {
             )}
             {user ? (
               <>
-                {/* Tickets the visitor bought are a tab inside the organizer
-                    console, so "My events" is the only door they need — the
-                    bar stays short instead of carrying a second link. */}
+                {/* Tickets the visitor bought are a tab inside the console the
+                    button below opens — "My events" for an organizer, the
+                    admin console for an admin — so the bar carries one door
+                    per person instead of two. */}
                 {admin ? (
-                  <>
-                    {/* Admins buy tickets too and get no "My events" button to
-                        tuck the list behind, so their door stays in the bar. */}
-                    <Link
-                      href="/account/tickets"
-                      data-header-contrast
-                      className="text-sm font-medium text-[#1E0A3C] no-underline transition hover:text-coral dark:text-[#F4F2F8]"
-                    >
-                      {t.myTickets}
-                    </Link>
-                    <LinkButton href="/admin" variant="primary" size="sm">
-                      Dashboard
-                    </LinkButton>
-                  </>
+                  <LinkButton href="/admin" variant="primary" size="sm">
+                    Dashboard
+                  </LinkButton>
                 ) : (
                   <>
                     <Link
