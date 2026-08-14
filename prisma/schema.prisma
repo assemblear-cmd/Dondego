@@ -8,20 +8,20 @@ datasource db {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  passwordHash String
-  name         String
+  id                  String   @id @default(cuid())
+  email               String   @unique
+  passwordHash        String
+  name                String
   // role: "visitor" (customer) | "organizer" | "admin"
-  role         String   @default("visitor")
+  role                String   @default("visitor")
   // Onboarding answers: event-category slugs (EVENT_CATEGORIES in
   // src/lib/taxonomy.ts) and venue (Theater) slugs the user follows. They
   // drive personalized feed ordering on web and mobile.
   preferredCategories String[] @default([])
   preferredVenues     String[] @default([])
-  createdAt    DateTime @default(now())
-  events       Event[]
-  orders       Order[]
+  createdAt           DateTime @default(now())
+  events              Event[]
+  orders              Order[]
 
   tickets                Ticket[]                @relation("TicketOwner")
   ticketScans            TicketScan[]            @relation("ScannedBy")
@@ -34,6 +34,103 @@ model User {
   payoutRequests         PayoutRequest[]         @relation("PayoutOrganizer")
   payoutsReviewed        PayoutRequest[]         @relation("PayoutReviewer")
   likes                  EventLike[]
+
+  // The organization page this account runs, if any (see Organization.ownerId
+  // for why it is one per account).
+  organization          Organization?                     @relation("OrganizationOwner")
+  verificationRequests  OrganizationVerificationRequest[] @relation("VerificationSubmitter")
+  verificationsReviewed OrganizationVerificationRequest[] @relation("VerificationReviewer")
+}
+
+// Blue-check state of an organization page. UNVERIFIED and REJECTED both draw
+// the hollow check (the organizer may apply again); only VERIFIED draws the
+// filled blue one. Denormalized from the latest request onto Organization
+// because every public event page reads it and must not join the request table
+// just to render a badge.
+enum OrganizationVerificationStatus {
+  UNVERIFIED
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+// A public page an organizer publishes events under: a theater, a venue, a
+// promoter. One per account, so "my organization" is never ambiguous in the
+// console and nobody can quietly accumulate pages to farm blue checks.
+model Organization {
+  id           String  @id @default(cuid())
+  // Public URL segment (/organizations/<slug>). Derived from the name at
+  // creation and immutable afterwards, so shared links never rot.
+  slug         String  @unique
+  name         String
+  description  String?
+  logoUrl      String?
+  coverImage   String?
+  website      String?
+  city         String?
+  contactEmail String?
+  contactPhone String?
+
+  ownerId String @unique
+  owner   User   @relation("OrganizationOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+
+  verificationStatus OrganizationVerificationStatus @default(UNVERIFIED)
+  verifiedAt         DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  events               Event[]
+  verificationRequests OrganizationVerificationRequest[]
+
+  @@index([verificationStatus])
+}
+
+enum VerificationRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// One application for the blue check. Holds the applicant's own identity data
+// (which is not the organization's public contact info) plus an optional
+// document proving they represent it. At most one PENDING row per organization
+// is allowed — enforced in the submit route rather than by a constraint, so
+// decided requests stay as history.
+model OrganizationVerificationRequest {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Applicant identity, as typed into the request form.
+  fullName     String
+  message      String
+  contactEmail String
+  contactPhone String?
+
+  // Supporting document (ID, letter of authority). Never served from a public
+  // path: `documentPath` is an opaque reference resolved by the auth-gated
+  // download route, which only the owner and admins may call.
+  documentPath String?
+  documentName String?
+  documentType String?
+
+  status VerificationRequestStatus @default(PENDING)
+
+  submittedById String
+  submittedBy   User   @relation("VerificationSubmitter", fields: [submittedById], references: [id])
+
+  reviewedById String?
+  reviewedBy   User?     @relation("VerificationReviewer", fields: [reviewedById], references: [id])
+  reviewedAt   DateTime?
+  adminNotes   String?
+
+  createdAt DateTime @default(now())
+
+  @@index([organizationId])
+  @@index([status, createdAt])
+  @@index([submittedById])
+  @@index([reviewedById])
 }
 
 // A user's "like" on a feed item. Targets are stored as the mobile wire-id
@@ -66,25 +163,31 @@ enum EventStatus {
 }
 
 model Event {
-  id          String       @id @default(cuid())
-  title       String
-  description String
-  category    String
-  venue       String
-  city        String
-  address     String
-  startsAt    DateTime
-  endsAt      DateTime
+  id             String        @id @default(cuid())
+  title          String
+  description    String
+  category       String
+  venue          String
+  city           String
+  address        String
+  startsAt       DateTime
+  endsAt         DateTime
   // Poster/cover image URL. There is no upload/storage provider in the project
   // yet, so organizers paste a hosted image URL. TODO: swap for a real storage
   // provider (S3/Supabase Storage) behind the same field.
-  coverImage  String
-  isPublished Boolean      @default(true)
-  organizer   User         @relation(fields: [organizerId], references: [id])
-  organizerId String
-  ticketTypes TicketType[]
-  orders      Order[]
-  createdAt   DateTime     @default(now())
+  coverImage     String
+  isPublished    Boolean       @default(true)
+  organizer      User          @relation(fields: [organizerId], references: [id])
+  organizerId    String
+  // Set when the organizer runs an organization page: the event is then
+  // published under that page's name and badge instead of the personal
+  // account. Nullable because events predating the feature — and organizers
+  // who never made a page — have no organization.
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  organizationId String?
+  ticketTypes    TicketType[]
+  orders         Order[]
+  createdAt      DateTime      @default(now())
 
   status           EventStatus @default(PUBLISHED)
   shortDescription String?
@@ -113,6 +216,8 @@ model Event {
   payoutRequests  PayoutRequest[]
 
   @@index([status, startsAt])
+  // The public organization page lists that page's published events.
+  @@index([organizationId])
   // PostgreSQL does not index a foreign key automatically. Every organizer
   // console read filters on organizerId (the events list, the layout's
   // "is an organizer" count, the dashboard counters, /api/v1/organizer/*),
@@ -168,7 +273,7 @@ model Order {
   items      OrderItem[]
   createdAt  DateTime    @default(now())
 
-  currency String    @default("USD")
+  currency String   @default("USD")
   payment  Payment?
   tickets  Ticket[]
 

@@ -1,8 +1,17 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
-import { Container, Badge, Card, CoverPlaceholder, LinkButton, TitlePoster } from '@/components/ui';
+import {
+  Container,
+  Badge,
+  Card,
+  CoverPlaceholder,
+  LinkButton,
+  TitlePoster,
+  VerifiedBadge,
+} from '@/components/ui';
 import { TicketPurchase } from '@/components/events/TicketPurchase';
 import { OrganizerTicketGenerator } from '@/components/events/OrganizerTicketGenerator';
 import { categoryLabel, categoryEmoji } from '@/lib/categories';
@@ -10,6 +19,7 @@ import { eventLocationLine } from '@/lib/event-display';
 import { formatDateTime } from '@/lib/format';
 import { getDictionary } from '@/i18n/config';
 import { getLocale } from '@/i18n/getLocale';
+import { getOrganizerCopy } from '@/i18n/organizer';
 import { fill } from '@/i18n/fill';
 
 export const dynamic = 'force-dynamic';
@@ -32,6 +42,9 @@ export default async function EventPage({ params }: EventPageProps) {
     include: {
       ticketTypes: true,
       organizer: { select: { id: true, name: true } },
+      // Published under an organization page: the event is presented as that
+      // organization's, badge included, instead of a personal account.
+      organization: { select: { name: true, slug: true, verificationStatus: true } },
     },
   });
 
@@ -54,6 +67,7 @@ export default async function EventPage({ params }: EventPageProps) {
     coverImage,
     rules,
     organizer,
+    organization,
     ticketTypes,
   } = event;
 
@@ -105,12 +119,34 @@ export default async function EventPage({ params }: EventPageProps) {
                 <span className="text-muted w-5 shrink-0">📍</span>
                 <span>{eventLocationLine({ venue, address, city })}</span>
               </div>
-              {!isOwner && (
-                <div className="flex items-start gap-2">
-                  <span className="text-muted w-5 shrink-0">👤</span>
-                  <span>{fill(t.organizedBy, { name: organizer.name })}</span>
-                </div>
-              )}
+              {!isOwner &&
+                (organization ? (
+                  <div className="flex items-start gap-2">
+                    <span className="text-muted w-5 shrink-0">👤</span>
+                    <span className="flex items-center gap-1">
+                      <Link
+                        href={`/organizations/${organization.slug}`}
+                        className="font-semibold text-coral no-underline hover:underline"
+                      >
+                        {fill(t.organizedBy, { name: organization.name })}
+                      </Link>
+                      {/* Only an approved page shows the check here — a pending
+                          application must not read as verified in public. */}
+                      {organization.verificationStatus === 'VERIFIED' && (
+                        <VerifiedBadge
+                          state="verified"
+                          title={getOrganizerCopy(locale).organization.badgeVerified}
+                          size={16}
+                        />
+                      )}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="flex items-start gap-2">
+                    <span className="text-muted w-5 shrink-0">👤</span>
+                    <span>{fill(t.organizedBy, { name: organizer.name })}</span>
+                  </div>
+                ))}
             </div>
 
           </div>

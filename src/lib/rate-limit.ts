@@ -35,6 +35,13 @@ export const RATE_LIMIT_RULES = {
   promo_checkout_user: { limit: 10, windowSec: 60 },
   organizer_ticket_user: { limit: 30, windowSec: 60 },
   upload_user: { limit: 20, windowSec: 10 * 60 },
+  // Blue-check applications land in a human review queue, so the budget is
+  // deliberately tiny: a handful a day is more than any honest organizer needs,
+  // and it keeps the queue from being flooded.
+  org_verification_user: { limit: 5, windowSec: 24 * 60 * 60 },
+  // Creating/editing the organization page itself — generous, but bounded so a
+  // script cannot churn rows or hammer the slug-collision walk.
+  org_write_user: { limit: 30, windowSec: 60 },
 } as const satisfies Record<string, RateLimitRule>;
 
 export type RateLimitScope = keyof typeof RATE_LIMIT_RULES;

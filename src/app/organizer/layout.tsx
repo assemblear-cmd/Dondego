@@ -28,8 +28,10 @@ export default async function OrganizerLayout({ children }: { children: React.Re
   const hasEvents =
     (await prisma.event.count({ where: { organizerId: user.id } })) > 0;
 
+  const organizationNav = { href: '/organizer/organization', label: t.nav.organization };
   const organizerNav = [
     { href: '/organizer', label: t.nav.dashboard },
+    organizationNav,
     { href: '/organizer/events', label: t.nav.events },
     { href: '/organizer/scanner', label: t.nav.scanner },
     { href: '/organizer/payouts', label: t.nav.payouts },
@@ -38,8 +40,10 @@ export default async function OrganizerLayout({ children }: { children: React.Re
 
   // Anyone who gets here may have bought a ticket, so that tab is always up;
   // the organizer tools appear once there is an event to run, which keeps a
-  // plain buyer's page down to the one tab they need.
-  const nav = hasEvents ? [...organizerNav, ticketsNav] : [ticketsNav];
+  // plain buyer's page short. Organization stays visible either way — creating
+  // that page is how someone becomes an organizer in the first place, so it
+  // cannot sit behind already having an event.
+  const nav = hasEvents ? [...organizerNav, ticketsNav] : [organizationNav, ticketsNav];
 
   return (
     <Container className="py-6 sm:py-8">

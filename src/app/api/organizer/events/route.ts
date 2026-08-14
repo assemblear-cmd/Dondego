@@ -42,6 +42,14 @@ export async function POST(req: NextRequest) {
       throw new ApiError(400, 'Add at least one ticket type before submitting a paid event.');
     }
 
+    // An organizer who runs an organization page publishes under it: the event
+    // then carries that page's name and blue check instead of a personal
+    // account. Read from the owner link, never from the request body.
+    const organization = await prisma.organization.findUnique({
+      where: { ownerId: user.id },
+      select: { id: true },
+    });
+
     const event = await prisma.event.create({
       data: {
         title: data.title,
@@ -64,6 +72,7 @@ export async function POST(req: NextRequest) {
         status: 'DRAFT',
         isPublished: false,
         organizerId: user.id,
+        organizationId: organization?.id ?? null,
       },
     });
 

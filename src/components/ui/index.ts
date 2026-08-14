@@ -22,6 +22,8 @@ export { Disclosure } from './Disclosure';
 export type { DisclosureProps } from './Disclosure';
 export { Badge } from './Badge';
 export type { BadgeProps, BadgeTone } from './Badge';
+export { VerifiedBadge } from './VerifiedBadge';
+export type { VerifiedBadgeProps, VerifiedBadgeState } from './VerifiedBadge';
 export { Card } from './Card';
 export type { CardProps } from './Card';
 export { Container } from './Container';

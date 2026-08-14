@@ -1,0 +1,132 @@
+import { notFound } from 'next/navigation';
+import type { Metadata } from 'next';
+import { prisma } from '@/lib/prisma';
+import { Card, Container } from '@/components/ui';
+import { VerifiedBadge } from '@/components/ui/VerifiedBadge';
+import { EventGrid } from '@/components/events/EventGrid';
+import { getLocale } from '@/i18n/getLocale';
+import { getOrganizerCopy } from '@/i18n/organizer';
+
+// The public organization page: who they are, and everything they have
+// published. Only a VERIFIED page shows the blue check — an application that is
+// merely pending must never look like an approved one to the public.
+
+export const dynamic = 'force-dynamic';
+
+interface OrganizationPageProps {
+  params: { slug: string };
+}
+
+export async function generateMetadata({ params }: OrganizationPageProps): Promise<Metadata> {
+  const organization = await prisma.organization.findUnique({
+    where: { slug: params.slug },
+    select: { name: true, description: true },
+  });
+  if (!organization) return { title: 'Organization' };
+  return {
+    title: organization.name,
+    description: organization.description ?? undefined,
+  };
+}
+
+export default async function OrganizationPage({ params }: OrganizationPageProps) {
+  const locale = getLocale();
+  const t = getOrganizerCopy(locale).organization;
+
+  const organization = await prisma.organization.findUnique({
+    where: { slug: params.slug },
+    include: {
+      events: {
+        where: { status: 'PUBLISHED', isPublished: true },
+        include: { ticketTypes: true },
+        orderBy: { startsAt: 'asc' },
+        take: 60,
+      },
+    },
+  });
+
+  if (!organization) notFound();
+
+  const verified = organization.verificationStatus === 'VERIFIED';
+
+  return (
+    <main className="min-h-screen bg-surface pb-16">
+      {organization.coverImage && (
+        <div className="relative aspect-[21/9] w-full overflow-hidden bg-neutral-900">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={organization.coverImage}
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        </div>
+      )}
+
+      <Container className="mt-8 space-y-8">
+        <div className="flex items-start gap-4">
+          {organization.logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={organization.logoUrl}
+              alt=""
+              className="h-16 w-16 shrink-0 rounded-full object-cover"
+            />
+          ) : (
+            <span
+              aria-hidden
+              className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-coral/10 text-2xl font-bold text-coral"
+            >
+              {organization.name.slice(0, 1).toUpperCase()}
+            </span>
+          )}
+
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="flex items-center gap-2">
+              <h1 className="min-w-0 text-3xl font-extrabold leading-tight text-ink">
+                {organization.name}
+              </h1>
+              {verified && <VerifiedBadge state="verified" title={t.badgeVerified} size={24} />}
+            </div>
+
+            {organization.description && (
+              <p className="whitespace-pre-line text-body">{organization.description}</p>
+            )}
+
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
+              {organization.city && <span>📍 {organization.city}</span>}
+              {organization.website && (
+                <a
+                  href={organization.website}
+                  target="_blank"
+                  // The link is organizer-supplied: no referrer, no opener, and
+                  // no ranking signal passed on to it.
+                  rel="noopener noreferrer nofollow"
+                  className="font-semibold text-coral no-underline hover:underline"
+                >
+                  {organization.website}
+                </a>
+              )}
+              {organization.contactEmail && (
+                <a
+                  href={`mailto:${organization.contactEmail}`}
+                  className="font-semibold text-coral no-underline hover:underline"
+                >
+                  {organization.contactEmail}
+                </a>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <section className="space-y-4">
+          <h2 className="text-lg font-bold text-ink">{t.upcomingEvents}</h2>
+          {organization.events.length === 0 ? (
+            <Card className="p-8 text-center text-muted">{t.noEvents}</Card>
+          ) : (
+            <EventGrid events={organization.events} />
+          )}
+        </section>
+      </Container>
+    </main>
+  );
+}
