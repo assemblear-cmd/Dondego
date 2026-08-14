@@ -20,6 +20,11 @@ const NAV = [
   { href: '/admin/tickets', label: 'Tickets' },
   { href: '/admin/scans', label: 'Scans' },
   { href: '/admin/scanner', label: 'Scanner' },
+  // Admins buy tickets like anyone else, and the header no longer carries a
+  // link to that list, so this is their way in. "Tickets" above is every
+  // ticket on the platform; this one is only theirs, which is why it points
+  // at the same page organizers use.
+  { href: '/organizer/tickets', label: 'My tickets' },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
