@@ -4,16 +4,17 @@ import Script from 'next/script';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { siteUrl } from '@/lib/seo';
+import { getLocale } from '@/i18n/getLocale';
 
 export const metadata: Metadata = {
   // Resolves canonical and Open Graph URLs against the deployed origin, which
   // is also what the sitemap uses (NEXT_PUBLIC_SITE_URL / APP_URL).
   metadataBase: new URL(siteUrl()),
   title: {
-    default: 'DondeGO — Find your next experience',
+    default: 'DondeGO — Todos los eventos en Santiago',
     template: '%s · DondeGO',
   },
-  description: 'Discover and book tickets to the best events near you.',
+  description: 'Conciertos, exposiciones, eventos, charlas y conferencias. Crea tus eventos.',
   alternates: { canonical: '/' },
 };
 
@@ -28,8 +29,13 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 })(window,document,'script','dataLayer','GTM-M4CBH7X5');`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  // Content is served in the visitor's locale (Spanish by default), so the
+  // document language has to follow it — otherwise Google offers to translate
+  // the Spanish result for Spanish readers.
+  const locale = getLocale();
+
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={locale} suppressHydrationWarning>
       <head>
         {/* Google Tag Manager */}
         <Script id="google-tag-manager" strategy="beforeInteractive">
