@@ -201,14 +201,10 @@
   },
   "footer": {
     "tagline": "Discover events that move you.",
-    "discover": "Discover",
-    "browseEvents": "Browse events",
-    "categories": "Categories",
     "organize": "Organize",
     "createEvent": "Create an event",
     "login": "Log in",
-    "about": "About",
-    "aboutText": "This is a demo MVP.",
-    "copyright": "© 2026 DondeGO — demo project."
+    "contact": "Contact us",
+    "copyright": "© 2026 DondeGO"
   }
 }
