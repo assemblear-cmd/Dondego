@@ -72,13 +72,43 @@ export async function postTicketSaleLedger(
   });
 }
 
-/** Debits the organizer net when a paid order is refunded. Idempotent. */
+export type RefundLedgerInput = {
+  orderId: string;
+  organizerId: string;
+  eventId: string;
+  /**
+   * Gross refunded on the order *in total so far*, not the increment. Stripe
+   * reports a charge's refunds cumulatively and a partial refund can be
+   * followed by more, so this is the only figure that survives a redelivery.
+   */
+  refundedGrossClp: number;
+};
+
+/**
+ * Debits the organizer net for the gross refunded on an order.
+ *
+ * Posts the difference against what this order already had debited, which is
+ * what makes the three cases line up: successive partial refunds accumulate to
+ * exactly `splitGross(total refunded).netClp` (never off by a peso, because
+ * every posting is derived from the cumulative figure rather than summed from
+ * increments), a replayed webhook posts nothing, and a full refund following
+ * partial ones reverses only the remainder. The key carries the cumulative
+ * amount so two concurrent deliveries of the *same* refund collide on the
+ * unique constraint instead of both debiting.
+ */
 export async function postRefundLedger(
   tx: Prisma.TransactionClient,
-  input: TicketSaleLedgerInput
+  input: RefundLedgerInput
 ): Promise<void> {
-  const { netClp } = splitGross(input.grossClp);
+  const { netClp } = splitGross(input.refundedGrossClp);
   if (netClp <= 0) return;
+
+  const debited = await tx.ledgerTransaction.aggregate({
+    where: { orderId: input.orderId, type: 'REFUND_DEBIT' },
+    _sum: { amountClp: true },
+  });
+  const owed = netClp - Math.abs(debited._sum.amountClp ?? 0);
+  if (owed <= 0) return;
 
   await tx.ledgerTransaction.createMany({
     data: [
@@ -87,8 +117,12 @@ export async function postRefundLedger(
         eventId: input.eventId,
         orderId: input.orderId,
         type: 'REFUND_DEBIT',
-        amountClp: -netClp,
-        idempotencyKey: ledgerKey('order', input.orderId, 'REFUND_DEBIT'),
+        amountClp: -owed,
+        idempotencyKey: ledgerKey(
+          'order',
+          `${input.orderId}:${input.refundedGrossClp}`,
+          'REFUND_DEBIT'
+        ),
         description: 'Refund — organizer net reversed',
       },
     ],
