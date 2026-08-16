@@ -43,6 +43,54 @@ async function qrAttachmentFor(token: string) {
 /** A ticket is worth mailing while it can still get someone through a door. */
 const LIVE_STATUSES = ['ISSUED', 'CHECKED_IN'] as const;
 
+/**
+ * Everything the ticket layout can show. Fields the event never filled in come
+ * back null and the template drops the matching block, so both call sites read
+ * the same shape and neither can quietly stop sending one of them.
+ */
+const TICKET_EMAIL_INCLUDE = {
+  event: {
+    select: {
+      title: true,
+      startsAt: true,
+      venue: true,
+      address: true,
+      city: true,
+      shortDescription: true,
+      description: true,
+      coverImage: true,
+      organizer: { select: { name: true } },
+      organization: { select: { name: true } },
+    },
+  },
+  order: { select: { buyerEmail: true } },
+} satisfies Prisma.TicketInclude;
+
+type DeliverableTicket = Prisma.TicketGetPayload<{ include: typeof TICKET_EMAIL_INCLUDE }>;
+
+/** Maps a loaded ticket onto the layout's inputs. */
+function ticketEmailInput(
+  ticket: DeliverableTicket,
+  options: { recipient: string; appUrl: string; hasQrImage: boolean }
+) {
+  const { event } = ticket;
+  return {
+    eventTitle: event.title,
+    startsAt: event.startsAt,
+    description: event.shortDescription ?? event.description,
+    coverImage: event.coverImage,
+    // Empty fallback rather than "Location to be announced": an event with no
+    // address yet loses the block instead of printing a placeholder on a
+    // ticket someone holds at a door.
+    location: eventLocationLine(event, ''),
+    // The event is published under the organization page when there is one.
+    organizerName: event.organization?.name ?? event.organizer.name,
+    recipientEmail: options.recipient,
+    ticketUrl: `${options.appUrl}/account/tickets/${ticket.id}`,
+    hasQrImage: options.hasQrImage,
+  };
+}
+
 /** How far back the retry sweep looks. Past that, a ticket that never sent is
  *  a support case, not something to keep re-attempting forever. */
 export const PENDING_TICKET_EMAIL_MAX_AGE_DAYS = 14;
@@ -95,28 +143,20 @@ export async function sendTicketEmailTo(ticketId: string, recipient: string): Pr
   try {
     const ticket = await prisma.ticket.findUnique({
       where: { id: ticketId },
-      include: {
-        event: {
-          select: { title: true, startsAt: true, venue: true, address: true, city: true },
-        },
-        ticketType: { select: { name: true } },
-        order: { select: { buyerName: true } },
-      },
+      include: TICKET_EMAIL_INCLUDE,
     });
     if (!ticket || !LIVE_STATUSES.includes(ticket.status as (typeof LIVE_STATUSES)[number])) {
       return false;
     }
 
     const attachment = await qrAttachmentFor(ticket.token);
-    const message = renderTicketEmail({
-      eventTitle: ticket.event.title,
-      startsAt: ticket.event.startsAt,
-      location: eventLocationLine(ticket.event),
-      ticketTypeName: ticket.ticketType.name,
-      attendeeName: ticket.attendeeName ?? ticket.order.buyerName,
-      ticketUrl: `${getAppUrl()}/account/tickets/${ticket.id}`,
-      hasQrImage: attachment !== null,
-    });
+    const message = renderTicketEmail(
+      ticketEmailInput(ticket, {
+        recipient,
+        appUrl: getAppUrl(),
+        hasQrImage: attachment !== null,
+      })
+    );
     const delivered = await sendEmail({
       to: recipient,
       subject: message.subject,
@@ -176,13 +216,7 @@ async function deliverTickets(where: Prisma.TicketWhereInput, take?: number): Pr
       // Oldest first, so a capped batch drains the backlog instead of
       // re-reading the same head every run.
       orderBy: { createdAt: 'asc' },
-      include: {
-        event: {
-          select: { title: true, startsAt: true, venue: true, address: true, city: true },
-        },
-        ticketType: { select: { name: true } },
-        order: { select: { buyerName: true, buyerEmail: true } },
-      },
+      include: TICKET_EMAIL_INCLUDE,
     });
 
     const appUrl = getAppUrl();
@@ -193,15 +227,9 @@ async function deliverTickets(where: Prisma.TicketWhereInput, take?: number): Pr
       if (!recipient) continue;
 
       const attachment = await qrAttachmentFor(ticket.token);
-      const message = renderTicketEmail({
-        eventTitle: ticket.event.title,
-        startsAt: ticket.event.startsAt,
-        location: eventLocationLine(ticket.event),
-        ticketTypeName: ticket.ticketType.name,
-        attendeeName: ticket.attendeeName ?? ticket.order.buyerName,
-        ticketUrl: `${appUrl}/account/tickets/${ticket.id}`,
-        hasQrImage: attachment !== null,
-      });
+      const message = renderTicketEmail(
+        ticketEmailInput(ticket, { recipient, appUrl, hasQrImage: attachment !== null })
+      );
 
       const delivered = await sendEmail({
         to: recipient,
