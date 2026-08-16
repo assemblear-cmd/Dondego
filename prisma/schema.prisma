@@ -710,3 +710,28 @@ model Show {
   @@unique([theaterId, externalId])
   @@index([startsAt])
 }
+
+// One row per poster actually delivered to the Telegram channel. The poster
+// agent reads it back to keep an event off the channel for a week after it ran
+// — without it, every run would repost whatever currently ranks top.
+model TelegramPost {
+  id String @id @default(cuid())
+  // Which table the poster came from: "show" (scraped listing) or "event"
+  // (native DondeGO event). Ids are only unique inside their own table, so the
+  // pair is the identity — and there is deliberately no foreign key, because
+  // the row this points at is deleted once the event is over (event-cleanup)
+  // and the repeat guard has to outlive it.
+  source    String
+  sourceId  String
+  chatId    String
+  messageId Int?
+  // Copied rather than joined, for the same reason.
+  title     String
+  startsAt  DateTime?
+  postedAt  DateTime  @default(now())
+
+  // "has this event gone out since <cutoff>" — the repeat guard's only read.
+  @@index([source, sourceId, postedAt])
+  // "what went out recently" — the status listing.
+  @@index([postedAt])
+}
