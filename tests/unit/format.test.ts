@@ -55,4 +55,10 @@ describe('formatTime', () => {
     const result = formatTime('2025-07-04T10:00:00.000Z');
     expect(result).toMatch(/AM|PM/i);
   });
+
+  it('reads Spanish times off a 24-hour clock', () => {
+    // Intl's own es-CL default is "7:30 p. m."; Chile writes 19:30.
+    expect(formatTime('2026-08-14T23:30:00.000Z', 'es')).toBe('19:30');
+    expect(formatTime('2026-08-15T13:05:00.000Z', 'es')).toBe('09:05');
+  });
 });
