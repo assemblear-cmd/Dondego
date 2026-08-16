@@ -11,10 +11,6 @@
     {
       "path": "/api/cron/ticket-emails",
       "schedule": "0 7 * * *"
-    },
-    {
-      "path": "/api/cron/telegram-poster",
-      "schedule": "0 */6 * * *"
     }
   ]
 }

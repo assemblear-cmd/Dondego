@@ -2,9 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { runTelegramPoster } from '@/lib/telegram/poster';
 import { isCronAuthorized } from '@/lib/cron-auth';
 
-// Protected cron target for the Telegram channel poster. Runs every 6 hours
-// (see vercel.json) and publishes exactly one poster per run. Use ?dryRun=1 to
-// see what the next run would pick without posting it.
+// Protected cron target for the Telegram channel poster: one poster per run.
+//
+// Triggered every 6 hours by .github/workflows/telegram-poster.yml rather than
+// by a vercel.json entry — this project is on Vercel's Hobby plan, where a
+// cron expression running more than once a day fails the deployment.
+//
+// Use ?dryRun=1 to see what the next run would pick without posting it.
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
