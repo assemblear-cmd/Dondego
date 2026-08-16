@@ -25,6 +25,7 @@ const mocks = vi.hoisted(() => {
     payoutRequest: { deleteMany: remove('payoutRequest') },
     eventScannerAccess: { deleteMany: remove('eventScannerAccess') },
     eventModerationLog: { deleteMany: remove('eventModerationLog') },
+    eventDeletionRequest: { deleteMany: remove('eventDeletionRequest') },
   };
   const transaction = vi.fn(async (callback: (client: typeof tx) => unknown) => callback(tx));
 
@@ -75,6 +76,9 @@ describe('permanentlyDeleteEvent', () => {
       'payoutRequest',
       'eventScannerAccess',
       'eventModerationLog',
+      // Approving an organizer's request runs this delete, so the request row
+      // has to go before the event it points at.
+      'eventDeletionRequest',
       'event',
     ]);
   });

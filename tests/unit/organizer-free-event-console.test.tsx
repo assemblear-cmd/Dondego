@@ -6,6 +6,9 @@ const db = vi.hoisted(() => ({
   eventFindUnique: vi.fn(),
   eventFinance: vi.fn(),
   eventHasHistory: vi.fn(async () => true),
+  // The delete card reads the newest deletion request to decide between the
+  // button and a "waiting on an admin" line.
+  deletionFindFirst: vi.fn(async () => null),
 }));
 
 // No locale cookie, so the console renders in the default language (Spanish).
@@ -14,7 +17,10 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
 }));
 vi.mock('@/lib/prisma', () => ({
-  prisma: { event: { findUnique: db.eventFindUnique } },
+  prisma: {
+    event: { findUnique: db.eventFindUnique },
+    eventDeletionRequest: { findFirst: db.deletionFindFirst },
+  },
 }));
 vi.mock('@/lib/auth', () => ({
   getCurrentUser: vi.fn(async () => ({ id: 'org-1', role: 'ORGANIZER' })),

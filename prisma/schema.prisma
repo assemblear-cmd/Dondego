@@ -34,6 +34,8 @@ model User {
   payoutRequests         PayoutRequest[]         @relation("PayoutOrganizer")
   payoutsReviewed        PayoutRequest[]         @relation("PayoutReviewer")
   likes                  EventLike[]
+  deletionRequests       EventDeletionRequest[]  @relation("DeletionRequester")
+  deletionsReviewed      EventDeletionRequest[]  @relation("DeletionReviewer")
 
   // The organization page this account runs, if any (see Organization.ownerId
   // for why it is one per account).
@@ -206,14 +208,15 @@ model Event {
   moderationNotes  String?
   completedAt      DateTime?
 
-  tickets         Ticket[]
-  ticketScans     TicketScan[]
-  scannerAccesses EventScannerAccess[]
-  moderationLogs  EventModerationLog[]
-  placements      HomepageTilePlacement[]
-  promotionOrders PromotionOrder[]
-  ledgerEntries   LedgerTransaction[]
-  payoutRequests  PayoutRequest[]
+  tickets          Ticket[]
+  ticketScans      TicketScan[]
+  scannerAccesses  EventScannerAccess[]
+  moderationLogs   EventModerationLog[]
+  placements       HomepageTilePlacement[]
+  promotionOrders  PromotionOrder[]
+  ledgerEntries    LedgerTransaction[]
+  payoutRequests   PayoutRequest[]
+  deletionRequests EventDeletionRequest[]
 
   @@index([status, startsAt])
   // The public organization page lists that page's published events.
@@ -399,6 +402,36 @@ model EventModerationLog {
   createdAt DateTime @default(now())
 
   @@index([eventId, createdAt])
+}
+
+enum EventDeletionRequestStatus {
+  PENDING
+  APPROVED
+  DECLINED
+}
+
+// An organizer asking for an event that already has history to be erased.
+// Events with nothing attached are deleted on the spot (see eventHasHistory);
+// once there are tickets, orders or ledger rows the record is financial, so a
+// human decides. Approving one runs the admin's hard delete and takes this row
+// with it, which is why only PENDING and DECLINED are ever read back.
+model EventDeletionRequest {
+  id            String                     @id @default(cuid())
+  event         Event                      @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId       String
+  requestedBy   User                       @relation("DeletionRequester", fields: [requestedById], references: [id])
+  requestedById String
+  reason        String?
+  status        EventDeletionRequestStatus @default(PENDING)
+  adminNotes    String?
+  reviewedBy    User?                      @relation("DeletionReviewer", fields: [reviewedById], references: [id])
+  reviewedById  String?
+  resolvedAt    DateTime?
+  createdAt     DateTime                   @default(now())
+  updatedAt     DateTime                   @updatedAt
+
+  @@index([status, createdAt])
+  @@index([eventId, status])
 }
 
 // --- Homepage paid tiles ------------------------------------------------------

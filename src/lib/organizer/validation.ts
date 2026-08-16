@@ -156,6 +156,18 @@ export const payoutActionSchema = z.object({
   notes: z.string().max(1000).optional().or(z.literal('')),
 });
 
+// The organizer's side of "delete this event". The reason is optional: an event
+// with no history is removed on the spot without one, and the admin queue shows
+// the event itself next to whatever was typed.
+export const eventDeletionRequestSchema = z.object({
+  reason: z.string().max(1000).optional().or(z.literal('')),
+});
+
+export const deletionRequestActionSchema = z.object({
+  action: z.enum(['approve', 'decline']),
+  notes: z.string().max(1000).optional().or(z.literal('')),
+});
+
 export const adminPricingSchema = z.object({
   tiles: z
     .array(z.object({ id: z.string().min(1), hourlyPriceClp: z.coerce.number().int().positive() }))

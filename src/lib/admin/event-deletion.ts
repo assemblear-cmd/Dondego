@@ -56,6 +56,9 @@ export async function permanentlyDeleteEvent(eventId: string): Promise<void> {
 
       await tx.eventScannerAccess.deleteMany({ where: { eventId } });
       await tx.eventModerationLog.deleteMany({ where: { eventId } });
+      // Approving an organizer's request lands here, so the request that asked
+      // for this delete is removed by it.
+      await tx.eventDeletionRequest.deleteMany({ where: { eventId } });
       await tx.event.delete({ where: { id: eventId } });
 
     },

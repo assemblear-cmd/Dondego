@@ -70,7 +70,10 @@ export type OrganizerCopy = {
     editLocked: string;
     deleteTitle: string;
     deleteHint: string;
-    deleteBlocked: string;
+    /** Shown instead of `deleteHint` once the event has history behind it. */
+    deleteRequestHint: string;
+    deletePending: (when: string) => string;
+    deleteDeclined: string;
   };
   eventTickets: {
     title: (event: string) => string;
@@ -212,6 +215,11 @@ export type OrganizerCopy = {
     cancel: string;
     deleteEvent: string;
     deleteFailed: string;
+    deletionReason: string;
+    requestDeletion: string;
+    requestingDeletion: string;
+    deletionRequested: string;
+    requestDeleteFailed: string;
   };
   cover: {
     uploadLabel: string;
@@ -402,8 +410,11 @@ const es: OrganizerCopy = {
     deleteTitle: 'Eliminar evento',
     deleteHint:
       'Elimina el evento y sus tipos de entrada de forma definitiva. Esta acción no se puede deshacer.',
-    deleteBlocked:
-      'Este evento tiene entradas, órdenes o promoción pagada asociadas, así que se conserva su registro. Cancélalo o archívalo en lugar de eliminarlo.',
+    deleteRequestHint:
+      'Este evento tiene entradas, órdenes o promoción pagada asociadas, así que su registro es contable: un administrador debe aprobar la eliminación. Cuéntanos por qué y le pasamos la solicitud.',
+    deletePending: (when) =>
+      `Solicitud enviada el ${when}. Un administrador la revisará; te avisamos con su respuesta.`,
+    deleteDeclined: 'Un administrador denegó la última solicitud de eliminación:',
   },
   eventTickets: {
     title: (event) => `Entradas — ${event}`,
@@ -553,6 +564,11 @@ const es: OrganizerCopy = {
     cancel: 'Cancelar',
     deleteEvent: 'Eliminar evento',
     deleteFailed: 'No se pudo eliminar el evento.',
+    deletionReason: 'Motivo para el administrador (opcional)',
+    requestDeletion: 'Solicitar eliminación',
+    requestingDeletion: 'Enviando…',
+    deletionRequested: 'Solicitud enviada. Un administrador la revisará.',
+    requestDeleteFailed: 'No se pudo enviar la solicitud.',
   },
   cover: {
     uploadLabel: 'Subir imagen del afiche',
@@ -754,8 +770,11 @@ const en: OrganizerCopy = {
     editLocked: 'Editing is locked after the event is sent to moderation.',
     deleteTitle: 'Delete event',
     deleteHint: 'Removes the event and its ticket types for good. This cannot be undone.',
-    deleteBlocked:
-      'This event has tickets, orders or paid promotion attached, so its record is kept. Cancel or archive it instead of deleting.',
+    deleteRequestHint:
+      'This event has tickets, orders or paid promotion attached, so its record is an accounting one: an admin has to approve the deletion. Tell us why and we will pass the request on.',
+    deletePending: (when) =>
+      `Request sent on ${when}. An admin will review it and you will hear back with their answer.`,
+    deleteDeclined: 'An admin declined the last deletion request:',
   },
   eventTickets: {
     title: (event) => `Tickets — ${event}`,
@@ -904,6 +923,11 @@ const en: OrganizerCopy = {
     cancel: 'Cancel',
     deleteEvent: 'Delete event',
     deleteFailed: 'Could not delete the event.',
+    deletionReason: 'Reason for the admin (optional)',
+    requestDeletion: 'Request deletion',
+    requestingDeletion: 'Sending…',
+    deletionRequested: 'Request sent. An admin will review it.',
+    requestDeleteFailed: 'Could not send the request.',
   },
   cover: {
     uploadLabel: 'Upload poster image',
@@ -1073,6 +1097,7 @@ const GENERIC_STATUS_LABELS: Record<Locale, Record<string, string>> = {
     PENDING: 'Pendiente',
     IN_REVIEW: 'En revisión',
     APPROVED: 'Aprobada',
+    DECLINED: 'Denegada',
     PROCESSING: 'En proceso',
     PAID: 'Pagada',
     REJECTED: 'Rechazada',
@@ -1103,6 +1128,7 @@ const GENERIC_STATUS_LABELS: Record<Locale, Record<string, string>> = {
     PENDING: 'Pending',
     IN_REVIEW: 'In review',
     APPROVED: 'Approved',
+    DECLINED: 'Declined',
     PROCESSING: 'Processing',
     PAID: 'Paid',
     REJECTED: 'Rejected',

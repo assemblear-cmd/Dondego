@@ -7,6 +7,7 @@ import { Card, TitlePoster } from '@/components/ui';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
 import { ModerationActions } from '@/components/admin/ModerationActions';
 import { DeleteEventButton } from '@/components/admin/DeleteEventButton';
+import { DeletionRequestActions } from '@/components/admin/DeletionRequestActions';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,7 +26,21 @@ export default async function AdminEventDetailPage({ params }: { params: { id: s
   });
   if (!event) notFound();
 
-  const finance = await eventFinance(event.id);
+  const [finance, recentOrders, deletionRequest] = await Promise.all([
+    eventFinance(event.id),
+    // The dashboard used to carry a platform-wide sales feed. Sales are per-
+    // event work, so they read here instead — next to the event they belong to.
+    prisma.order.findMany({
+      where: { eventId: event.id, status: { in: ['PAID', 'paid'] } },
+      orderBy: { createdAt: 'desc' },
+      take: 10,
+    }),
+    prisma.eventDeletionRequest.findFirst({
+      where: { eventId: event.id, status: 'PENDING' },
+      include: { requestedBy: { select: { name: true, email: true } } },
+      orderBy: { createdAt: 'desc' },
+    }),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -84,6 +99,26 @@ export default async function AdminEventDetailPage({ params }: { params: { id: s
         </div>
       </Card>
 
+      {deletionRequest && (
+        <Card className="space-y-3 border border-red-300 p-4 dark:border-red-800">
+          <div>
+            <p className="text-sm font-semibold text-ink">Deletion requested</p>
+            <p className="text-xs text-muted">
+              {deletionRequest.requestedBy.name} ({deletionRequest.requestedBy.email}) ·{' '}
+              {formatDateTime(deletionRequest.createdAt)}
+            </p>
+            {deletionRequest.reason && (
+              <p className="mt-1 text-sm text-body">{deletionRequest.reason}</p>
+            )}
+          </div>
+          <DeletionRequestActions
+            requestId={deletionRequest.id}
+            eventTitle={event.title}
+            redirectTo="/admin/deletion-requests"
+          />
+        </Card>
+      )}
+
       <section>
         <h2 className="mb-3 text-lg font-bold text-ink">Moderation</h2>
         <ModerationActions eventId={event.id} status={event.status} />
@@ -129,6 +164,29 @@ export default async function AdminEventDetailPage({ params }: { params: { id: s
           </Card>
         </section>
       )}
+
+      <section>
+        <h2 className="mb-3 text-lg font-bold text-ink">Recent ticket sales</h2>
+        {recentOrders.length === 0 ? (
+          <Card className="p-6 text-sm text-muted">No paid orders yet.</Card>
+        ) : (
+          <Card className="divide-y divide-black/5 p-0 dark:divide-white/10">
+            {recentOrders.map((order) => (
+              <div key={order.id} className="flex items-center justify-between gap-3 p-3 text-sm">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold text-ink">{order.buyerName}</p>
+                  <p className="truncate text-xs text-muted">
+                    {order.buyerEmail} · {formatDateTime(order.createdAt)}
+                  </p>
+                </div>
+                <span className="shrink-0 font-bold text-ink">
+                  {formatMoney(order.totalCents, order.currency)}
+                </span>
+              </div>
+            ))}
+          </Card>
+        )}
+      </section>
 
       {event.moderationLogs.length > 0 && (
         <section>

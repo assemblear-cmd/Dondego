@@ -41,7 +41,17 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
   if (!event || (!isAdmin(user) && event.organizerId !== user.id)) notFound();
 
   const finance = await eventFinance(event.id);
-  const deletable = !(await eventHasHistory(event.id));
+  const [hasHistory, lastDeletionRequest] = await Promise.all([
+    eventHasHistory(event.id),
+    // Only the newest matters: a declined one is the answer to show, a pending
+    // one replaces the button until an admin gets to it.
+    prisma.eventDeletionRequest.findFirst({
+      where: { eventId: event.id },
+      orderBy: { createdAt: 'desc' },
+    }),
+  ]);
+  const deletable = !hasHistory;
+  const awaitingAdmin = lastDeletionRequest?.status === 'PENDING';
   const editable = isEventEditable(event.status);
   const sold = event.ticketTypes.reduce((sum, tt) => sum + tt.sold, 0);
   const archived = ['ARCHIVED', 'CANCELLED', 'COMPLETED'].includes(event.status);
@@ -176,13 +186,28 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
 
       <Card className="p-4">
         <p className="text-sm font-semibold text-ink">{t.event.deleteTitle}</p>
-        {deletable ? (
-          <>
-            <p className="mb-3 mt-1 text-sm text-muted">{t.event.deleteHint}</p>
-            <DeleteEventButton eventId={event.id} title={event.title} locale={locale} />
-          </>
+        <p className="mb-3 mt-1 text-sm text-muted">
+          {deletable ? t.event.deleteHint : t.event.deleteRequestHint}
+        </p>
+
+        {lastDeletionRequest?.status === 'DECLINED' && (
+          <p className="mb-3 text-sm text-body">
+            {t.event.deleteDeclined}{' '}
+            {lastDeletionRequest.adminNotes ?? formatDateTime(lastDeletionRequest.createdAt, locale)}
+          </p>
+        )}
+
+        {awaitingAdmin ? (
+          <p className="text-sm font-semibold text-ink">
+            {t.event.deletePending(formatDateTime(lastDeletionRequest.createdAt, locale))}
+          </p>
         ) : (
-          <p className="mt-1 text-sm text-muted">{t.event.deleteBlocked}</p>
+          <DeleteEventButton
+            eventId={event.id}
+            title={event.title}
+            locale={locale}
+            deletable={deletable}
+          />
         )}
       </Card>
     </div>
