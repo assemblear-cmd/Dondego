@@ -72,7 +72,8 @@ export function Mosaic({
                   className={span}
                   prominent={prominent}
                   title={promo.title}
-                  tooltip={promo.venue}
+                  organizer={promo.organizer}
+                  tooltip={[promo.organizer, promo.venue].filter(Boolean).join(' · ')}
                   imageUrl={promo.coverImage}
                   seed={promo.eventId}
                   eyebrow={
@@ -96,7 +97,10 @@ export function Mosaic({
                 className={span}
                 prominent={prominent}
                 title={show.title}
-                tooltip={[eventCategoryLabel(locale, cat), show.theater?.name].filter(Boolean).join(' · ')}
+                // Who runs the event, not the ticketing platform we scraped it
+                // through: a reader recognises Movistar Arena, not Songkick.
+                organizer={show.organizer?.name}
+                tooltip={[eventCategoryLabel(locale, cat), show.organizer?.name].filter(Boolean).join(' · ')}
                 imageUrl={show.imageUrl}
                 seed={show.id}
                 glyph={EVENT_CATEGORY_EMOJI[cat]}

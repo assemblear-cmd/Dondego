@@ -7,6 +7,7 @@ import {
   type EventCategory,
 } from '@/lib/taxonomy';
 import { dateKeyRange, weekendDateRange } from '@/lib/weekend';
+import { eventOrganizer } from '@/lib/event-organizer';
 import { sourcePriceIsFree } from '@/lib/money';
 
 const CALENDAR_LOOKAHEAD_DAYS = 31;
@@ -24,6 +25,12 @@ export type ListedShow = {
   currency: string;
   sourceUrl: string | null;
   imageUrl: string | null;
+  /**
+   * Who is putting the event on, ready to print. Resolved by
+   * `src/lib/event-organizer.ts`, so a listing scraped through a ticketing
+   * platform credits the organisation running it rather than the platform.
+   */
+  organizer?: { name: string; verified?: boolean } | null;
   theater: {
     name: string;
     slug?: string | null;
@@ -56,7 +63,20 @@ function categorySignalText(show: { title?: string | null; description?: string 
     .join(' ');
 }
 
-function hasCinemaSignal(show: { title?: string | null; description?: string | null; category?: string | null }) {
+type CategorySignalShow = {
+  title?: string | null;
+  description?: string | null;
+  category?: string | null;
+  /** LOCATION_CATEGORIES of the source venue, when the listing was scraped. */
+  venueCategories?: readonly string[];
+};
+
+function hasCinemaSignal(show: CategorySignalShow) {
+  // A screening room showing films is itself the cinema signal. Without this the
+  // guard below discarded the `cine` those listings had earned — a synopsis
+  // rarely contains the word "cine" — and the Cineteca's whole calendar read as
+  // "otros" however it was stored.
+  if (show.venueCategories?.includes('cine')) return true;
   return CINEMA_EVENT_RE.test(categorySignalText(show));
 }
 
@@ -68,10 +88,7 @@ function uniqueEventCategories(categories: string[]): EventCategory[] {
   return unique;
 }
 
-function finalEventCategories(
-  show: { title?: string | null; description?: string | null; category?: string | null },
-  candidates: string[]
-): EventCategory[] {
+function finalEventCategories(show: CategorySignalShow, candidates: string[]): EventCategory[] {
   const cinema = hasCinemaSignal(show);
   const inferred = normalizeEventCategories(categorySignalText(show));
   const withoutBadCinema = uniqueEventCategories(candidates).filter((category) => category !== 'cine' || cinema);
@@ -102,24 +119,28 @@ function eventCategories(event: { category: string; title?: string | null; descr
   return finalEventCategories(event, candidates);
 }
 
-function showCategories(show: { title: string; description?: string | null; category: string | null; categories: string[] }): EventCategory[] {
+function showCategories(
+  show: CategorySignalShow & { title: string; category: string | null; categories: string[] }
+): EventCategory[] {
   const candidates = show.categories.length > 0 ? show.categories : show.category ? normalizeEventCategories(show.category) : [];
   return finalEventCategories(show, candidates);
 }
 
 function scrapedShowToListedShow(
-  show: Omit<ListedShow, 'category' | 'categories' | 'isFree'> & {
+  show: Omit<ListedShow, 'category' | 'categories' | 'isFree' | 'organizer'> & {
     description?: string | null;
     category: string | null;
     categories: string[];
   }
 ): ListedShow {
   const { description: _description, ...listedShow } = show;
-  const categories = showCategories(show);
+  const categories = showCategories({ ...show, venueCategories: show.theater.categories });
+  const organizer = eventOrganizer(show);
   return {
     ...listedShow,
     category: categories[0] ?? 'otros',
     categories,
+    organizer: organizer ? { name: organizer } : null,
     isFree:
       (show.priceCents != null && show.priceCents <= 0) || sourcePriceIsFree(show.priceText),
   };
@@ -141,11 +162,19 @@ function organizerEventToListedShow(event: {
   coverImage: string;
   isFree: boolean;
   ticketTypes: { priceCents: number; currency: string }[];
+  organization: { name: string; verificationStatus: string } | null;
+  organizer: { name: string | null } | null;
 }): ListedShow {
   const categories = eventCategories(event);
   const price = cheapestTicket(event.ticketTypes);
+  // An event published under an organization page is that page's; otherwise the
+  // account that published it is the organizer, under its own name.
+  const organizerName = event.organization?.name?.trim() || event.organizer?.name?.trim() || null;
 
   return {
+    organizer: organizerName
+      ? { name: organizerName, verified: event.organization?.verificationStatus === 'VERIFIED' }
+      : null,
     id: event.id,
     title: event.title,
     startsAt: event.startsAt,
@@ -233,6 +262,10 @@ async function getPublishedOrganizerEvents(options: {
         where: { status: { in: ['ACTIVE', 'SOLD_OUT'] } },
         select: { priceCents: true, currency: true },
       },
+      // Who the tile credits: the organization page when the event runs under
+      // one, the publishing account otherwise.
+      organization: { select: { name: true, verificationStatus: true } },
+      organizer: { select: { name: true } },
     },
     orderBy: [{ startsAt: 'asc' }, { title: 'asc' }],
     take: options.take,
@@ -322,6 +355,9 @@ export async function getCalendarShows(category?: EventCategory) {
             name: true,
             slug: true,
             website: true,
+            // Tells a ticketing platform apart from a venue that runs its own
+            // programme — see lib/event-organizer.ts.
+            categories: true,
           },
         },
       },
@@ -367,6 +403,9 @@ export async function getWeekendShows(category?: EventCategory) {
             name: true,
             slug: true,
             website: true,
+            // Tells a ticketing platform apart from a venue that runs its own
+            // programme — see lib/event-organizer.ts.
+            categories: true,
           },
         },
       },
@@ -412,6 +451,9 @@ export async function getShowsForDate(dateKey: string, category?: EventCategory)
             name: true,
             slug: true,
             website: true,
+            // Tells a ticketing platform apart from a venue that runs its own
+            // programme — see lib/event-organizer.ts.
+            categories: true,
           },
         },
       },

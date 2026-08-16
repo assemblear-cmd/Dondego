@@ -62,7 +62,8 @@ function WeekendSideTile({
       className={className}
       title={show.title}
       meta={priceLabel || timeLabel}
-      tooltip={[timeLabel, show.theater.name, show.venue].filter(Boolean).join(' · ')}
+      organizer={show.organizer?.name}
+      tooltip={[timeLabel, show.organizer?.name, show.venue].filter(Boolean).join(' · ')}
       imageUrl={show.imageUrl}
       blackPoster={isNativeListedShow(show)}
       seed={show.id}

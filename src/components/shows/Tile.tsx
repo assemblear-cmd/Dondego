@@ -25,6 +25,11 @@ export type TileProps = {
   blackPoster?: boolean;
   /** Optional label above the title (used for paid placements). */
   eyebrow?: ReactNode;
+  /**
+   * Who is putting the event on, printed under the title. Never the ticketing
+   * platform the listing came through — see lib/event-organizer.ts.
+   */
+  organizer?: string | null;
   /** Larger title — for the hero footprint of the mosaic. */
   prominent?: boolean;
   /** Full details (date, venue) as a tooltip, since the tile itself is bare. */
@@ -47,6 +52,7 @@ export function Tile({
   glyph,
   blackPoster = false,
   eyebrow,
+  organizer,
   prominent = false,
   tooltip,
   external = false,
@@ -94,6 +100,13 @@ export function Tile({
           </span>
           {meta && <span className="ml-2 font-normal text-white/55">{meta}</span>}
         </h3>
+        {organizer && (
+          // The credit sits under the title in the tile's own scrim: small and
+          // quiet, so it reads as an attribution rather than as a second title.
+          <p className="tile-title mt-1 truncate text-[11px] font-semibold uppercase tracking-[0.08em] text-white/70 sm:text-xs">
+            {organizer}
+          </p>
+        )}
       </div>
     </a>
   );
