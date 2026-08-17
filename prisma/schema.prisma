@@ -8,12 +8,19 @@ datasource db {
 }
 
 model User {
-  id                  String   @id @default(cuid())
-  email               String   @unique
+  id                  String    @id @default(cuid())
+  email               String    @unique
   passwordHash        String
   name                String
+  // Set once the account proves it controls `email` — by clicking the link
+  // mailed at registration, or immediately for a Google sign-in, which arrives
+  // with `email_verified`. It gates only the rules that hand something over
+  // because its address *matches* the account's (guest tickets, scanner grants,
+  // checkout results); signing in and buying never wait on it. Without it an
+  // attacker could register a stranger's address and inherit their tickets.
+  emailVerifiedAt     DateTime?
   // role: "visitor" (customer) | "organizer" | "admin"
-  role                String   @default("visitor")
+  role                String    @default("visitor")
   // Onboarding answers: event-category slugs (EVENT_CATEGORIES in
   // src/lib/taxonomy.ts) and venue (Theater) slugs the user follows. They
   // drive personalized feed ordering on web and mobile.

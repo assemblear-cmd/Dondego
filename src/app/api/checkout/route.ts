@@ -7,6 +7,7 @@ import { ticketCheckoutSchema } from '@/lib/organizer/validation';
 import { issueTicketsForOrder } from '@/lib/payments/finalize';
 import { sendTicketEmailsForOrder } from '@/lib/email/ticket-delivery';
 import { createStripeCheckoutSession, getAppUrl } from '@/lib/payments/stripe';
+import { orderResultToken } from '@/lib/payments/order-access';
 import { clientIp, consumeRateLimit, tooManyRequests } from '@/lib/rate-limit';
 import { checkFreeAllowance } from '@/lib/tickets/free-allowance';
 
@@ -217,7 +218,12 @@ export async function POST(req: NextRequest) {
       // a mail outage costs the email, not the tickets (they stay readable
       // under /account/tickets with `emailSentAt` left null).
       await sendTicketEmailsForOrder(order.id);
-      return NextResponse.json({ orderId: order.id, free: true }, { status: 201 });
+      // A guest has no account for the result page to recognise them by, so
+      // they carry the signed link instead of the bare order id.
+      return NextResponse.json(
+        { orderId: order.id, free: true, resultToken: orderResultToken(order.id) },
+        { status: 201 }
+      );
     }
 
     const payment = await prisma.payment.create({
@@ -231,6 +237,10 @@ export async function POST(req: NextRequest) {
 
     try {
       const appUrl = getAppUrl();
+      // Stripe sends the buyer back here, and a guest checkout has no session
+      // for the result page to recognise. The token is what proves this
+      // redirect belongs to the person who started the payment.
+      const resultToken = orderResultToken(order.id);
       const session = await createStripeCheckoutSession({
         paymentId: payment.id,
         customerEmail: buyerEmail,
@@ -240,8 +250,8 @@ export async function POST(req: NextRequest) {
           currency: order.currency,
           quantity: item.quantity,
         })),
-        successUrl: `${appUrl}/checkout/result?order=${order.id}&outcome=success`,
-        cancelUrl: `${appUrl}/checkout/result?order=${order.id}&outcome=cancelled`,
+        successUrl: `${appUrl}/checkout/result?order=${order.id}&outcome=success&t=${resultToken}`,
+        cancelUrl: `${appUrl}/checkout/result?order=${order.id}&outcome=cancelled&t=${resultToken}`,
         metadata: { kind: 'TICKET_ORDER', orderId: order.id, eventId },
       });
       await prisma.payment.update({

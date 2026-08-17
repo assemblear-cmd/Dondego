@@ -34,6 +34,49 @@ export async function requireAdmin(): Promise<SessionUser> {
 }
 
 /**
+ * Whether the account has proven it controls its address
+ * (src/lib/email-verification.ts).
+ *
+ * Read from the database rather than from the session: a JWT minted before the
+ * user clicked the link would otherwise keep their own tickets out of reach
+ * until they signed in again.
+ */
+export async function hasVerifiedEmail(userId: string): Promise<boolean> {
+  const record = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { emailVerifiedAt: true },
+  });
+  return record?.emailVerifiedAt != null;
+}
+
+/** The session plus that proof — the identity the email-match rules take. */
+export type ClaimIdentity = SessionUser & { emailVerified: boolean };
+
+/**
+ * Loads the identity used wherever something is handed over because its address
+ * matches the caller's: guest tickets, scanner grants, checkout results.
+ */
+export async function claimIdentity(user: SessionUser): Promise<ClaimIdentity> {
+  return { ...user, emailVerified: await hasVerifiedEmail(user.id) };
+}
+
+/**
+ * Which scanner-access rows count as this caller's. A grant addressed to an
+ * email only becomes theirs once that address is proven — otherwise registering
+ * an invited staff address would hand a stranger the power to check tickets in
+ * at the door.
+ */
+async function scannerGrantIdentities(
+  user: SessionUser
+): Promise<Prisma.EventScannerAccessWhereInput[]> {
+  const identities: Prisma.EventScannerAccessWhereInput[] = [{ userId: user.id }];
+  if (await hasVerifiedEmail(user.id)) {
+    identities.push({ email: user.email.toLowerCase() });
+  }
+  return identities;
+}
+
+/**
  * Loads an event and asserts the caller owns it (admins bypass ownership).
  * Every organizer mutation goes through this so one organizer can never see
  * or edit another organizer's events.
@@ -87,7 +130,7 @@ export async function canScanEvent(
           where: {
             eventId,
             status: { in: ['INVITED', 'ACTIVE'] },
-            OR: [{ userId: user.id }, { email: user.email.toLowerCase() }],
+            OR: await scannerGrantIdentities(user),
           },
         });
 
@@ -120,7 +163,7 @@ export async function scannableEvents(user: SessionUser) {
               scannerAccesses: {
                 some: {
                   status: { in: ['INVITED', 'ACTIVE'] },
-                  OR: [{ userId: user.id }, { email: user.email.toLowerCase() }],
+                  OR: await scannerGrantIdentities(user),
                 },
               },
             },

@@ -35,6 +35,10 @@ export const RATE_LIMIT_RULES = {
   promo_checkout_user: { limit: 10, windowSec: 60 },
   organizer_ticket_user: { limit: 30, windowSec: 60 },
   upload_user: { limit: 20, windowSec: 10 * 60 },
+  // Re-sending the address confirmation. Each one spends an outbound email from
+  // a small daily quota, and nothing in the product is blocked while the user
+  // waits for it, so a handful an hour is plenty.
+  email_verification_user: { limit: 5, windowSec: 60 * 60 },
   // Blue-check applications land in a human review queue, so the budget is
   // deliberately tiny: a handful a day is more than any honest organizer needs,
   // and it keeps the queue from being flooded.
