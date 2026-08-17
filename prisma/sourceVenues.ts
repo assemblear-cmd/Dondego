@@ -59,7 +59,7 @@ export const SOURCE_VENUES: SourceVenue[] = [
   { slug: 'teatro-nunoa', name: 'Teatro Municipal de Ñuñoa', website: 'https://www.instagram.com/culturanunoa/', eventSources: ['https://www.nunoa.cl/festival/', 'https://www.instagram.com/culturanunoa/'], adapter: null, categories: ['teatro'] },
   // Venues that program both theater and cultural-center events.
   { slug: 'centro-cultural-ceina', name: 'Centro Cultural CEINA', website: 'https://ceina.cl', eventSources: ['https://ceina.cl'], adapter: null, categories: ['teatro', 'centro-cultural', 'sala-de-conciertos'] },
-  { slug: 'gran-sala-sinfonica-nacional', name: 'Gran Sala Sinfónica Nacional', website: 'https://www.ceacuchile.cl/nueva-sala', eventSources: ['https://www.ceacuchile.cl/nueva-sala'], adapter: null, categories: ['sala-de-conciertos', 'centro-cultural'] },
+  { slug: 'gran-sala-sinfonica-nacional', name: 'Gran Sala Sinfónica Nacional', website: 'https://www.ceacuchile.cl/nueva-sala', eventSources: ['https://ceacuchile.ticketplus.cl', 'https://www.ceacuchile.cl/nueva-sala', 'https://ticketplus.cl/companies/fundacion-beethoven'], adapter: null, categories: ['sala-de-conciertos', 'centro-cultural'] },
   // Venue-owned sources discovered from aggregator listings.
   { slug: 'club-subterraneo', name: 'Club Subterráneo', website: 'https://www.facebook.com/ClubSubterraneo/', eventSources: ['https://www.facebook.com/ClubSubterraneo/'], adapter: null, categories: ['club', 'bar', 'sala-de-conciertos'] },
   { slug: 'parque-quinta-normal', name: 'Parque Quinta Normal', website: 'https://parquemet.cl/parques-urbanos/', eventSources: ['https://parquemet.cl/actividades/'], adapter: null, categories: ['parque', 'sala-de-eventos'] },
@@ -75,13 +75,17 @@ export const SOURCE_VENUES: SourceVenue[] = [
   { slug: 'colegio-pedro-de-valdivia-penalolen', name: 'Colegio Pedro de Valdivia - Peñalolén', website: 'https://www.cpvpenalolen.cl/', eventSources: ['https://www.cpvpenalolen.cl/vida-escolar'], adapter: null, categories: ['colegio', 'sala-de-eventos'] },
   { slug: 'ritz-carlton-santiago', name: 'The Ritz-Carlton, Santiago', website: 'https://www.ritzcarlton.com/en/hotels/sclrz-the-ritz-carlton-santiago/overview/', eventSources: ['https://www.ritzcarlton.com/en/hotels/sclrz-the-ritz-carlton-santiago/overview/'], adapter: null, categories: ['hotel', 'centro-de-convenciones', 'sala-de-eventos'] },
   { slug: 'centro-posgrado-usach', name: 'Centro de Posgrado Universidad de Santiago', website: 'https://postgrado.usach.cl/', eventSources: ['https://postgrado.usach.cl/'], adapter: null, categories: ['universidad', 'edificio', 'sala-de-eventos'] },
-  { slug: 'movistar-arena-santiago', name: 'Movistar Arena', website: 'https://www.movistararena.cl/', eventSources: ['https://www.movistararena.cl/movistar/site/tax/port/all/taxport_1_1__11.html'], adapter: null, categories: ['arena', 'estadio', 'sala-de-conciertos'] },
-  { slug: 'teatro-caupolican', name: 'Teatro Caupolicán', website: 'https://teatrocaupolican.cl/', eventSources: ['https://teatrocaupolican.cl/'], adapter: null, categories: ['sala-de-conciertos', 'teatro'] },
-  { slug: 'teatro-coliseo', name: 'Teatro Coliseo', website: 'https://teatrocoliseo.com/', eventSources: ['https://teatrocoliseo.com/'], adapter: null, categories: ['sala-de-conciertos', 'teatro'] },
+  { slug: 'movistar-arena-santiago', name: 'Movistar Arena', website: 'https://www.movistararena.cl/', eventSources: ['https://www.movistararena.cl/movistar/site/tax/port/all/taxport_1_1__11.html', 'https://www.puntoticket.com/movistar-arena'], adapter: null, categories: ['arena', 'estadio', 'sala-de-conciertos'] },
+  { slug: 'teatro-caupolican', name: 'Teatro Caupolicán', website: 'https://teatrocaupolican.cl/', eventSources: ['https://teatrocaupolican.cl/', 'https://www.puntoticket.com/teatro-caupolican'], adapter: null, categories: ['sala-de-conciertos', 'teatro'] },
+  { slug: 'teatro-coliseo', name: 'Teatro Coliseo', website: 'https://teatrocoliseo.com/', eventSources: ['https://teatrocoliseo.com/', 'https://www.puntoticket.com/teatro-coliseo'], adapter: null, categories: ['sala-de-conciertos', 'teatro'] },
   { slug: 'blondie-santiago', name: 'Blondie', website: 'https://www.blondie.cl/', eventSources: ['https://www.blondie.cl/'], adapter: null, categories: ['club', 'sala-de-conciertos'] },
   { slug: 'bar-de-rene', name: 'Bar de René', website: 'https://barderene.cl/', eventSources: ['https://barderene.cl/'], adapter: null, categories: ['bar', 'sala-de-conciertos'] },
   { slug: 'espacio-riesco', name: 'Espacio Riesco', website: 'https://www.espacioriesco.cl/', eventSources: ['https://www.espacioriesco.cl/calendario/'], adapter: null, categories: ['centro-de-convenciones', 'sala-de-eventos'] },
-  { slug: 'estadio-nacional-santiago', name: 'Estadio Nacional', website: 'https://parqueestadionacional.cl/', eventSources: ['https://parqueestadionacional.cl/?page_id=207'], adapter: null, categories: ['estadio', 'arena', 'sala-de-conciertos'] },
+  { slug: 'estadio-nacional-santiago', name: 'Estadio Nacional', website: 'https://parqueestadionacional.cl/', eventSources: ['https://parqueestadionacional.cl/?page_id=207', 'https://www.ticketmaster.cl/page/estadio-nacional'], adapter: null, categories: ['estadio', 'arena', 'sala-de-conciertos'] },
+  // Centro de Eventos Basel (Mall Barrio Independencia). The venue's own site
+  // (baselvenue.cl) is a dead Wix page, so its PuntoTicket cartelera is the
+  // primary source.
+  { slug: 'centro-de-eventos-basel', name: 'Centro de Eventos Basel (Basel Venue)', website: 'https://www.instagram.com/basel.cl/', eventSources: ['https://www.puntoticket.com/basel', 'https://www.instagram.com/basel.cl/'], adapter: null, categories: ['sala-de-eventos', 'sala-de-conciertos', 'club'] },
 
   // Cross-venue event platforms and agenda sources for Santiago.
   { slug: 'red-salas-de-teatro', name: 'Red Salas de Teatro', website: 'https://redsalasdeteatro.cl/', eventSources: ['https://redsalasdeteatro.cl/nuestra-cartelera/'], adapter: null, categories: ['plataforma-cultural', 'teatro'] },
@@ -90,9 +94,12 @@ export const SOURCE_VENUES: SourceVenue[] = [
   { slug: 'chile-cultura', name: 'Chile Cultura', website: 'https://chilecultura.gob.cl/', eventSources: ['https://chilecultura.gob.cl/'], adapter: null, categories: ['plataforma-cultural'] },
   { slug: 'santiago-cultura', name: 'Santiago Cultura', website: 'https://www.santiagocultura.cl/', eventSources: ['https://www.santiagocultura.cl/agenda-cultural/'], adapter: null, categories: ['plataforma-cultural', 'centro-cultural'] },
   { slug: 'red-alameda-cultural', name: 'Red Alameda Cultural', website: 'https://redalamedacultural.cl/', eventSources: ['https://redalamedacultural.cl/'], adapter: null, categories: ['plataforma-cultural', 'centro-cultural'] },
-  { slug: 'puntoticket', name: 'PuntoTicket', website: 'https://www.puntoticket.com/', eventSources: ['https://www.puntoticket.com/todos'], adapter: null, categories: ['ticketera', 'plataforma-cultural'] },
-  { slug: 'ticketmaster-chile', name: 'Ticketmaster Chile', website: 'https://www.ticketmaster.cl/', eventSources: ['https://www.ticketmaster.cl/'], adapter: null, categories: ['ticketera'] },
-  { slug: 'ticketplus-chile', name: 'Ticketplus Chile', website: 'https://ticketplus.cl/', eventSources: ['https://ticketplus.cl/'], adapter: null, categories: ['ticketera'] },
+  // The three ticketeras that sell most Santiago concerts/festivals. Their home
+  // pages carry no listing markup, so point at the per-genre agendas instead
+  // (the generic scraper only reads the first three URLs per venue).
+  { slug: 'puntoticket', name: 'PuntoTicket', website: 'https://www.puntoticket.com/', eventSources: ['https://www.puntoticket.com/todos', 'https://www.puntoticket.com/musica', 'https://www.puntoticket.com/teatro'], adapter: null, categories: ['ticketera', 'plataforma-cultural'] },
+  { slug: 'ticketmaster-chile', name: 'Ticketmaster Chile', website: 'https://www.ticketmaster.cl/', eventSources: ['https://www.ticketmaster.cl/page/musica', 'https://www.ticketmaster.cl/page/artes-y-teatro', 'https://www.ticketmaster.cl/page/deportes'], adapter: null, categories: ['ticketera'] },
+  { slug: 'ticketplus-chile', name: 'Ticketplus Chile', website: 'https://ticketplus.cl/', eventSources: ['https://ticketplus.cl/taxons/musica', 'https://ticketplus.cl/taxons/teatros', 'https://ticketplus.cl/taxons/fiestas'], adapter: null, categories: ['ticketera'] },
   { slug: 'eventrid-chile', name: 'Eventrid Chile', website: 'https://www.eventrid.cl/', eventSources: ['https://www.eventrid.cl/'], adapter: null, categories: ['ticketera'] },
   { slug: 'passline-chile', name: 'Passline Chile', website: 'https://www.passline.com/', eventSources: ['https://www.passline.com/'], adapter: null, categories: ['ticketera'] },
   { slug: 'portaldisc-portaltickets', name: 'PortalTickets / PortalDisc', website: 'https://www.portaldisc.com/', eventSources: ['https://www.portaldisc.com/eventos'], adapter: null, categories: ['ticketera', 'plataforma-cultural'] },
@@ -123,9 +130,9 @@ export const SOURCE_VENUES: SourceVenue[] = [
   { slug: 'espacio-checoeslovaquia', name: 'Espacio Checoeslovaquia', website: 'https://espaciochecoeslovaquia.cl/', eventSources: ['https://redsalasdeteatro.cl/nuestra-cartelera/'], adapter: null, categories: ['teatro', 'centro-cultural'] },
 
   // Cultural centers, libraries and municipal cultural agendas.
-  { slug: 'matucana-100', name: 'Centro Cultural Matucana 100', website: 'https://www.m100.cl/', eventSources: ['https://www.m100.cl/'], adapter: null, categories: ['centro-cultural', 'teatro', 'sala-de-conciertos', 'cine', 'galeria'] },
+  { slug: 'matucana-100', name: 'Centro Cultural Matucana 100', website: 'https://www.m100.cl/', eventSources: ['https://www.m100.cl/', 'https://ticketplus.cl/c/m100'], adapter: null, categories: ['centro-cultural', 'teatro', 'sala-de-conciertos', 'cine', 'galeria'] },
   { slug: 'centro-cultural-la-moneda', name: 'Centro Cultural La Moneda', website: 'https://www.cclm.cl/', eventSources: ['https://www.cclm.cl/'], adapter: null, categories: ['centro-cultural', 'museo', 'cine', 'galeria'] },
-  { slug: 'fundacion-corpartes-ca660', name: 'Centro Cultural CA660 / Fundación CorpArtes', website: 'https://corpartes.cl/', eventSources: ['https://corpartes.cl/'], adapter: null, categories: ['centro-cultural', 'teatro', 'sala-de-conciertos', 'galeria'] },
+  { slug: 'fundacion-corpartes-ca660', name: 'Centro Cultural CA660 / Fundación CorpArtes', website: 'https://corpartes.cl/', eventSources: ['https://corpartes.cl/', 'https://ticketplus.cl/collections/ca660'], adapter: null, categories: ['centro-cultural', 'teatro', 'sala-de-conciertos', 'galeria'] },
   { slug: 'centro-cultural-estacion-mapocho', name: 'Centro Cultural Estación Mapocho', website: 'https://www.estacionmapocho.cl/', eventSources: ['https://www.estacionmapocho.cl/', 'https://scl.tickethoy.com/lugares/centro-cultural-estacion-mapocho'], adapter: null, categories: ['centro-cultural', 'sala-de-eventos', 'galeria'] },
   { slug: 'centro-cultural-espana-santiago', name: 'Centro Cultural de España en Santiago', website: 'https://ccesantiago.cl/', eventSources: ['https://ccesantiago.cl/programacion/'], adapter: null, categories: ['centro-cultural', 'galeria'] },
   { slug: 'centro-extension-uc-alameda', name: 'Centro de Extensión UC Alameda', website: 'https://extension.uc.cl/', eventSources: ['https://extension.uc.cl/cartelera/'], adapter: null, categories: ['universidad', 'centro-cultural', 'cine', 'galeria'] },
@@ -198,7 +205,7 @@ export const SOURCE_VENUES: SourceVenue[] = [
 
   // Sports, stadiums, racetracks and large event venues.
   { slug: 'claro-arena', name: 'Claro Arena', website: 'https://claroarena.cl/', eventSources: ['https://claroarena.cl/', 'https://www.puntoticket.com/claro-arena'], adapter: null, categories: ['estadio', 'arena', 'centro-deportivo', 'sala-de-conciertos'] },
-  { slug: 'estadio-monumental-david-arellano', name: 'Estadio Monumental David Arellano', website: 'https://www.colocolo.cl/', eventSources: ['https://www.colocolo.cl/', 'https://www.puntoticket.com/todos'], adapter: null, categories: ['estadio', 'centro-deportivo', 'sala-de-conciertos'] },
+  { slug: 'estadio-monumental-david-arellano', name: 'Estadio Monumental David Arellano', website: 'https://www.colocolo.cl/', eventSources: ['https://www.ticketmaster.cl/page/estadio-monumental', 'https://www.colocolo.cl/', 'https://www.puntoticket.com/todos'], adapter: null, categories: ['estadio', 'centro-deportivo', 'sala-de-conciertos'] },
   { slug: 'estadio-bicentenario-la-florida', name: 'Estadio Bicentenario La Florida', website: 'https://www.laflorida.cl/', eventSources: ['https://www.ticketmaster.cl/page/bicentenariolaflorida', 'https://www.puntoticket.com/todos'], adapter: null, categories: ['estadio', 'centro-deportivo', 'sala-de-conciertos'] },
   { slug: 'estadio-santa-laura', name: 'Estadio Santa Laura', website: 'https://www.unionespanola.cl/', eventSources: ['https://www.unionespanola.cl/', 'https://www.puntoticket.com/todos'], adapter: null, categories: ['estadio', 'centro-deportivo'] },
   { slug: 'club-hipico-santiago', name: 'Club Hípico de Santiago', website: 'https://www.clubhipico.cl/', eventSources: ['https://www.clubhipico.cl/', 'https://www.clubhipico.cl/eventos/tipos-de-eventos/'], adapter: null, categories: ['hipodromo', 'sala-de-eventos', 'centro-deportivo'] },
@@ -216,7 +223,7 @@ export const SOURCE_VENUES: SourceVenue[] = [
   { slug: 'parque-ohiggins', name: "Parque O'Higgins", website: 'https://www.lollapaloozacl.com', eventSources: ['https://www.lollapaloozacl.com'], adapter: null, categories: ['parque', 'sala-de-eventos'] },
   { slug: 'parque-bicentenario-cerrillos', name: 'Parque Bicentenario de Cerrillos', website: 'https://www.parquebicentenariocerrillos.cl', eventSources: ['https://www.parquebicentenariocerrillos.cl'], adapter: null, categories: ['parque', 'sala-de-eventos'] },
   { slug: 'parque-ciudad-empresarial', name: 'Parque Ciudad Empresarial', website: 'https://www.puntoticket.com', eventSources: ['https://www.puntoticket.com'], adapter: null, categories: ['parque', 'sala-de-eventos'] },
-  { slug: 'metropolitan-santiago', name: 'Metropolitan Santiago Convention & Event Center', website: 'https://metropolitan-santiago.cl', eventSources: ['https://metropolitan-santiago.cl'], adapter: null, categories: ['centro-de-convenciones', 'sala-de-eventos'] },
+  { slug: 'metropolitan-santiago', name: 'Metropolitan Santiago Convention & Event Center', website: 'https://metropolitan-santiago.cl', eventSources: ['https://metropolitan-santiago.cl', 'https://www.ticketmaster.cl/page/metropolitan-santiago'], adapter: null, categories: ['centro-de-convenciones', 'sala-de-eventos'] },
   { slug: 'fantasilandia', name: 'Fantasilandia', website: 'https://www.fantasilandia.cl', eventSources: ['https://www.fantasilandia.cl'], adapter: null, categories: ['parque'] },
 
   // Concert halls & theaters
