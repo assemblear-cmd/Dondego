@@ -138,12 +138,24 @@ export const genericJsonLdScraper: TheaterScraper = {
     ].slice(0, 3);
 
     const shows: ScrapedShow[] = [];
+    const failures: string[] = [];
     for (const url of urls) {
       try {
         shows.push(...(await extractJsonLdEvents(url)));
-      } catch {
-        // One unreachable/blocked URL never hides the venue's other sources.
+      } catch (e) {
+        // One unreachable/blocked URL never hides the venue's other sources, so
+        // the loop carries on — but the error is kept rather than swallowed.
+        failures.push(`${url}: ${e instanceof Error ? e.message : String(e)}`);
       }
+    }
+
+    // A venue every one of whose URLs refused to answer is broken, not merely
+    // unmarked. Returning 0 shows for both made a dead host (a typo, an expired
+    // domain) indistinguishable from a live site that carries no JSON-LD, and
+    // the dead one then sat in the report as `EMPTY` until someone checked it by
+    // hand. Failing loudly files it under `FAILING` with the reason attached.
+    if (urls.length > 0 && failures.length === urls.length) {
+      throw new Error(`all ${urls.length} source URL(s) unreachable — ${failures.join('; ')}`);
     }
 
     return [...new Map(shows.map((s) => [s.externalId, s])).values()].map((s) => ({
@@ -846,11 +858,420 @@ export const teatroUcScraper: TheaterScraper = {
   },
 };
 
+// ---- Ticketplus (nationwide ticketing platform) -----------------------------
+// ticketplus.cl renders its catalogue client-side: /taxons/* and /companies/*
+// arrive as an empty shell, which is why pointing the generic JSON-LD fallback
+// at them harvested nothing for as long as they were configured. Every *event*
+// page, by contrast, ships a complete server-rendered schema.org Event — name,
+// startDate, location, AggregateOffer — so the only thing missing was a way to
+// enumerate them. The root sitemap is that way: it lists the whole catalogue.
+//
+// Seller subdomains (ceacuchile.ticketplus.cl and the rest) republish their
+// events under the canonical ticketplus.cl/events/<slug>, so crawling the one
+// sitemap covers every seller on the platform without enumerating them — and
+// keeps a single row per event no matter how many storefronts sell it.
+
+const TICKETPLUS_SITEMAP = 'https://ticketplus.cl/sitemap.xml';
+
+// One fetch per event over a catalogue several hundred long. 8 keeps the venue
+// within the orchestrator's per-source budget without hammering the host.
+const TICKETPLUS_CONCURRENCY = 8;
+
+/**
+ * The event URLs listed in a Ticketplus sitemap. Exported for the unit test:
+ * discovery is the half of this adapter that can be checked without a network.
+ */
+export function ticketplusEventUrlsFromSitemap(xml: string): string[] {
+  const locs = [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map((m) => m[1]);
+  // /events/<slug> only — the same sitemap also lists companies, states and
+  // taxons, none of which carry Event markup.
+  return [...new Set(locs.filter((u) => /\/events\/[^/?#]+$/.test(u)))];
+}
+
+async function ticketplusFetchSitemap(sitemapUrl: string): Promise<string> {
+  const res = await fetch(sitemapUrl, {
+    headers: {
+      'user-agent': 'AfishaBot/1.0 (+https://expresscarwash.cl; theater repertoire aggregator)',
+    },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${sitemapUrl}`);
+  return res.text();
+}
+
+/**
+ * Ticketplus renders its JSON-LD through something that cannot hold non-ASCII:
+ * "Concierto N°15 • Appassionato" arrives as "Concierto N?15 ? Appassionato",
+ * and accents go with it. The same page's og:title carries correct UTF-8, so it
+ * is the better title whenever the JSON-LD one shows that damage — about one
+ * event in six. A title whose own wording contains a question mark is left
+ * alone: og:title would show the same '?' and the guard below rejects it.
+ *
+ * Exported for the unit test.
+ */
+export function ticketplusTitle(jsonLdTitle: string, html: string): string {
+  if (!jsonLdTitle.includes('?')) return jsonLdTitle;
+  const og = html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']*)["']/i)?.[1];
+  if (!og) return jsonLdTitle;
+  const clean = decodeEntities(og)
+    .replace(/^\s*Entradas para\s+/i, '')
+    .replace(/\s*-\s*Ticketplus\s*$/i, '')
+    .trim();
+  return clean && !clean.includes('?') ? clean : jsonLdTitle;
+}
+
+/** Lowercase and strip accents, so "Bío Bío" and "Bio Bio" compare equal. */
+function foldText(s: string): string {
+  return s
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * A venue key that survives how Ticketplus writes the same hall twice —
+ * "Hilaria" and "Hilaria, Santiago", "Club Subterraneo" and "Club Subterráneo".
+ * Grouping on this is what lets one venue's decided events name its undecided
+ * ones.
+ */
+function ticketplusVenueKey(venue: string): string {
+  return foldText(venue)
+    .replace(/,?\s*(santiago( de chile)?|chile|region metropolitana)\s*$/, '')
+    .replace(/\s*\(.*\)\s*$/, '')
+    // "Distrito 04" and "Distrito 4" are one restobar.
+    .replace(/\b0+(\d)/g, '$1')
+    .trim();
+}
+
+// Below this a curated name is too short to match on: "GAM" or "M100" would
+// collide with half the catalogue.
+const TICKETPLUS_VENUE_MATCH_MIN = 6;
+
+/**
+ * The location categories our own venue catalogue holds for the halls
+ * Ticketplus names, keyed by the same folded venue key.
+ *
+ * Ticketplus sells for everyone and types every listing as a bare `Event`, so a
+ * comedy club's night and a symphony concert arrive looking identical. The
+ * catalogue in prisma/sourceVenues.ts already records what each hall is, and
+ * feeding that back as `venueCategories` is what lets eventCategoriesFrom reach
+ * its venue-kind rules — a stand-up room programmes stand-up.
+ */
+async function ticketplusVenueCategories(): Promise<Map<string, string[]>> {
+  const venues = await prisma.theater.findMany({
+    where: { isActive: true },
+    select: { name: true, categories: true },
+  });
+  const byKey = new Map<string, string[]>();
+  for (const venue of venues) {
+    if (venue.categories.length === 0) continue;
+    const key = ticketplusVenueKey(venue.name);
+    if (key.length >= TICKETPLUS_VENUE_MATCH_MIN && !byKey.has(key)) {
+      byKey.set(key, venue.categories);
+    }
+  }
+  return byKey;
+}
+
+/** The catalogue's categories for a scraped venue name, exact match or prefix. */
+function lookupVenueCategories(
+  venue: string | null,
+  byKey: Map<string, string[]>
+): string[] {
+  if (!venue) return [];
+  const key = ticketplusVenueKey(venue);
+  const exact = byKey.get(key);
+  if (exact) return exact;
+  // "HAPPY PEOPLE PISO 2" is the upstairs room of "Happy People".
+  for (const [candidate, categories] of byKey) {
+    if (key.startsWith(`${candidate} `)) return categories;
+  }
+  return [];
+}
+
+/** Where an event's JSON-LD places it: region, commune and coordinates. */
+export function ticketplusPlace(html: string): {
+  region: string | null;
+  locality: string | null;
+  lat: number | null;
+  lon: number | null;
+} {
+  const empty = { region: null, locality: null, lat: null, lon: null };
+  for (const m of html.matchAll(
+    /<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi
+  )) {
+    let data: any;
+    try {
+      data = JSON.parse(m[1].trim());
+    } catch {
+      continue;
+    }
+    for (const node of asArray(data)) {
+      const types = asArray(node?.['@type']).map((t) => String(t).toLowerCase());
+      if (!types.some((t) => t.includes('event'))) continue;
+      const place = asArray(node.location)[0] ?? {};
+      const address = place.address ?? {};
+      const num = (v: unknown) => {
+        const n = parseFloat(String(v));
+        return isFinite(n) ? n : null;
+      };
+      return {
+        region: typeof address.addressRegion === 'string' ? address.addressRegion : null,
+        locality: typeof address.addressLocality === 'string' ? address.addressLocality : null,
+        lat: num(place.geo?.latitude),
+        lon: num(place.geo?.longitude),
+      };
+    }
+  }
+  return empty;
+}
+
+// Greater Santiago. Deliberately a little wider than the built-up area so the
+// outlying communes of the Región Metropolitana (Melipilla, Buin, Colina) count,
+// while the nearest other metropolitan areas stay out: Valparaíso and Viña sit
+// west of −71.2, Rancagua south of −34.0.
+const SANTIAGO_BBOX = { latMin: -34.0, latMax: -33.0, lonMin: -71.2, lonMax: -70.2 };
+
+/**
+ * Whether a Ticketplus place is in Santiago.
+ *
+ * Ticketplus writes the region as free text and is inconsistent about it — the
+ * same region arrives as "Región del Biobío" and "Bío Bío", and a couple of
+ * events carry an empty string or a truncated "Santiago de". So the region is
+ * read loosely and the coordinates, which every event carries and which cannot
+ * be spelled two ways, settle whatever the text leaves open.
+ */
+export function isInSantiago(place: {
+  region: string | null;
+  lat: number | null;
+  lon: number | null;
+}): boolean {
+  const region = foldText(place.region ?? '');
+  if (region && /metropolitana|santiago/.test(region)) return true;
+
+  const { lat, lon } = place;
+  if (lat == null || lon == null) return false;
+  return (
+    lat >= SANTIAGO_BBOX.latMin &&
+    lat <= SANTIAGO_BBOX.latMax &&
+    lon >= SANTIAGO_BBOX.lonMin &&
+    lon <= SANTIAGO_BBOX.lonMax
+  );
+}
+
+// Ticketplus files its catalogue under these ten taxons — its own answer to what
+// an event is, and so the best one available. The listings are not paginated and
+// only reach part of the catalogue (about 130 of 330 events), which is why they
+// open a cascade rather than settle it.
+const TICKETPLUS_TAXON_CATEGORIES: Record<string, string> = {
+  teatros: 'obra-de-teatro',
+  fiestas: 'fiesta-y-vida-nocturna',
+  familiar: 'familia',
+  deporte: 'deportes',
+  futbol: 'deportes',
+  basquetbol: 'deportes',
+  rugby: 'deportes',
+  'conciertos-y-espectaculos': 'concierto',
+  'congresos-y-charlas': 'charla',
+  festivales: 'festival',
+};
+
+/** event slug -> our category, as filed by Ticketplus itself. */
+async function ticketplusTaxonMap(): Promise<Map<string, string>> {
+  const map = new Map<string, string>();
+  await mapLimit(Object.keys(TICKETPLUS_TAXON_CATEGORIES), 5, async (taxon) => {
+    let html = '';
+    try {
+      const res = await fetch(`https://ticketplus.cl/taxons/${taxon}`, {
+        headers: { 'user-agent': 'AfishaBot/1.0 (+https://expresscarwash.cl)' },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!res.ok) return;
+      html = await res.text();
+    } catch {
+      return; // the taxons only sharpen categories; losing one is not fatal
+    }
+    for (const m of html.matchAll(/href="\/events\/([^"?#]+)"/g)) {
+      // First taxon to claim a slug keeps it: the specific sports taxons are
+      // listed after the general one, and either maps to the same category.
+      if (!map.has(m[1])) map.set(m[1], TICKETPLUS_TAXON_CATEGORIES[taxon]);
+    }
+  });
+  return map;
+}
+
+// What a Ticketplus listing calls itself when it is a club night. The platform
+// sells for venues whose whole programme is parties titled in a house idiom
+// ("RUMBA Full Ultrabailable", "MARTES SE SALE! (+21)") that the general
+// taxonomy has no reason to know. Kept local to this adapter so the shared
+// vocabulary stays driven by what venues actually publish.
+const TICKETPLUS_NIGHTLIFE =
+  /\b(ultrabailable|bailable|full\s+dance|reggaeton|after\s?party|carrete|tocata|dj\s|\bdj\b|matine)\b|\(\+\s*\d{2}\s*\)/;
+
+const TICKETPLUS_VENUE_NIGHTLIFE = /\b(club|disco|discotheque|pub|bar)\b/;
+
+function ticketplusIdiomCategory(title: string, venue: string | null): string | null {
+  const text = foldText(`${title} ${venue ?? ''}`);
+  if (TICKETPLUS_NIGHTLIFE.test(text)) return 'fiesta-y-vida-nocturna';
+  if (venue && TICKETPLUS_VENUE_NIGHTLIFE.test(foldText(venue))) return 'fiesta-y-vida-nocturna';
+  return null;
+}
+
+// Last resort, and the one that empties the `otros` bucket: Chilean venues say
+// what they are in their own name — a Sala or a Centro Cultural stages work, a
+// Gimnasio hosts sport, an Expo Center holds fairs. Read in order, most specific
+// first, because "Coliseo" is a theatre while "Coliseo Deportivo" is not, and
+// "Club Subterráneo" was already claimed as nightlife further up the cascade.
+const TICKETPLUS_VENUE_KINDS: [RegExp, string][] = [
+  [/gimnasio|estadio|coliseo deportivo|cancha|hipodromo|centro deportivo/, 'deportes'],
+  [/expo|feria|centro de convenciones|riesco/, 'exposicion'],
+  [/museo|galeria|planetario|biblioteca/, 'exposicion'],
+  [/teatro|sala|centro cultural|matucana|nave|detuch|anfiteatro|espacio|casa viva/, 'obra-de-teatro'],
+  [/hotel|restaurante|vina |vinedo|bodega/, 'gastronomia'],
+];
+
+// The same question asked of the title, for listings whose venue gives nothing
+// away — season tickets and club memberships name their sport, fairs their fair.
+const TICKETPLUS_TITLE_KINDS: [RegExp, string][] = [
+  [
+    /\babonos?\b|socio abonado|atletico|basquet|basket|futbol|rugby|\bcopa\b|torneo|deportivo|\bcorrida\b|maraton|running|trail/,
+    'deportes',
+  ],
+  [/\bexpo|feria|congreso|summit|\bprint/, 'exposicion'],
+  [/devops|hackathon|\bdev\b|\bit\b|software|digital|\btech/, 'tecnologia'],
+  // A fonda is the Fiestas Patrias fair — days of food, cueca and stalls.
+  [/\bfonda\b|fiestas patrias|dieciocher/, 'festival'],
+  [/\bball\b|\bkiki\b|vogue/, 'fiesta-y-vida-nocturna'],
+  [/\btango\b|\bcancion\b|\bcanto\b|folclor|cueca|\bcoro\b|orquesta/, 'concierto'],
+  [/degustacion|\bcata\b|gastronom|\bwine\b|cerveza|\bbistro\b/, 'gastronomia'],
+];
+
+function ticketplusVenueKindCategory(title: string, venue: string | null): string | null {
+  const venueText = foldText(venue ?? '');
+  for (const [pattern, category] of TICKETPLUS_VENUE_KINDS) {
+    if (pattern.test(venueText)) return category;
+  }
+  const titleText = foldText(title);
+  for (const [pattern, category] of TICKETPLUS_TITLE_KINDS) {
+    if (pattern.test(titleText)) return category;
+  }
+  return null;
+}
+
+/**
+ * Events the cascade could not name are given the category their own venue
+ * mostly programmes — a hall whose other fifteen listings are all plays is
+ * putting on a play. This reads the answer off the batch in hand rather than
+ * guessing, so it only fires where the venue has already been decided elsewhere.
+ * Whatever is still unnamed afterwards falls to the venue-kind reading above.
+ */
+function ticketplusFillFromVenue(shows: ScrapedShow[]): ScrapedShow[] {
+  const byVenue = new Map<string, Map<string, number>>();
+  for (const s of shows) {
+    const category = s.categories?.[0];
+    if (!s.venue || !category || category === 'otros') continue;
+    const key = ticketplusVenueKey(s.venue);
+    const tally = byVenue.get(key) ?? new Map<string, number>();
+    tally.set(category, (tally.get(category) ?? 0) + 1);
+    byVenue.set(key, tally);
+  }
+
+  for (const s of shows) {
+    if (s.categories?.length) continue;
+    const tally = s.venue ? byVenue.get(ticketplusVenueKey(s.venue)) : undefined;
+    const [best] = tally ? [...tally.entries()].sort((a, b) => b[1] - a[1]) : [];
+    const category = best?.[0] ?? ticketplusVenueKindCategory(s.title, s.venue ?? null);
+    if (category) s.categories = [category];
+  }
+
+  return shows;
+}
+
+export const ticketplusScraper: TheaterScraper = {
+  key: 'ticketplus',
+  async fetchShows(theater) {
+    // The sitemap is the source of truth; a configured eventSource may point at
+    // a different one (a seller subdomain publishes its own), so honour that.
+    const sitemapUrl =
+      (theater.eventSources ?? []).find((u) => /sitemap[^/]*\.xml$/i.test(u)) ?? TICKETPLUS_SITEMAP;
+
+    // Unlike a single dead event page, a sitemap that will not load leaves us
+    // with nothing to crawl — that is a failure, not an empty catalogue, so it
+    // is left to propagate.
+    const urls = ticketplusEventUrlsFromSitemap(await ticketplusFetchSitemap(sitemapUrl));
+    const taxonCategories = await ticketplusTaxonMap();
+    const venueCategoriesByKey = await ticketplusVenueCategories();
+
+    const shows: ScrapedShow[] = [];
+    await mapLimit(urls, TICKETPLUS_CONCURRENCY, async (url) => {
+      // The page is read rather than handed to extractJsonLdEvents so the
+      // og:title repair above has the surrounding markup to work with.
+      let html = '';
+      try {
+        const res = await fetch(url, {
+          headers: {
+            'user-agent': 'AfishaBot/1.0 (+https://expresscarwash.cl; theater repertoire aggregator)',
+          },
+          cache: 'no-store',
+          signal: AbortSignal.timeout(15000),
+        });
+        if (!res.ok) return;
+        html = await res.text();
+      } catch {
+        return; // one withdrawn/broken event page never blocks the catalogue
+      }
+
+      const ev = extractJsonLdEventsFromHtml(html, url)[0];
+      // The sitemap keeps selling-finished events around; only what is still to
+      // come belongs on the site.
+      if (!ev || !isCurrentOrUpcoming(ev)) return;
+
+      // Ticketplus sells for the whole country; this site covers Santiago.
+      if (!isInSantiago(ticketplusPlace(html))) return;
+
+      // nodeToShow defaults the raw category to 'teatro'. Ticketplus sells for
+      // every kind of venue, so that guess would be wrong far more often than
+      // right — it is cleared, and the category worked out below instead.
+      ev.category = null;
+      ev.title = ticketplusTitle(decodeEntities(ev.title), html);
+      ev.venue = ev.venue ? decodeEntities(ev.venue) : null;
+
+      // The cascade, strongest signal first. What the listing calls itself leads:
+      // a taxon page carries a carousel of featured events alongside its own, so
+      // "Concierto N°15" turns up under /taxons/teatros and the platform's filing
+      // cannot outrank the word "Concierto" in the title. The taxon still answers
+      // for the many listings whose wording says nothing either way.
+      const slug = url.split('/events/')[1] ?? '';
+      const category =
+        eventCategoriesFrom({
+          title: ev.title,
+          description: ev.description,
+          venue: ev.venue,
+          schemaTypes: ev.schemaTypes ?? undefined,
+          venueCategories: lookupVenueCategories(ev.venue, venueCategoriesByKey),
+          sourceSlug: 'ticketplus-chile',
+        }).find((c) => c !== 'otros') ??
+        taxonCategories.get(slug) ??
+        ticketplusIdiomCategory(ev.title, ev.venue);
+
+      ev.categories = category ? [category] : null;
+      shows.push(ev);
+    });
+
+    return ticketplusFillFromVenue(shows);
+  },
+};
+
 export const SCRAPERS: Record<string, TheaterScraper> = {
   municipal: municipalScraper,
   gam: gamScraper,
   lascondes: lasCondesScraper,
   teatrouc: teatroUcScraper,
+  ticketplus: ticketplusScraper,
   jsonld: genericJsonLdScraper,
 };
 

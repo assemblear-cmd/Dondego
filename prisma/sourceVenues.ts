@@ -92,7 +92,10 @@ export const SOURCE_VENUES: SourceVenue[] = [
   { slug: 'red-alameda-cultural', name: 'Red Alameda Cultural', website: 'https://redalamedacultural.cl/', eventSources: ['https://redalamedacultural.cl/'], adapter: null, categories: ['plataforma-cultural', 'centro-cultural'] },
   { slug: 'puntoticket', name: 'PuntoTicket', website: 'https://www.puntoticket.com/', eventSources: ['https://www.puntoticket.com/todos'], adapter: null, categories: ['ticketera', 'plataforma-cultural'] },
   { slug: 'ticketmaster-chile', name: 'Ticketmaster Chile', website: 'https://www.ticketmaster.cl/', eventSources: ['https://www.ticketmaster.cl/'], adapter: null, categories: ['ticketera'] },
-  { slug: 'ticketplus-chile', name: 'Ticketplus Chile', website: 'https://ticketplus.cl/', eventSources: ['https://ticketplus.cl/'], adapter: null, categories: ['ticketera'] },
+  // The catalogue pages render client-side and carry no markup; the sitemap is
+  // what enumerates the events, each of which is server-rendered schema.org.
+  // See ticketplusScraper in src/lib/scrapers/index.ts.
+  { slug: 'ticketplus-chile', name: 'Ticketplus Chile', website: 'https://ticketplus.cl/', eventSources: ['https://ticketplus.cl/sitemap.xml'], adapter: 'ticketplus', categories: ['ticketera'] },
   { slug: 'eventrid-chile', name: 'Eventrid Chile', website: 'https://www.eventrid.cl/', eventSources: ['https://www.eventrid.cl/'], adapter: null, categories: ['ticketera'] },
   { slug: 'passline-chile', name: 'Passline Chile', website: 'https://www.passline.com/', eventSources: ['https://www.passline.com/'], adapter: null, categories: ['ticketera'] },
   { slug: 'portaldisc-portaltickets', name: 'PortalTickets / PortalDisc', website: 'https://www.portaldisc.com/', eventSources: ['https://www.portaldisc.com/eventos'], adapter: null, categories: ['ticketera', 'plataforma-cultural'] },
@@ -221,7 +224,10 @@ export const SOURCE_VENUES: SourceVenue[] = [
 
   // Concert halls & theaters
   { slug: 'teatro-cariola', name: 'Teatro Cariola', website: 'https://www.teatrocariola.cl', eventSources: ['https://www.teatrocariola.cl'], adapter: null, categories: ['sala-de-conciertos', 'teatro'] },
-  { slug: 'teatro-universidad-de-chile-ceac', name: 'Teatro Universidad de Chile (CEAC)', website: 'https://www.ceac.uchile.cl', eventSources: ['https://www.ceac.uchile.cl'], adapter: null, categories: ['sala-de-conciertos', 'teatro', 'universidad'] },
+  // ceac.uchile.cl never resolved — the CEAC site is ceacuchile.cl, as the
+  // Gran Sala Sinfónica entry above already had it. Its ticketed events come
+  // through the ticketplus-chile sitemap.
+  { slug: 'teatro-universidad-de-chile-ceac', name: 'Teatro Universidad de Chile (CEAC)', website: 'https://www.ceacuchile.cl', eventSources: ['https://www.ceacuchile.cl'], adapter: null, categories: ['sala-de-conciertos', 'teatro', 'universidad'] },
   { slug: 'aula-magna-manuel-de-salas', name: 'Aula Magna Manuel de Salas', website: 'https://www.ticketplus.cl', eventSources: ['https://www.ticketplus.cl'], adapter: null, categories: ['sala-de-eventos', 'teatro'] },
   { slug: 'espacio-diana', name: 'Espacio Diana', website: 'https://www.espaciodiana.cl', eventSources: ['https://www.espaciodiana.cl'], adapter: null, categories: ['teatro', 'cine', 'sala-de-conciertos'] },
   { slug: 'anfiteatro-bellas-artes', name: 'Anfiteatro Bellas Artes', website: 'https://www.anfiteatrobellasartes.cl', eventSources: ['https://www.anfiteatrobellasartes.cl'], adapter: null, categories: ['teatro'] },
@@ -232,6 +238,20 @@ export const SOURCE_VENUES: SourceVenue[] = [
   { slug: 'sala-epicentro', name: 'Sala Epicentro', website: 'https://www.instagram.com/salaepicentro', eventSources: ['https://www.instagram.com/salaepicentro'], adapter: null, categories: ['club', 'sala-de-conciertos'] },
   { slug: 'pena-nano-parra', name: 'Peña Nano Parra', website: 'https://www.instagram.com/lapenadelnanoparra', eventSources: ['https://www.instagram.com/lapenadelnanoparra'], adapter: null, categories: ['club', 'bar'] },
   { slug: 'bar-el-clan', name: 'Bar El Clan', website: 'https://www.elclan.cl', eventSources: ['https://www.elclan.cl'], adapter: null, categories: ['bar', 'restaurante', 'sala-de-conciertos'] },
+
+  // Venues found by tracing Ticketplus listings back to who runs them. None of
+  // the three publishes Event markup of its own — Happy People has no website at
+  // all — so their events reach the site through the Ticketplus sitemap, and
+  // what these rows contribute is the venue's kind, which is what tells a
+  // listing sold under a bare "Event" type what it actually is.
+  //
+  // Happy People: Sergio Freire's comedy theatre-restaurant on Rancagua 396,
+  // Providencia, open since May 2026. Instagram is the only first-party channel.
+  { slug: 'happy-people', name: 'Happy People', website: 'https://www.instagram.com/happypeopleoficial/', eventSources: ['https://www.instagram.com/happypeopleoficial/', 'https://lacomedia.cl/'], adapter: null, categories: ['club-de-comedia', 'restaurante'] },
+  // Hilaria: events and conventions centre in Ciudad Empresarial, Huechuraba.
+  // Deliberately left without a performing-arts kind — it hosts weddings,
+  // congresses and club nights alike, so the venue implies no category.
+  { slug: 'hilaria', name: 'Hilaria', website: 'https://hilaria.cl/', eventSources: ['https://hilaria.cl/', 'https://www.instagram.com/hilaria.eventos/'], adapter: null, categories: ['sala-de-eventos', 'centro-de-convenciones'] },
   { slug: 'casa-de-salud', name: 'Casa de Salud', website: 'https://www.instagram.com/casadesaludbar', eventSources: ['https://www.instagram.com/casadesaludbar'], adapter: null, categories: ['bar', 'sala-de-conciertos'] },
   { slug: 'lofchen', name: 'Lofchen', website: 'https://www.instagram.com/lofchen.cl', eventSources: ['https://www.instagram.com/lofchen.cl'], adapter: null, categories: ['bar', 'restaurante'] },
   { slug: 'raices-bar', name: 'Raíces Bar', website: 'https://www.instagram.com/raicesbar', eventSources: ['https://www.instagram.com/raicesbar'], adapter: null, categories: ['bar', 'restaurante'] },
@@ -240,7 +260,10 @@ export const SOURCE_VENUES: SourceVenue[] = [
   // Comedy venues
   { slug: 'comedy-restobar', name: 'Comedy Restobar', website: 'https://www.comedy.cl', eventSources: ['https://www.comedy.cl'], adapter: null, categories: ['club', 'restaurante', 'bar'] },
   { slug: 'gran-refugio', name: 'Gran Refugio', website: 'https://www.granrefugio.com', eventSources: ['https://www.granrefugio.com'], adapter: null, categories: ['restaurante', 'bar', 'sala-de-conciertos'] },
-  { slug: 'distrito-04', name: 'Distrito 04', website: 'https://www.instagram.com/distrito04cl', eventSources: ['https://www.instagram.com/distrito04cl'], adapter: null, categories: ['restaurante', 'bar'] },
+  // Restobar in San Miguel whose programme is stand-up. Its own distrito04.com
+  // does not resolve; ComedyPass sells and lists the shows, so that is the
+  // source URL worth keeping alongside the venue's Instagram.
+  { slug: 'distrito-04', name: 'Distrito 04', website: 'https://www.instagram.com/distrito04cl', eventSources: ['https://comedypass.online/distrito-04/', 'https://www.instagram.com/distrito04cl'], adapter: null, categories: ['club-de-comedia', 'restaurante', 'bar'] },
   { slug: 'palermo-teatro-bar', name: 'Palermo Teatro Bar', website: 'https://www.palermoteatrobar.cl', eventSources: ['https://www.palermoteatrobar.cl'], adapter: null, categories: ['teatro', 'bar', 'restaurante'] },
 
   // Cultural centers & cinemas
