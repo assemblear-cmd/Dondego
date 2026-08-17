@@ -87,6 +87,11 @@ export function Tile({
           photo untouched and leans on the title's text-shadow for contrast. */}
       <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
 
+      {/* …plus a hard fade over the bottom fifth: fully transparent where the
+          band starts, solid black at the very edge, so the last title line and
+          the organizer credit always sit on maximum contrast. */}
+      <div className="absolute inset-x-0 bottom-0 h-1/5 bg-gradient-to-t from-black to-transparent" />
+
       <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4 lg:p-5">
         {eyebrow}
         <h3
