@@ -6,7 +6,7 @@ import {
   emptyPriceAuditTally,
   type PriceAuditTally,
 } from '@/lib/scrapers/priceAudit';
-import { normalizeEventCategories } from '@/lib/taxonomy';
+import { eventCategoriesFrom, normalizeEventCategories } from '@/lib/taxonomy';
 
 // A single repertoire entry as pulled from a theater's site, before it is
 // persisted as a Show row.
@@ -19,8 +19,12 @@ export interface ScrapedShow {
   venue?: string | null;
   category?: string | null;
   // Controlled event-type slugs (see src/lib/taxonomy.ts). Optional: when an
-  // adapter omits it, runScrape derives it from `category`.
+  // adapter omits it — or only manages `otros` — runScrape derives it from
+  // every signal the listing and its source carry.
   categories?: string[] | null;
+  // schema.org @type values as published by the source ("MusicEvent"). Kept so
+  // a source that says what its events are is believed over guesswork.
+  schemaTypes?: string[] | null;
   priceText?: string | null;
   priceCents?: number | null;
   currency?: string;
@@ -75,6 +79,7 @@ function nodeToShow(node: any, pageUrl: string): ScrapedShow | null {
     endsAt: end && !isNaN(end.getTime()) ? end : null,
     venue: location?.name ? String(location.name) : null,
     category: 'teatro',
+    schemaTypes: types,
     priceText,
     priceCents,
     currency,
@@ -123,8 +128,8 @@ export async function extractJsonLdEvents(pageUrl: string): Promise<ScrapedShow[
 // Default for every venue without a bespoke adapter: harvests schema.org Event
 // JSON-LD from the venue's eventSources (falling back to the website). Sites
 // without JSON-LD simply yield 0 shows until a bespoke parser is written, so
-// running it against all sources is safe. Categories are derived from the
-// event title (same approach as the seed), not from the venue type.
+// running it against all sources is safe. Categorisation is left to runScrape,
+// which sees the source venue as well as the listing.
 export const genericJsonLdScraper: TheaterScraper = {
   key: 'jsonld',
   async fetchShows(theater) {
@@ -144,7 +149,6 @@ export const genericJsonLdScraper: TheaterScraper = {
     return [...new Map(shows.map((s) => [s.externalId, s])).values()].map((s) => ({
       ...s,
       category: s.category === 'teatro' ? null : s.category,
-      categories: normalizeEventCategories(`${s.title} ${s.venue ?? ''}`),
     }));
   },
 };
@@ -902,6 +906,32 @@ export async function runScrape(): Promise<ScrapeResult[]> {
   return results;
 }
 
+/**
+ * The categories a scraped listing is stored with.
+ *
+ * An adapter that worked out something specific is believed; `otros` is not an
+ * answer, it is the absence of one, so it is re-derived here — where the source
+ * venue is in hand — from the listing's label, title, description and
+ * schema.org type, then from what the venue itself programmes.
+ */
+function scrapedShowCategories(
+  show: ScrapedShow,
+  theater: { slug: string; categories: string[] }
+): string[] {
+  const chosen = (show.categories ?? []).filter((category) => category !== 'otros');
+  if (chosen.length > 0) return chosen;
+
+  return eventCategoriesFrom({
+    title: show.title,
+    category: show.category,
+    description: show.description,
+    venue: show.venue,
+    schemaTypes: show.schemaTypes ?? undefined,
+    venueCategories: theater.categories,
+    sourceSlug: theater.slug,
+  });
+}
+
 async function scrapeOne(
   theater: Awaited<ReturnType<typeof prisma.theater.findMany>>[number]
 ): Promise<ScrapeResult> {
@@ -937,7 +967,7 @@ async function scrapeOne(
             endsAt: s.endsAt ?? null,
             venue: s.venue ?? null,
             category: s.category ?? 'teatro',
-            categories: s.categories ?? normalizeEventCategories(s.category),
+            categories: scrapedShowCategories(s, theater),
             priceText: price.priceText,
             priceCents: price.priceCents,
             currency: s.currency ?? 'CLP',
@@ -953,7 +983,7 @@ async function scrapeOne(
             startsAt: s.startsAt ?? null,
             endsAt: s.endsAt ?? null,
             venue: s.venue ?? null,
-            categories: s.categories ?? normalizeEventCategories(s.category),
+            categories: scrapedShowCategories(s, theater),
             priceText: price.priceText,
             priceCents: price.priceCents,
             currency: s.currency ?? 'CLP',

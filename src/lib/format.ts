@@ -7,13 +7,21 @@
 const DISPLAY_TZ = 'America/Santiago';
 
 // Map the UI's locale codes to BCP-47 tags. Spanish uses Chilean conventions
-// (24h clock, "lun, 23 jun"); English keeps US conventions (12h AM/PM). The
-// `hour12` flag is left to each locale's default rather than forced. Callers
-// that omit `locale` keep the previous en-US behavior.
+// ("lun, 23 jun"); English keeps US conventions (12h AM/PM). Callers that omit
+// `locale` keep the previous en-US behavior.
 const LOCALE_TAGS: Record<string, string> = { es: 'es-CL', en: 'en-US' };
+
+// Chile reads and writes clock times as "19:30", but Intl's own es-CL default
+// is a 12h clock ("7:30 p. m."), so the 24h clock is forced here rather than
+// left to the locale. English stays on AM/PM.
+const HOUR12: Record<string, boolean> = { es: false, en: true };
 
 function localeTag(locale: string): string {
   return LOCALE_TAGS[locale] ?? LOCALE_TAGS.en;
+}
+
+function usesHour12(locale: string): boolean {
+  return HOUR12[locale] ?? HOUR12.en;
 }
 
 export function formatDate(d: Date | string, locale = 'en'): string {
@@ -32,6 +40,7 @@ export function formatTime(d: Date | string, locale = 'en'): string {
   return new Intl.DateTimeFormat(localeTag(locale), {
     hour: 'numeric',
     minute: '2-digit',
+    hour12: usesHour12(locale),
     timeZone: DISPLAY_TZ,
   }).format(date);
 }

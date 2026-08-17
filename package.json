@@ -24,6 +24,7 @@
     "db:sources-health": "tsx prisma/sources-health.ts",
     "db:recategorize": "tsx prisma/recategorize-shows.ts",
     "db:audit-weekend": "tsx prisma/audit-weekend.ts",
+    "telegram:post": "tsx prisma/telegram-post.ts",
     "db:reset": "prisma db push --force-reset && tsx prisma/seed.ts",
     "setup": "prisma db push && tsx prisma/seed.ts"
   },

@@ -201,14 +201,10 @@
   },
   "footer": {
     "tagline": "Descubre eventos que te mueven.",
-    "discover": "Descubrir",
-    "browseEvents": "Ver eventos",
-    "categories": "Categorías",
     "organize": "Organizar",
     "createEvent": "Crear un evento",
     "login": "Iniciar sesión",
-    "about": "Acerca de",
-    "aboutText": "Este es un MVP de demostración.",
-    "copyright": "© 2026 DondeGO — proyecto de demostración."
+    "contact": "Contáctanos",
+    "copyright": "© 2026 DondeGO"
   }
 }

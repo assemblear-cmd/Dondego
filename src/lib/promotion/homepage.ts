@@ -6,6 +6,8 @@ export type PromotedTile = {
   title: string;
   coverImage: string;
   venue: string;
+  /** The organization running the event, credited on the tile like any other. */
+  organizer: string | null;
 };
 
 /**
@@ -25,7 +27,16 @@ export async function getActivePromotedTiles(): Promise<Map<number, PromotedTile
     },
     include: {
       tile: { select: { position: true } },
-      event: { select: { id: true, title: true, coverImage: true, venue: true } },
+      event: {
+        select: {
+          id: true,
+          title: true,
+          coverImage: true,
+          venue: true,
+          organization: { select: { name: true } },
+          organizer: { select: { name: true } },
+        },
+      },
     },
     orderBy: { createdAt: 'asc' },
   });
@@ -39,6 +50,8 @@ export async function getActivePromotedTiles(): Promise<Map<number, PromotedTile
       title: placement.event.title,
       coverImage: placement.event.coverImage,
       venue: placement.event.venue,
+      organizer:
+        placement.event.organization?.name?.trim() || placement.event.organizer?.name?.trim() || null,
     });
   }
   return byPosition;

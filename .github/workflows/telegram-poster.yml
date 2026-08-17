@@ -1,0 +1,76 @@
+name: Telegram poster
+
+# Publishes one event poster to @dondego_santiago every six hours.
+#
+# The job does the whole publication itself rather than calling the Vercel
+# route. Vercel is on the Hobby plan, where a cron running more than once a
+# day fails the deployment outright, so the schedule had to move here anyway;
+# doing the work here too keeps the credentials in one place instead of
+# splitting them across a shared bearer token.
+#
+# Needs three repository secrets:
+#   DATABASE_URL         production Neon connection string
+#   TELEGRAM_BOT_TOKEN   from @BotFather; the bot must administer the channel
+#   TELEGRAM_CHANNEL_ID  @dondego_santiago
+
+on:
+  schedule:
+    # 00:00, 06:00, 12:00 and 18:00 UTC — 20:00, 02:00, 08:00 and 14:00 in
+    # Santiago. GitHub queues scheduled runs on a best-effort basis, so a tick
+    # can land some minutes late or, under peak load, be skipped entirely.
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Pick and render an event without posting it
+        type: boolean
+        default: false
+
+# Two overlapping runs would post two events; let the one in flight finish.
+concurrency:
+  group: telegram-poster
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Nothing generates the Prisma client on install -- only `npm run build`
+      # does, and this job never builds the site.
+      - name: Generate the Prisma client
+        run: npx prisma generate
+
+      - name: Check that the secrets are present
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          # Plain `if`, not `[ ... ] && ...`: the step runs under `bash -e`, so
+          # a test that returns false as the last command would fail the step.
+          missing=""
+          if [ -z "${DATABASE_URL}" ]; then missing="${missing} DATABASE_URL"; fi
+          if [ -z "${TELEGRAM_BOT_TOKEN}" ]; then missing="${missing} TELEGRAM_BOT_TOKEN"; fi
+          if [ -n "${missing}" ]; then
+            echo "Missing repository secrets:${missing}" >&2
+            exit 1
+          fi
+
+      # The runner posts at most one event and records nothing when a send
+      # fails, so a failed run is safe to re-dispatch by hand.
+      - name: Publish one poster
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID }}
+        run: npm run telegram:post ${{ inputs.dry_run && '-- --dry-run' || '' }}
