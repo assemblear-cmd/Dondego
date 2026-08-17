@@ -13,6 +13,7 @@ import {
   type ListedShow,
   type WeekendShow,
 } from '@/lib/data/shows';
+import { listedShowHref } from '@/lib/event-href';
 import { formatTime } from '@/lib/format';
 import { selectMosaicEvents } from '@/lib/mosaic';
 import { formatPriceLabel } from '@/lib/money';
@@ -53,12 +54,10 @@ function WeekendSideTile({
     fallbackText: show.priceText,
   });
   const timeLabel = show.startsAt ? formatTime(show.startsAt.toISOString(), locale) : null;
-  const href = show.sourceUrl!;
 
   return (
     <Tile
-      href={href}
-      external={href.startsWith('http')}
+      href={listedShowHref(show)}
       className={className}
       title={show.title}
       meta={priceLabel || timeLabel}

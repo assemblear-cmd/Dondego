@@ -6,6 +6,7 @@ import { getLocale } from '@/i18n/getLocale';
 import { eventCategoryLabel } from '@/i18n/homeNav';
 import { countListedShowCategories } from '@/lib/data/categoryCounts';
 import { getCalendarShows, isEventCategory, type CalendarShow } from '@/lib/data/shows';
+import { listedShowHref } from '@/lib/event-href';
 import { formatTime } from '@/lib/format';
 import { formatPriceLabel } from '@/lib/money';
 import { EVENT_CATEGORIES, type EventCategory } from '@/lib/taxonomy';
@@ -206,7 +207,12 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
                             <p className="text-sm font-bold text-coral">
                               {show.startsAt ? formatTime(show.startsAt.toISOString(), locale) : t.tba}
                             </p>
-                            <div className="flex min-w-0 items-center gap-3">
+                            {/* The row opens the event's page on DondeGO, which
+                                is where the link out to the source lives. */}
+                            <Link
+                              href={listedShowHref(show)}
+                              className="group flex min-w-0 items-center gap-3 no-underline"
+                            >
                               {/* The poster does work a line of text cannot: it
                                   says what kind of evening this is before the
                                   title is read. Listings without artwork fall
@@ -225,13 +231,15 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
                                 )}
                               </span>
                               <div className="min-w-0">
-                                <h4 className="font-semibold leading-snug text-ink">{show.title}</h4>
+                                <h4 className="font-semibold leading-snug text-ink group-hover:text-coral group-hover:underline">
+                                  {show.title}
+                                </h4>
                                 <p className="mt-0.5 text-sm text-muted">
                                   {show.theater.name}
                                   {show.venue ? ` · ${show.venue}` : ''}
                                 </p>
                               </div>
-                            </div>
+                            </Link>
                             <div className="flex items-center gap-3 md:justify-end">
                               <span className="text-sm font-medium text-ink">
                                 {formatPriceLabel(show.priceCents, show.currency, {
@@ -239,16 +247,12 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
                                   fallbackText: show.priceText,
                                 })}
                               </span>
-                              {show.sourceUrl && (
-                                <a
-                                  href={show.sourceUrl}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="text-sm font-semibold text-coral no-underline hover:underline"
-                                >
-                                  {t.tickets} →
-                                </a>
-                              )}
+                              <Link
+                                href={listedShowHref(show)}
+                                className="text-sm font-semibold text-coral no-underline hover:underline"
+                              >
+                                {t.tickets} →
+                              </Link>
                             </div>
                           </li>
                         ))}
