@@ -94,14 +94,13 @@ export const SOURCE_VENUES: SourceVenue[] = [
   { slug: 'chile-cultura', name: 'Chile Cultura', website: 'https://chilecultura.gob.cl/', eventSources: ['https://chilecultura.gob.cl/'], adapter: null, categories: ['plataforma-cultural'] },
   { slug: 'santiago-cultura', name: 'Santiago Cultura', website: 'https://www.santiagocultura.cl/', eventSources: ['https://www.santiagocultura.cl/agenda-cultural/'], adapter: null, categories: ['plataforma-cultural', 'centro-cultural'] },
   { slug: 'red-alameda-cultural', name: 'Red Alameda Cultural', website: 'https://redalamedacultural.cl/', eventSources: ['https://redalamedacultural.cl/'], adapter: null, categories: ['plataforma-cultural', 'centro-cultural'] },
-  // PuntoTicket and Ticketmaster sell most Santiago concerts/festivals but their
-  // home pages carry no listing markup, so point at the per-genre agendas
-  // instead (the generic scraper only reads the first three URLs per venue).
-  { slug: 'puntoticket', name: 'PuntoTicket', website: 'https://www.puntoticket.com/', eventSources: ['https://www.puntoticket.com/todos', 'https://www.puntoticket.com/musica', 'https://www.puntoticket.com/teatro'], adapter: null, categories: ['ticketera', 'plataforma-cultural'] },
-  { slug: 'ticketmaster-chile', name: 'Ticketmaster Chile', website: 'https://www.ticketmaster.cl/', eventSources: ['https://www.ticketmaster.cl/page/musica', 'https://www.ticketmaster.cl/page/artes-y-teatro', 'https://www.ticketmaster.cl/page/deportes'], adapter: null, categories: ['ticketera'] },
-  // Ticketplus needs no agenda URLs: its catalogue pages render client-side and
-  // carry no markup, so the sitemap is what enumerates the events, each of which
-  // is server-rendered schema.org. See ticketplusScraper in src/lib/scrapers/index.ts.
+  // The three big ticketeras each need a bespoke adapter — none of them serves
+  // listing markup the generic scraper can read, so per-genre agenda URLs got
+  // nothing off them. PuntoTicket and Ticketmaster are read from their own
+  // catalogue endpoints; Ticketplus renders client-side, so its sitemap is what
+  // enumerates the events. See src/lib/scrapers/index.ts.
+  { slug: 'puntoticket', name: 'PuntoTicket', website: 'https://www.puntoticket.com/', eventSources: ['https://www.puntoticket.com/todos'], adapter: 'puntoticket', categories: ['ticketera', 'plataforma-cultural'] },
+  { slug: 'ticketmaster-chile', name: 'Ticketmaster Chile', website: 'https://www.ticketmaster.cl/', eventSources: ['https://www.ticketmaster.cl/api/event/www.ticketmaster.cl/search/'], adapter: 'ticketmaster', categories: ['ticketera'] },
   { slug: 'ticketplus-chile', name: 'Ticketplus Chile', website: 'https://ticketplus.cl/', eventSources: ['https://ticketplus.cl/sitemap.xml'], adapter: 'ticketplus', categories: ['ticketera'] },
   { slug: 'eventrid-chile', name: 'Eventrid Chile', website: 'https://www.eventrid.cl/', eventSources: ['https://www.eventrid.cl/'], adapter: null, categories: ['ticketera'] },
   { slug: 'passline-chile', name: 'Passline Chile', website: 'https://www.passline.com/', eventSources: ['https://www.passline.com/'], adapter: null, categories: ['ticketera'] },
