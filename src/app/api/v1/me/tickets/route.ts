@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { errorHandler } from '@/lib/api-error';
-import { requireUser } from '@/lib/authz';
+import { claimIdentity, requireUser } from '@/lib/authz';
 import { parsePagination } from '@/lib/mobile/events';
 import { myTicketsWhere } from '@/lib/tickets/my-tickets';
 
@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
 
     const now = new Date();
     const where: Prisma.TicketWhereInput = {
-      ...myTicketsWhere(user),
+      ...myTicketsWhere(await claimIdentity(user)),
       ...(scope === 'upcoming' ? { event: { startsAt: { gte: now } } } : {}),
       ...(scope === 'past' ? { event: { startsAt: { lt: now } } } : {}),
     };

@@ -51,21 +51,32 @@ export function ticketStatusTone(status: string): TicketStatusTone {
   return 'danger';
 }
 
-type TicketOwnerIdentity = { id: string; email: string };
+/**
+ * Who is asking, and whether they have proven the address they ask with
+ * (src/lib/email-verification.ts). Build it with `claimIdentity` from
+ * src/lib/authz.ts rather than by hand.
+ */
+export type TicketOwnerIdentity = { id: string; email: string; emailVerified: boolean };
 
 /**
  * Tickets bought while logged in (`ownerUserId` / the order's user) plus guest
  * purchases made with the same email before registering — a buyer who checks
  * out as a guest and signs up afterwards still finds them in the account.
+ *
+ * That last claim rests on an address rather than on an account, so it only
+ * counts once the address is verified: registration does not check the inbox,
+ * and an unverified match would let anyone sign up as a guest buyer and inherit
+ * their tickets, live QR codes included.
  */
 export function myTicketsWhere(user: TicketOwnerIdentity): Prisma.TicketWhereInput {
-  return {
-    OR: [
-      { ownerUserId: user.id },
-      { order: { userId: user.id } },
-      { order: { buyerEmail: { equals: user.email, mode: 'insensitive' } } },
-    ],
-  };
+  const claims: Prisma.TicketWhereInput[] = [
+    { ownerUserId: user.id },
+    { order: { userId: user.id } },
+  ];
+  if (user.emailVerified) {
+    claims.push({ order: { buyerEmail: { equals: user.email, mode: 'insensitive' } } });
+  }
+  return { OR: claims };
 }
 
 /** Same rule as {@link myTicketsWhere}, applied to a ticket already loaded. */
@@ -73,11 +84,9 @@ export function ownsTicket(
   ticket: { ownerUserId: string | null; order: { userId: string | null; buyerEmail: string } },
   user: TicketOwnerIdentity
 ): boolean {
-  return (
-    ticket.ownerUserId === user.id ||
-    ticket.order.userId === user.id ||
-    ticket.order.buyerEmail.toLowerCase() === user.email.toLowerCase()
-  );
+  if (ticket.ownerUserId === user.id) return true;
+  if (ticket.order.userId === user.id) return true;
+  return user.emailVerified && ticket.order.buyerEmail.toLowerCase() === user.email.toLowerCase();
 }
 
 export type GroupableTicket = {

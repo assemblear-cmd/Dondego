@@ -1,6 +1,9 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
+import { getCurrentUser } from '@/lib/auth';
+import { claimIdentity } from '@/lib/authz';
+import { canViewOrderResult } from '@/lib/payments/order-access';
 import { formatMoney } from '@/lib/money';
 import { Card, Container, LinkButton } from '@/components/ui';
 
@@ -12,7 +15,7 @@ export const dynamic = 'force-dynamic';
 export default async function CheckoutResultPage({
   searchParams,
 }: {
-  searchParams: { order?: string; outcome?: string };
+  searchParams: { order?: string; outcome?: string; t?: string };
 }) {
   const orderId = searchParams.order;
   if (!orderId) notFound();
@@ -25,6 +28,19 @@ export default async function CheckoutResultPage({
     },
   });
   if (!order) notFound();
+
+  // Knowing the order id is not the same as having bought it: the id is handed
+  // to the buyer as a plain reference and rides through history and logs. The
+  // caller either owns the order or arrived on the signed link checkout issued.
+  // A stranger gets the same 404 as a made-up id, so this never confirms that
+  // an order exists.
+  const user = await getCurrentUser();
+  const viewer = user ? await claimIdentity(user) : null;
+  if (!canViewOrderResult(order, viewer, searchParams.t)) notFound();
+
+  // Carried onto the "refresh" link below so a guest waiting on the webhook
+  // does not lose the page by reloading it.
+  const resultToken = searchParams.t ? `&t=${encodeURIComponent(searchParams.t)}` : '';
 
   const isPaid = order.status === 'PAID' || order.status === 'paid';
   const isPending = order.status === 'PENDING';
@@ -63,7 +79,7 @@ export default async function CheckoutResultPage({
             <p className="text-body">
               We&apos;re waiting for the payment provider to confirm your payment. This usually
               takes a few seconds —{' '}
-              <Link href={`/checkout/result?order=${order.id}&outcome=success`} className="font-semibold text-coral">
+              <Link href={`/checkout/result?order=${order.id}&outcome=success${resultToken}`} className="font-semibold text-coral">
                 refresh
               </Link>{' '}
               to check again.

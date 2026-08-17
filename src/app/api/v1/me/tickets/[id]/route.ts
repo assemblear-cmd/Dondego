@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { errorHandler } from '@/lib/api-error';
-import { isAdmin, requireUser } from '@/lib/authz';
+import { claimIdentity, isAdmin, requireUser } from '@/lib/authz';
 import { ticketQrPayload } from '@/lib/tickets/tokens';
 import { ownsTicket } from '@/lib/tickets/my-tickets';
 
@@ -34,7 +34,8 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
       },
     });
 
-    if (!ticket || !(ownsTicket(ticket, user) || isAdmin(user))) {
+    const viewer = await claimIdentity(user);
+    if (!ticket || !(ownsTicket(ticket, viewer) || isAdmin(user))) {
       return NextResponse.json({ error: 'Ticket not found.' }, { status: 404 });
     }
 

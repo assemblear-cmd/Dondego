@@ -3,11 +3,13 @@ import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { eventLocationLine } from '@/lib/event-display';
 import { formatDateTime } from '@/lib/format';
+import { claimIdentity } from '@/lib/authz';
 import {
   groupTicketsByEvent,
   isTicketLive,
   myTicketsWhere,
   type TicketEventGroup,
+  type TicketOwnerIdentity,
 } from '@/lib/tickets/my-tickets';
 import { Card, LinkButton } from '@/components/ui';
 import { EventPosterThumb } from '@/components/organizer/EventPosterThumb';
@@ -19,7 +21,7 @@ export const dynamic = 'force-dynamic';
 
 type MyTicket = Awaited<ReturnType<typeof loadTickets>>[number];
 
-function loadTickets(user: { id: string; email: string }) {
+function loadTickets(user: TicketOwnerIdentity) {
   return prisma.ticket.findMany({
     where: myTicketsWhere(user),
     include: {
@@ -132,7 +134,9 @@ export default async function MyTicketsPage() {
   const locale = getLocale();
   const t = getDictionary(locale).tickets;
 
-  const tickets = await loadTickets(user);
+  // Guest purchases are matched by address, so the list needs to know whether
+  // this account has proven it owns that address.
+  const tickets = await loadTickets(await claimIdentity(user));
   const { upcoming, past } = groupTicketsByEvent(tickets);
 
   // Same shape as the empty events tab: one sentence, one button.

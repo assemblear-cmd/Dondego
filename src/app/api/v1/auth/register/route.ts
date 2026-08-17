@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { hashPassword, signToken } from '@/lib/auth';
 import { registerSchema } from '@/lib/validations';
 import { clientIp, consumeRateLimit, tooManyRequests } from '@/lib/rate-limit';
+import { sendVerificationEmail } from '@/lib/email/verification-email';
 
 // Mobile registration: same rules as /api/auth/register (`role` is visitor
 // or organizer only — registerSchema never accepts admin), token in the body
@@ -38,6 +39,11 @@ export async function POST(req: Request) {
 
   const passwordHash = await hashPassword(password);
   const user = await prisma.user.create({ data: { name, email, passwordHash, role } });
+
+  // Same as the web route: confirming the address is what later lets this
+  // account claim tickets and scanner invitations sent to it, and nothing else
+  // waits on the message arriving.
+  await sendVerificationEmail({ id: user.id, email: user.email });
 
   const sessionUser = {
     id: user.id,

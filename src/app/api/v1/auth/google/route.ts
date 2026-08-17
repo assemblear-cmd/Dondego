@@ -78,7 +78,22 @@ export async function POST(req: Request) {
   if (!user) {
     const passwordHash = await hashPassword(randomBytes(32).toString('hex'));
     user = await prisma.user.create({
-      data: { email, name: displayName, passwordHash, role: 'visitor' },
+      data: {
+        email,
+        name: displayName,
+        passwordHash,
+        role: 'visitor',
+        // Google vouched for the address above, so this account starts with the
+        // proof a verification click would have given it.
+        emailVerifiedAt: new Date(),
+      },
+    });
+  } else if (!user.emailVerifiedAt) {
+    // A password account reached through the same verified address earns that
+    // proof now — signing in with Google is as good as clicking the link.
+    user = await prisma.user.update({
+      where: { id: user.id },
+      data: { emailVerifiedAt: new Date() },
     });
   }
 

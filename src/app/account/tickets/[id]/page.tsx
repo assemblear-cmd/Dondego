@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import QRCode from 'qrcode';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
-import { isAdmin } from '@/lib/authz';
+import { claimIdentity, isAdmin } from '@/lib/authz';
 import { eventLocationLine } from '@/lib/event-display';
 import { qrPayloadForToken } from '@/lib/tickets/tokens';
 import { isTicketLive, ownsTicket } from '@/lib/tickets/my-tickets';
@@ -47,8 +47,10 @@ export default async function TicketDetailPage({ params }: { params: { id: strin
   if (!ticket) notFound();
 
   // An admin can open any ticket to settle a dispute at the door; everyone
-  // else only ever sees their own.
-  if (!ownsTicket(ticket, user) && !isAdmin(user)) notFound();
+  // else only ever sees their own. A guest purchase is claimed by address, so
+  // the claim waits on that address being verified.
+  const viewer = await claimIdentity(user);
+  if (!ownsTicket(ticket, viewer) && !isAdmin(user)) notFound();
 
   const live = isTicketLive(ticket.status);
   const qrSvg = live
