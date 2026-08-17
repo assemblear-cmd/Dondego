@@ -1,1 +1,59 @@
+name: Telegram poster
 
+# Publishes one event poster to @dondego_santiago every six hours.
+#
+# The schedule lives here rather than in vercel.json because the project is on
+# Vercel's Hobby plan, where cron jobs are capped at one run per day and a more
+# frequent expression fails the deployment outright. The target is still the
+# same protected Vercel function; only the trigger moved.
+#
+# Needs one repository secret: CRON_SECRET, matching the value in the Vercel
+# production environment.
+
+on:
+  schedule:
+    # 00:00, 06:00, 12:00 and 18:00 UTC — 20:00, 02:00, 08:00 and 14:00 in
+    # Santiago. GitHub queues scheduled runs on a best-effort basis, so a tick
+    # can land some minutes late or, under peak load, be skipped entirely.
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+# Two overlapping runs would post two events; let the one in flight finish.
+concurrency:
+  group: telegram-poster
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Publish one poster
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          ENDPOINT: https://dondego.cl/api/cron/telegram-poster
+        run: |
+          set -euo pipefail
+
+          if [ -z "${CRON_SECRET}" ]; then
+            echo "CRON_SECRET is not set in the repository secrets." >&2
+            exit 1
+          fi
+
+          # --retry covers a cold start or a transient 5xx. The endpoint posts
+          # at most one event per run and never records a failed send, so a
+          # retry cannot double-post.
+          status=$(curl --silent --show-error \
+            --header "Authorization: Bearer ${CRON_SECRET}" \
+            --max-time 120 --retry 2 --retry-delay 30 --retry-all-errors \
+            --output response.json --write-out '%{http_code}' \
+            "${ENDPOINT}")
+
+          echo "HTTP ${status}"
+          cat response.json
+          echo
+
+          if [ "${status}" != "200" ]; then
+            echo "Telegram poster endpoint failed." >&2
+            exit 1
+          fi
