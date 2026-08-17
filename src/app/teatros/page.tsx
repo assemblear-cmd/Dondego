@@ -1,8 +1,10 @@
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import { Container, Card, CoverPlaceholder } from '@/components/ui';
 import { formatDate, formatTime } from '@/lib/format';
 import { formatPriceLabel } from '@/lib/money';
 import { categoryEmoji } from '@/lib/categories';
+import { showDetailHref } from '@/lib/event-href';
 import { getTheatersWithShows } from '@/lib/data/shows';
 import { getLocale } from '@/i18n/getLocale';
 import { getDictionary } from '@/i18n/config';
@@ -85,7 +87,14 @@ export default async function TeatrosPage() {
                       ) : (
                         <p className="mt-1 text-sm font-medium text-muted">{t.tba}</p>
                       )}
-                      <h3 className="mt-1 line-clamp-2 font-semibold leading-snug text-ink">{s.title}</h3>
+                      {/* The card opens the show's page on DondeGO; that page
+                          carries the link out to the theater's own site. */}
+                      <Link
+                        href={showDetailHref(s.id)}
+                        className="mt-1 line-clamp-2 font-semibold leading-snug text-ink no-underline hover:text-coral hover:underline"
+                      >
+                        {s.title}
+                      </Link>
                       {s.venue && (
                         <p className="line-clamp-1 text-sm text-muted" title={s.venue}>
                           {s.venue}
@@ -99,14 +108,12 @@ export default async function TeatrosPage() {
                           })}
                         </span>
                         {s.sourceUrl && (
-                          <a
-                            href={s.sourceUrl}
-                            target="_blank"
-                            rel="noreferrer"
+                          <Link
+                            href={showDetailHref(s.id)}
                             className="text-sm font-medium text-coral no-underline hover:underline"
                           >
                             {t.tickets} →
-                          </a>
+                          </Link>
                         )}
                       </div>
                     </div>
