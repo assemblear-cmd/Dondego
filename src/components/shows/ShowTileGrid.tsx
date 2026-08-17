@@ -2,6 +2,7 @@ import type { Locale } from '@/i18n/config';
 import { isEventCategory } from '@/lib/data/shows';
 import { hasDirectLink } from '@/lib/data/showQuery';
 import { isNativeListedShow } from '@/lib/mobile/events';
+import { listedShowHref } from '@/lib/event-href';
 import { formatTime } from '@/lib/format';
 import { formatPriceLabel } from '@/lib/money';
 import type { EventCategory } from '@/lib/taxonomy';
@@ -79,9 +80,10 @@ function primaryCategory(show: TileShow): EventCategory {
 }
 
 export function ShowTileGrid({ activeCategory, freeLabel, locale, shows, tbaLabel }: ShowTileGridProps) {
-  // A tile has to open the event itself. Anything without its own link is left
-  // out rather than dropped on a venue homepage; the listing queries already
-  // exclude those, so this is the last line of defence.
+  // A tile opens the event's page on DondeGO, which is in turn what links out
+  // to the source. A listing with no link back to a source has nothing for
+  // that page to offer, so it stays out of the grid; the listing queries
+  // already exclude those, and this is the last line of defence.
   const linked = shows.filter(hasDirectLink);
   const placements = planTiles(linked.length);
 
@@ -89,7 +91,6 @@ export function ShowTileGrid({ activeCategory, freeLabel, locale, shows, tbaLabe
     <div className={TILE_GRID_CLASS}>
       {linked.map((show, index) => {
         const category = activeCategory ?? primaryCategory(show);
-        const href = show.sourceUrl!;
         const priceLabel = formatPriceLabel(show.priceCents, show.currency, {
           freeLabel,
           fallbackText: show.priceText,
@@ -100,8 +101,7 @@ export function ShowTileGrid({ activeCategory, freeLabel, locale, shows, tbaLabe
         return (
           <Tile
             key={show.id}
-            href={href}
-            external={href.startsWith('http')}
+            href={listedShowHref(show)}
             className={placements[index].className}
             prominent={placements[index].prominent}
             title={show.title}

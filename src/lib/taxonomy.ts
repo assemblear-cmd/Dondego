@@ -46,6 +46,7 @@ export const LOCATION_CATEGORIES = [
   'universidad', //         университет
   'bar', //                 бар
   'club', //                клуб
+  'club-de-comedia', //     комедийный клуб / stand-up
   'cine', //                кинотеатр / кинозал
   'estadio', //             стадион
   'centro-deportivo', //    спортивный центр
@@ -164,6 +165,7 @@ const VENUE_KIND_EVENT_CATEGORY: [LocationCategory, EventCategory][] = [
   ['sala-de-conciertos', 'concierto'],
   ['arena', 'concierto'],
   ['estadio', 'deportes'],
+  ['club-de-comedia', 'comedia'],
   ['club', 'fiesta-y-vida-nocturna'],
   ['bar', 'fiesta-y-vida-nocturna'],
   ['museo', 'exposicion'],
@@ -190,7 +192,13 @@ export function venueKindCategory(categories: readonly string[] = []): EventCate
  * Everything else in VENUE_KIND_EVENT_CATEGORY stays a last resort: a theater
  * also hosts concerts, a cultural centre hosts anything.
  */
-const SINGLE_PURPOSE_VENUE_KINDS: LocationCategory[] = ['cine', 'centro-deportivo', 'hipodromo'];
+const SINGLE_PURPOSE_VENUE_KINDS: LocationCategory[] = [
+  'cine',
+  'centro-deportivo',
+  'hipodromo',
+  // A stand-up room programmes stand-up, whatever a given set is billed as.
+  'club-de-comedia',
+];
 
 function decisiveVenueCategory(categories: readonly string[] = []): EventCategory | undefined {
   const kind = SINGLE_PURPOSE_VENUE_KINDS.find((candidate) => categories.includes(candidate));
