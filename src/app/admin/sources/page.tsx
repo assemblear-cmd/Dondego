@@ -1,5 +1,6 @@
 import { Card } from '@/components/ui';
 import { AddSourceForm } from '@/components/admin/AddSourceForm';
+import { ScanAllSourcesButton, ScanSourceButton } from '@/components/admin/ScanSourcesButton';
 import { formatDateTime } from '@/lib/format';
 import { getHiddenShowCounts, getSourceHealth, isProblem, type SourceStatus } from '@/lib/data/sourceHealth';
 
@@ -40,13 +41,16 @@ export default async function AdminSourcesPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        {/* flex-1 lets the heading absorb the free space so the two actions sit
+            together on the right; the open Add-source form still wraps below. */}
+        <div className="min-w-[18rem] flex-1">
           <h1 className="text-2xl font-bold text-ink">Sources</h1>
           <p className="mt-1 text-sm text-muted">
             Scrape health per venue, {formatDateTime(report.generatedAt)}. A source counts as stale
             after {report.staleHours}h without a successful run; the scrape cron runs daily at 06:00 UTC.
           </p>
         </div>
+        <ScanAllSourcesButton />
         <AddSourceForm />
       </div>
 
@@ -68,7 +72,7 @@ export default async function AdminSourcesPage() {
       )}
 
       <Card className="overflow-x-auto">
-        <table className="w-full min-w-[46rem] text-sm">
+        <table className="w-full min-w-[52rem] text-sm">
           <thead className="border-b border-ink/10 text-left text-xs uppercase tracking-wide text-muted">
             <tr>
               <th className="px-4 py-3 font-semibold">Source</th>
@@ -77,6 +81,7 @@ export default async function AdminSourcesPage() {
               <th className="px-4 py-3 text-right font-semibold">Listed</th>
               <th className="px-4 py-3 text-right font-semibold">No link</th>
               <th className="px-4 py-3 text-right font-semibold">Unseen</th>
+              <th className="px-4 py-3 text-right font-semibold">Scan</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-ink/5">
@@ -104,6 +109,11 @@ export default async function AdminSourcesPage() {
                 <td className="px-4 py-3 text-right font-semibold text-ink">{s.listable}</td>
                 <td className="px-4 py-3 text-right text-muted">{s.missingSourceUrl || '—'}</td>
                 <td className="px-4 py-3 text-right text-muted">{s.unseen || '—'}</td>
+                <td className="px-4 py-3">
+                  <div className="flex flex-col items-end">
+                    <ScanSourceButton slug={s.slug} />
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>

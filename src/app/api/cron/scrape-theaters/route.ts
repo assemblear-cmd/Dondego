@@ -27,6 +27,7 @@ export async function GET(req: NextRequest) {
       theaters: acc.theaters + 1,
       found: acc.found + r.found,
       upserted: acc.upserted + r.upserted,
+      created: acc.created + r.created,
       skippedLinkless: acc.skippedLinkless + r.skippedLinkless,
       failed: acc.failed + (r.ok ? 0 : 1),
       // Prices as checked against each source's own wording. A non-zero
@@ -41,6 +42,7 @@ export async function GET(req: NextRequest) {
       theaters: 0,
       found: 0,
       upserted: 0,
+      created: 0,
       skippedLinkless: 0,
       failed: 0,
       priceOk: 0,
