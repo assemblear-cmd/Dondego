@@ -1,52 +1,33 @@
 import { prisma } from '@/lib/prisma';
 import { hasDirectLink } from '@/lib/data/showQuery';
 import { amountToMinorUnits } from '@/lib/money';
+import { MONTHS_ES, isoToInstant, santiagoTime } from '@/lib/scrapers/dates';
+import {
+  asArray,
+  decodeEntities,
+  htmlText,
+  metaContent,
+  parseClpAmount,
+  stripTags,
+} from '@/lib/scrapers/html';
+import { fetchJson, fetchText, mapLimit } from '@/lib/scrapers/http';
 import {
   auditScrapedPrice,
   emptyPriceAuditTally,
   type PriceAuditTally,
 } from '@/lib/scrapers/priceAudit';
+import { puntoTicketScraper } from '@/lib/scrapers/puntoticket';
+import { ticketmasterScraper } from '@/lib/scrapers/ticketmaster';
+import type { ScrapedShow, TheaterScraper } from '@/lib/scrapers/types';
 import { eventCategoriesFrom, normalizeEventCategories } from '@/lib/taxonomy';
 
-// A single repertoire entry as pulled from a theater's site, before it is
-// persisted as a Show row.
-export interface ScrapedShow {
-  externalId: string;
-  title: string;
-  description?: string | null;
-  startsAt?: Date | null;
-  endsAt?: Date | null;
-  venue?: string | null;
-  category?: string | null;
-  // Controlled event-type slugs (see src/lib/taxonomy.ts). Optional: when an
-  // adapter omits it — or only manages `otros` — runScrape derives it from
-  // every signal the listing and its source carry.
-  categories?: string[] | null;
-  // schema.org @type values as published by the source ("MusicEvent"). Kept so
-  // a source that says what its events are is believed over guesswork.
-  schemaTypes?: string[] | null;
-  priceText?: string | null;
-  priceCents?: number | null;
-  currency?: string;
-  sourceUrl?: string | null;
-  imageUrl?: string | null;
-}
-
-export interface TheaterScraper {
-  key: string;
-  fetchShows(theater: { website: string; eventSources?: string[] }): Promise<ScrapedShow[]>;
-}
+export type { ScrapedShow, TheaterScraper } from '@/lib/scrapers/types';
 
 // ---- Generic JSON-LD Event extractor --------------------------------------
 // Many theater / ticketing sites embed schema.org Event data in
 // <script type="application/ld+json">. This pulls those out and is the default
 // strategy a per-theater adapter reuses by pointing it at a cartelera URL.
 // Sites without JSON-LD yield [] until a bespoke parser is added.
-
-function asArray<T>(v: T | T[] | undefined | null): T[] {
-  if (v == null) return [];
-  return Array.isArray(v) ? v : [v];
-}
 
 function parsePrice(offers: any): { priceCents: number | null; priceText: string | null; currency: string } {
   const offer = asArray(offers)[0];
@@ -112,16 +93,7 @@ export function extractJsonLdEventsFromHtml(html: string, pageUrl: string): Scra
 }
 
 export async function extractJsonLdEvents(pageUrl: string): Promise<ScrapedShow[]> {
-  const res = await fetch(pageUrl, {
-    headers: {
-      'user-agent': 'AfishaBot/1.0 (+https://expresscarwash.cl; theater repertoire aggregator)',
-    },
-    cache: 'no-store',
-    // A hung host must never stall the whole scan.
-    signal: AbortSignal.timeout(15000),
-  });
-  if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${pageUrl}`);
-  return extractJsonLdEventsFromHtml(await res.text(), pageUrl);
+  return extractJsonLdEventsFromHtml(await fetchText(pageUrl), pageUrl);
 }
 
 // ---- Generic JSON-LD fallback adapter ---------------------------------------
@@ -163,80 +135,6 @@ export const genericJsonLdScraper: TheaterScraper = {
 // type, exposed read-only at /wp-json/wp/v2/shows. One API call (no per-show
 // page fetches): title / venue / category / image come straight from the REST
 // item, and the function date is parsed from the Spanish text in content.
-
-const MONTHS_ES: Record<string, number> = {
-  enero: 0, febrero: 1, marzo: 2, abril: 3, mayo: 4, junio: 5,
-  julio: 6, agosto: 7, septiembre: 8, setiembre: 8, octubre: 9, noviembre: 10, diciembre: 11,
-};
-
-// Repertoire dates scraped from theater sites are Santiago wall-clock times.
-// `new Date(y, mo, d, ...)` would interpret them in the *host* timezone (UTC on
-// Vercel), shifting every showtime by Chile's offset. santiagoTime() pins the
-// components to America/Santiago and returns the matching UTC instant; the zone
-// offset is read via Intl, so CLT (−04) / CLST (−03) DST is handled with no
-// hardcoded value.
-const SANTIAGO_TZ = 'America/Santiago';
-
-function santiagoOffsetMs(utcMs: number): number {
-  // (Santiago wall-clock reading of this instant) − (its UTC reading) = offset.
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: SANTIAGO_TZ,
-    hourCycle: 'h23',
-    year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', second: '2-digit',
-  }).formatToParts(new Date(utcMs));
-  const f = (type: string) => {
-    const p = parts.find((x) => x.type === type);
-    return p ? parseInt(p.value, 10) : 0;
-  };
-  return Date.UTC(f('year'), f('month') - 1, f('day'), f('hour'), f('minute'), f('second')) - utcMs;
-}
-
-function santiagoTime(year: number, month: number, day: number, hh = 0, mm = 0): Date {
-  // Treat the components as UTC, then subtract Santiago's offset at that instant
-  // to land on the UTC instant whose Santiago wall clock matches the input.
-  const asUtc = Date.UTC(year, month, day, hh, mm);
-  return new Date(asUtc - santiagoOffsetMs(asUtc));
-}
-
-// schema.org dates are ISO 8601, but theater feeds often omit the timezone
-// (e.g. GAM emits "2026-10-02T19:30:00"). A string carrying an offset (Z or
-// ±hh:mm) is an absolute instant; an offset-less one is the venue's Santiago
-// wall-clock time, so anchor it there rather than let `new Date()` read it in
-// the host timezone.
-function isoToInstant(value: string): Date | null {
-  const s = value.trim();
-  if (/(?:[zZ]|[+-]\d{2}:?\d{2})$/.test(s)) {
-    const d = new Date(s);
-    return isNaN(d.getTime()) ? null : d;
-  }
-  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);
-  if (!m) {
-    const d = new Date(s);
-    return isNaN(d.getTime()) ? null : d;
-  }
-  return santiagoTime(+m[1], +m[2] - 1, +m[3], m[4] ? +m[4] : 0, m[5] ? +m[5] : 0);
-}
-
-function decodeEntities(s: string): string {
-  return s
-    .replace(/&amp;|&#0?38;/g, '&')
-    .replace(/&#8211;/g, '–')
-    .replace(/&#8212;/g, '—')
-    .replace(/&#8220;|&#8221;|&quot;/g, '"')
-    .replace(/&#8217;|&#8216;|&#39;/g, "'")
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&aacute;/g, 'á').replace(/&eacute;/g, 'é').replace(/&iacute;/g, 'í')
-    .replace(/&oacute;/g, 'ó').replace(/&uacute;/g, 'ú').replace(/&ntilde;/g, 'ñ')
-    .replace(/&lt;/g, '<').replace(/&gt;/g, '>')
-    .replace(/<[^>]+>/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-function stripTags(s: string): string {
-  return s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-}
 
 // Earliest upcoming "DD de MMMM [de YYYY]" date in the text. Year is inferred
 // when omitted; an evening (19:00) function time is assumed.
@@ -327,13 +225,7 @@ function parseMunicipalDate(html: string): Date | null {
 
 async function fetchShowPageMeta(url: string): Promise<{ imageUrl: string | null; startsAt: Date | null }> {
   try {
-    const res = await fetch(url, {
-      headers: { 'user-agent': 'AfishaBot/1.0 (+https://expresscarwash.cl)' },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!res.ok) return { imageUrl: null, startsAt: null };
-    const html = await res.text();
+    const html = await fetchText(url, { timeoutMs: 8000 });
     const ogImg =
       html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i)?.[1] ??
       html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i)?.[1] ??
@@ -350,28 +242,12 @@ async function fetchShowPageMeta(url: string): Promise<{ imageUrl: string | null
   }
 }
 
-async function mapLimit<T>(items: T[], limit: number, fn: (item: T) => Promise<void>): Promise<void> {
-  let i = 0;
-  const worker = async () => {
-    while (i < items.length) {
-      const idx = i++;
-      await fn(items[idx]);
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
-}
-
 export const municipalScraper: TheaterScraper = {
   key: 'municipal',
   async fetchShows(theater) {
     const base = theater.website.replace(/\/+$/, '');
     const url = `${base}/wp-json/wp/v2/shows?per_page=60&_embed`;
-    const res = await fetch(url, {
-      headers: { 'user-agent': 'AfishaBot/1.0 (+https://expresscarwash.cl)' },
-      cache: 'no-store',
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${url}`);
-    const items: any[] = await res.json();
+    const items = await fetchJson<any[]>(url);
 
     const shows: ScrapedShow[] = [];
     for (const it of items) {
@@ -438,13 +314,7 @@ const GAM_EXCLUDED_SLUG = /\/(?:historico|convocatoria[a-z0-9-]*)\/?$/i;
 
 async function gamDiscoverShowUrls(discipline: string): Promise<string[]> {
   const listUrl = `https://gam.cl/es/que-hacer-en-gam/${discipline}/`;
-  const res = await fetch(listUrl, {
-    headers: { 'user-agent': 'AfishaBot/1.0 (+https://expresscarwash.cl)' },
-    cache: 'no-store',
-    signal: AbortSignal.timeout(10000),
-  });
-  if (!res.ok) return [];
-  const html = await res.text();
+  const html = await fetchText(listUrl, { timeoutMs: 10000 });
   const re = new RegExp(`https://gam\\.cl/es/que-hacer-en-gam/${discipline}/[a-z0-9-]+/?`, 'gi');
   const urls = new Set<string>();
   for (const m of html.matchAll(re)) {
@@ -508,13 +378,7 @@ export const gamScraper: TheaterScraper = {
     await mapLimit([...byUrl.keys()], 6, async (url) => {
       let html = '';
       try {
-        const res = await fetch(url, {
-          headers: { 'user-agent': 'AfishaBot/1.0 (+https://expresscarwash.cl; theater repertoire aggregator)' },
-          cache: 'no-store',
-          signal: AbortSignal.timeout(10000),
-        });
-        if (!res.ok) return;
-        html = await res.text();
+        html = await fetchText(url, { timeoutMs: 10000 });
       } catch {
         return; // a single broken detail page never blocks the others
       }
@@ -549,29 +413,6 @@ interface LasCondesCard {
   category: string | null;
   dateText: string | null;
   imageUrl: string | null;
-}
-
-function htmlText(html: string): string {
-  return decodeEntities(
-    html
-      .replace(/<br\s*\/?>/gi, '\n')
-      .replace(/<\/p>/gi, '\n')
-      .replace(/<[^>]+>/g, ' ')
-  );
-}
-
-function metaContent(html: string, key: string): string | null {
-  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const before = new RegExp(
-    `<meta[^>]+(?:property|name)=["']${escaped}["'][^>]+content=["']([^"']*)["']`,
-    'i'
-  );
-  const after = new RegExp(
-    `<meta[^>]+content=["']([^"']*)["'][^>]+(?:property|name)=["']${escaped}["']`,
-    'i'
-  );
-  const value = html.match(before)?.[1] ?? html.match(after)?.[1];
-  return value ? decodeEntities(value) : null;
 }
 
 function firstClassText(html: string, className: string): string | null {
@@ -644,19 +485,6 @@ function lasCondesJsonLdEvents(html: string): any[] {
   return events;
 }
 
-function parseClpAmount(value: unknown): number | null {
-  if (typeof value === 'number') return isFinite(value) ? value : null;
-  if (typeof value !== 'string') return null;
-  const raw = value.trim();
-  if (!raw) return null;
-  const cleaned = raw.replace(/[^\d,.-]/g, '');
-  const normalized = /^\d{1,3}(?:\.\d{3})+(?:,\d+)?$/.test(cleaned)
-    ? cleaned.replace(/\./g, '').replace(',', '.')
-    : cleaned.replace(',', '.');
-  const n = parseFloat(normalized);
-  return isFinite(n) ? n : null;
-}
-
 function lasCondesPrice(events: any[]): { priceCents: number | null; priceText: string | null } {
   for (const ev of events) {
     const offer = asArray(ev?.offers)[0];
@@ -696,25 +524,12 @@ export const lasCondesScraper: TheaterScraper = {
   async fetchShows(theater) {
     const base = theater.website.replace(/\/+$/, '');
     const listUrl = `${base}/estrenos/`;
-    const res = await fetch(listUrl, {
-      headers: { 'user-agent': 'AfishaBot/1.0 (+https://expresscarwash.cl)' },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(12000),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${listUrl}`);
-
-    const cards = parseLasCondesCards(await res.text());
+    const cards = parseLasCondesCards(await fetchText(listUrl, { timeoutMs: 12000 }));
     const shows: ScrapedShow[] = [];
 
     await mapLimit(cards, 6, async (card) => {
       try {
-        const detailRes = await fetch(card.url, {
-          headers: { 'user-agent': 'AfishaBot/1.0 (+https://expresscarwash.cl)' },
-          cache: 'no-store',
-          signal: AbortSignal.timeout(12000),
-        });
-        if (!detailRes.ok) return;
-        const html = await detailRes.text();
+        const html = await fetchText(card.url, { timeoutMs: 12000 });
         const events = lasCondesJsonLdEvents(html);
         const description = metaContent(html, 'og:description') ?? metaContent(html, 'description');
         const content = html.match(/<div id=["']content_principal["'][^>]*>([\s\S]*?)<\/div>\s*<\/div>/i)?.[1] ?? html;
@@ -798,15 +613,9 @@ export const teatroUcScraper: TheaterScraper = {
       const url = `${TEATROUC_API}?per_page=50&page=${page}&start_date=${today}`;
       let data: any;
       try {
-        const res = await fetch(url, {
-          headers: { 'user-agent': 'AfishaBot/1.0 (+https://expresscarwash.cl)' },
-          cache: 'no-store',
-          signal: AbortSignal.timeout(15000),
-        });
-        if (!res.ok) break; // TEC 400s past the last page
-        data = await res.json();
+        data = await fetchJson<any>(url);
       } catch {
-        break;
+        break; // TEC 400s past the last page
       }
       totalPages = Number(data?.total_pages) || 1;
       for (const ev of Array.isArray(data?.events) ? data.events : []) {
@@ -851,6 +660,10 @@ export const SCRAPERS: Record<string, TheaterScraper> = {
   gam: gamScraper,
   lascondes: lasCondesScraper,
   teatrouc: teatroUcScraper,
+  // Ticketeras: national sellers, filtered down to Santiago. See
+  // scrapers/puntoticket.ts and scrapers/ticketmaster.ts.
+  puntoticket: puntoTicketScraper,
+  ticketmaster: ticketmasterScraper,
   jsonld: genericJsonLdScraper,
 };
 
