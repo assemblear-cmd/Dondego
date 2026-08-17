@@ -95,7 +95,27 @@
     "filteredBy": "Filtrado por",
     "inCity": "en {city}",
     "thisWeekend": "este fin de semana",
-    "fromDate": "desde {date}"
+    "fromDate": "desde {date}",
+    "categoriesAria": "Filtrar resultados por categoría",
+    "allCategories": "Todos",
+    "emptyTitle": "Ningún evento coincide con tu búsqueda.",
+    "emptyText": "Prueba con otras palabras, otra fecha o otra categoría.",
+    "free": "Gratis",
+    "tba": "Fecha por confirmar"
+  },
+  "showDetail": {
+    "when": "Cuándo",
+    "where": "Dónde",
+    "price": "Precio",
+    "about": "Sobre el evento",
+    "organizedBy": "Organiza {name}",
+    "sourceCta": "Comprar entradas en {site}",
+    "sourceCtaGeneric": "Ir al sitio del evento",
+    "sourceNote": "Este evento se publica y se vende en {site}. DondeGO no gestiona la venta ni el ingreso.",
+    "priceUnknown": "Precio por confirmar",
+    "free": "Gratis",
+    "tba": "Fecha por confirmar",
+    "backToListings": "Ver toda la cartelera"
   },
   "eventDetail": {
     "organizedBy": "Organizado por {name}",
