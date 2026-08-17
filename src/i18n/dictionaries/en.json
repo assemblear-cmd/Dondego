@@ -95,7 +95,27 @@
     "filteredBy": "Filtered by",
     "inCity": "in {city}",
     "thisWeekend": "this weekend",
-    "fromDate": "from {date}"
+    "fromDate": "from {date}",
+    "categoriesAria": "Filter results by category",
+    "allCategories": "All",
+    "emptyTitle": "No events match your search.",
+    "emptyText": "Try other words, another date or another category.",
+    "free": "Free",
+    "tba": "Date TBA"
+  },
+  "showDetail": {
+    "when": "When",
+    "where": "Where",
+    "price": "Price",
+    "about": "About this event",
+    "organizedBy": "By {name}",
+    "sourceCta": "Get tickets on {site}",
+    "sourceCtaGeneric": "Go to the event site",
+    "sourceNote": "This event is published and sold on {site}. DondeGO does not handle the sale or entry.",
+    "priceUnknown": "Price TBA",
+    "free": "Free",
+    "tba": "Date TBA",
+    "backToListings": "See all listings"
   },
   "eventDetail": {
     "organizedBy": "Organized by {name}",

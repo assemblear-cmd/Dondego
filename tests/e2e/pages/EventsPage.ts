@@ -8,9 +8,13 @@ export class EventsPage {
     await this.page.goto('/events' + qs);
   }
 
-  /** All EventCard anchor elements on the page. */
+  /**
+   * Every result card. Results come from both catalogues — scraped listings
+   * open /shows/<id>, native events /events/<id> — and to a searcher they are
+   * the same thing, so both count.
+   */
   eventCards(): Locator {
-    return this.page.locator('main a[href^="/events/"]');
+    return this.page.locator('main a[href^="/shows/"], main a[href^="/events/"]');
   }
 
   /** Click the nth event card (0-indexed). */

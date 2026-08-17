@@ -13,56 +13,80 @@ test.describe('Search', () => {
     await expect(page).toHaveURL(/\/events/, { timeout: 10000 });
   });
 
-  test('searching by city returns at least 1 result on /events', async ({ page }) => {
-    const home = new HomePage(page);
-    await home.goto();
-
-    // The seed data has events in "New York" — search for a partial city name
-    await home.search({ city: 'New' });
-
-    await expect(page).toHaveURL(/\/events\?.*city=New/, { timeout: 10000 });
-
-    const events = new EventsPage(page);
-    const count = await events.resultsCount();
-    expect(count).toBeGreaterThanOrEqual(1);
-  });
-
-  test('searching by keyword returns results on /events', async ({ page }) => {
-    const home = new HomePage(page);
-    await home.goto();
-
-    // Use a generic term likely present across seed events
-    await home.search({ query: 'event' });
-
-    await expect(page).toHaveURL(/\/events/, { timeout: 10000 });
-
-    // The page heading always shows "N events" — just verify we rendered
-    const events = new EventsPage(page);
-    await expect(page.locator('h1').first()).toBeVisible({ timeout: 10000 });
-  });
-
-  test('category chip navigation lands on /events?category=<slug>', async ({ page }) => {
+  test('an unfiltered search lists the catalogue', async ({ page }) => {
     const events = new EventsPage(page);
     await events.goto();
 
-    // CategoryFilter renders links for each category slug.
-    // Click the "Music" chip (text: "🎵 Music")
-    await page.getByRole('link', { name: /Music/i }).first().click();
+    // Both catalogues are searched, and the aggregator alone carries hundreds
+    // of Santiago listings — an empty results page here means the search is
+    // querying the wrong table again.
+    expect(await events.resultsCount()).toBeGreaterThan(0);
+  });
 
-    await expect(page).toHaveURL(/\/events\?category=music/, { timeout: 10000 });
+  test('searching by keyword narrows the results without emptying them', async ({ page }) => {
+    const events = new EventsPage(page);
+    await events.goto();
+    const all = await events.resultsCount();
 
-    // Heading should render "N event(s)"
+    await events.goto({ query: 'concierto' });
+    const narrowed = await events.resultsCount();
+
+    expect(narrowed).toBeGreaterThan(0);
+    expect(narrowed).toBeLessThanOrEqual(all);
     await expect(page.locator('h1').first()).toBeVisible({ timeout: 10000 });
   });
 
-  test('"All" category chip removes the category filter', async ({ page }) => {
-    // Start with a category filter active
+  test('accents are not part of the query: "sinfonica" reaches "Sinfónica"', async ({ page }) => {
+    const events = new EventsPage(page);
+
+    await events.goto({ query: 'sinfonica' });
+    const bare = await events.resultsCount();
+    await events.goto({ query: 'sinfónica' });
+    const accented = await events.resultsCount();
+
+    expect(bare).toBeGreaterThan(0);
+    expect(accented).toBe(bare);
+  });
+
+  test('every result opens a page on DondeGO, not the ticketing site', async ({ page }) => {
+    const events = new EventsPage(page);
+    await events.goto({ query: 'concierto' });
+
+    const hrefs = await events
+      .eventCards()
+      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href') ?? ''));
+
+    expect(hrefs.length).toBeGreaterThan(0);
+    for (const href of hrefs) {
+      expect(href).toMatch(/^\/(shows|events)\//);
+    }
+  });
+
+  test('category chip navigation filters by that category', async ({ page }) => {
+    const events = new EventsPage(page);
+    await events.goto();
+
+    // The category strip links with taxonomy slugs (concierto, obra-de-teatro…).
+    await page.locator('nav a[href*="category="]').first().click();
+
+    await expect(page).toHaveURL(/\/events\?.*category=/, { timeout: 10000 });
+    await expect(page.locator('h1').first()).toBeVisible({ timeout: 10000 });
+  });
+
+  test('the "all" chip removes the category filter', async ({ page }) => {
+    const events = new EventsPage(page);
+    await events.goto({ category: 'concierto' });
+
+    await page.locator('nav a[href="/events"]').first().click();
+
+    await expect(page).toHaveURL(/\/events$/, { timeout: 10000 });
+  });
+
+  test('a legacy category link still lands on results', async ({ page }) => {
+    // The homepage strips still link with the old vocabulary.
     const events = new EventsPage(page);
     await events.goto({ category: 'music' });
 
-    // CategoryFilter renders "✨ All" chip linking to /events (no params)
-    await page.getByRole('link', { name: /All/i }).first().click();
-
-    await expect(page).toHaveURL(/\/events$/, { timeout: 10000 });
+    expect(await events.resultsCount()).toBeGreaterThan(0);
   });
 });

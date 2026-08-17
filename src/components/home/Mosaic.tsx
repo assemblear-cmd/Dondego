@@ -4,31 +4,9 @@ import { TILE_GRID_CLASS, planTiles } from '@/components/shows/tileLayout';
 import { getLocale } from '@/i18n/getLocale';
 import { eventCategoryLabel, getHomeNav } from '@/i18n/homeNav';
 import { isEventCategory, type ListedShow } from '@/lib/data/shows';
+import { EVENT_CATEGORY_EMOJI } from '@/lib/event-categories';
+import { eventDetailHref, listedShowHref } from '@/lib/event-href';
 import type { PromotedTile } from '@/lib/promotion/homepage';
-import type { EventCategory } from '@/lib/taxonomy';
-
-const EVENT_CATEGORY_EMOJI: Record<EventCategory, string> = {
-  concierto: '🎵',
-  festival: '🎉',
-  exposicion: '🖼️',
-  charla: '🎤',
-  'obra-de-teatro': '🎭',
-  'evento-interactivo': '🕹️',
-  comedia: '😄',
-  'fiesta-y-vida-nocturna': '🌃',
-  networking: '🤝',
-  negocios: '💼',
-  tecnologia: '💻',
-  gastronomia: '🍽️',
-  'curso-taller': '🛠️',
-  'salud-y-bienestar': '🧘',
-  deportes: '⚽',
-  familia: '👨‍👩‍👧',
-  cine: '🎬',
-  beneficencia: '💗',
-  'religion-espiritualidad': '🕯️',
-  otros: '🎟️',
-};
 
 // Eight tiles is the shortest mosaic the 9-column grid can close while still
 // opening with the hero. Paid placements only cover positions 1..7 (see
@@ -68,7 +46,7 @@ export function Mosaic({
               return (
                 <Tile
                   key={`promo-${promo.position}`}
-                  href={`/events/${promo.eventId}`}
+                  href={eventDetailHref(promo.eventId)}
                   className={span}
                   prominent={prominent}
                   title={promo.title}
@@ -92,8 +70,7 @@ export function Mosaic({
             return (
               <Tile
                 key={show.id}
-                href={show.sourceUrl ?? '/teatros'}
-                external={!!show.sourceUrl}
+                href={listedShowHref(show)}
                 className={span}
                 prominent={prominent}
                 title={show.title}
