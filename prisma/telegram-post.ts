@@ -3,8 +3,9 @@ import { PrismaClient } from '@prisma/client';
 import { getChat, getMe, readTelegramCredentials } from '../src/lib/telegram/client';
 import { runTelegramPoster } from '../src/lib/telegram/poster';
 
-// Manual runner for the Telegram poster — the same code path the 6-hourly cron
-// takes, so a dry run here is an honest preview of what the channel will get.
+// Runner for the Telegram poster. This is also what the 6-hourly schedule in
+// .github/workflows/telegram-poster.yml executes on its runner, so a dry run
+// here is an honest preview of what the channel will get.
 //
 //   npm run telegram:post -- --dry-run   # pick and render, post nothing
 //   npm run telegram:post                # publish one poster
