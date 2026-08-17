@@ -179,10 +179,28 @@ npm run dev               # http://localhost:3000
 | `npm run db:scrape` | Pull every active source's repertoire into `Show` |
 | `npm run db:cleanup-events` | Delete listings that are over or have no direct event link (`--dry-run` to preview) |
 | `npm run db:audit-weekend` | Read‑only diff: what the sources list this weekend vs. what is stored |
+| `npm run telegram:post` | Publish one event poster to the Telegram channel (`-- --dry-run` to preview, `-- --check` to verify the bot reaches the channel) |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | Next.js ESLint |
 | `npm test` | Vitest unit tests |
 | `npm run test:e2e` | Playwright E2E (auto‑starts a server on :3100) |
+
+### Scheduled jobs
+
+| Job | Runs on | Schedule | Entry point |
+|---|---|---|---|
+| Theater scraper | Vercel Cron (`vercel.json`) | 06:00 UTC daily | `GET /api/cron/scrape-theaters`, `Bearer $CRON_SECRET` |
+| Past-event cleanup | Vercel Cron (`vercel.json`) | 06:30 UTC daily | `GET /api/cron/cleanup-events`, `Bearer $CRON_SECRET` |
+| Ticket emails | Vercel Cron (`vercel.json`) | 07:00 UTC daily | `GET /api/cron/ticket-emails`, `Bearer $CRON_SECRET` |
+| Telegram channel poster | GitHub Actions (`.github/workflows/telegram-poster.yml`) | every 6 hours | `npm run telegram:post` on the runner |
+
+The Telegram poster is deliberately **not** an HTTP route: Vercel's Hobby plan
+rejects a deployment whose cron fires more than once a day, so the schedule had
+to live in GitHub Actions, and the workflow runs the poster itself
+(`npm ci` → `npx prisma generate` → `npm run telegram:post`) instead of calling
+back into the site. It reads `DATABASE_URL`, `TELEGRAM_BOT_TOKEN` and
+`TELEGRAM_CHANNEL_ID` from repository secrets, and can be re-run by hand from
+the Actions tab (with an optional dry-run input) — no `CRON_SECRET` involved.
 
 > **Schema changes ship separately from code.** This project uses `prisma db push`,
 > not migrations, so a new column in `schema.prisma` does not reach the deployed
