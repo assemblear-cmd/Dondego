@@ -151,6 +151,34 @@ export async function canScanEvent(
   return { allowed, eventOrganizerId: event.organizerId };
 }
 
+/**
+ * One event, resolved for a scanner that already knows which door it stands
+ * at (the organizer console links straight into it with the event in hand).
+ *
+ * Deliberately not `scannableEvents(...).find(...)`: that list feeds the
+ * picker, so it carries published events only, and an organizer opening the
+ * scanner for an event still in moderation would silently land back on the
+ * picker showing a different event. Check-in never depended on publication —
+ * `performScan` authorizes on the grant alone — so neither does this.
+ */
+export async function scannableEvent(user: SessionUser, eventId: string) {
+  const event = await prisma.event.findUnique({
+    where: { id: eventId },
+    select: {
+      id: true,
+      title: true,
+      startsAt: true,
+      isFree: true,
+      coverImage: true,
+      status: true,
+    },
+  });
+  if (!event) return null;
+
+  const { allowed } = await canScanEvent(user, event.id);
+  return allowed ? event : null;
+}
+
 /** Events the user is allowed to scan (for the scanner event picker). */
 export async function scannableEvents(user: SessionUser) {
   const where: Prisma.EventWhereInput =

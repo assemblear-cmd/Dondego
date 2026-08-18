@@ -717,7 +717,7 @@ internal class ScannerViewModel(
     fun load() {
         viewModelScope.launch {
             _state.update { it.copy(loading = true, loadError = null) }
-            when (val result = repository.events()) {
+            when (val result = repository.events(initialEventId)) {
                 is ApiResult.Success -> _state.update { current ->
                     val selected = initialEventId?.let { requested ->
                         result.value.firstOrNull { it.id == requested }
