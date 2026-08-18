@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { isAdmin } from '@/lib/authz';
 import { AccessManager } from '@/components/organizer/AccessManager';
+import { EventConsoleHeader } from '@/components/organizer/EventConsoleHeader';
 import { getLocale } from '@/i18n/getLocale';
 import { getOrganizerCopy } from '@/i18n/organizer';
 
@@ -20,8 +21,14 @@ export default async function OrganizerAccessPage({ params }: { params: { id: st
   if (!event || (!isAdmin(user) && event.organizerId !== user.id)) notFound();
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-ink">{t.access.title(event.title)}</h1>
+    <div className="space-y-4">
+      <EventConsoleHeader
+        eventId={event.id}
+        title={event.title}
+        isFree={event.isFree}
+        active="access"
+        locale={locale}
+      />
       <p className="text-sm text-muted">{t.access.intro}</p>
 
       <AccessManager

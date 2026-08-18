@@ -45,7 +45,7 @@ export default async function OrganizerOrganizationPage() {
     return (
       <div className="max-w-2xl space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-ink">{t.createTitle}</h1>
+          <h1 className="text-2xl font-extrabold text-ink">{t.createTitle}</h1>
           <p className="mt-2 text-body">{t.createIntro}</p>
         </div>
         <Card className="p-5 sm:p-6">
@@ -76,7 +76,7 @@ export default async function OrganizerOrganizationPage() {
               {organization.name.slice(0, 1).toUpperCase()}
             </span>
           )}
-          <h1 className="min-w-0 truncate text-2xl font-bold text-ink">{organization.name}</h1>
+          <h1 className="min-w-0 truncate text-2xl font-extrabold text-ink">{organization.name}</h1>
           {/* The badge — and its hollow outline, which opens the application —
               sits to the right of the avatar and name. */}
           <OrganizationVerification

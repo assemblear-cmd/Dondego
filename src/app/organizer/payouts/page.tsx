@@ -16,7 +16,7 @@ export default async function OrganizerPayoutsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-ink">{t.payouts.title}</h1>
+      <h1 className="text-2xl font-extrabold text-ink">{t.payouts.title}</h1>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Card className="p-4">

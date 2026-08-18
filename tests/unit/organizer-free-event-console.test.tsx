@@ -65,17 +65,23 @@ const MONEY_UI = [
 ];
 
 describe('the organizer console for a free event', () => {
-  it('puts Edit event in the same action row as Tickets and Scanner access', async () => {
+  it('opens with the app tab row and sends Edit event to its own page', async () => {
     stubEvent(true, 'DRAFT');
     const html = renderToStaticMarkup(await OrganizerEventPage({ params: { id: 'evt-1' } }));
 
-    const edit = html.indexOf('Editar evento');
+    // The tabs come first, in the app's order, with Overview underlined.
+    const overview = html.indexOf('Resumen');
     const tickets = html.indexOf('Entradas');
     const access = html.indexOf('Acceso al escáner');
-    expect(edit).toBeGreaterThan(-1);
-    expect(tickets).toBeGreaterThan(edit);
+    expect(overview).toBeGreaterThan(-1);
+    expect(tickets).toBeGreaterThan(overview);
     expect(access).toBeGreaterThan(tickets);
-    expect(html).toContain('href="#edit-event"');
+    expect(html).toContain('aria-current="page"');
+
+    // The form is a screen of its own, the way the app opens it.
+    expect(html).toContain('href="/organizer/events/evt-1/edit"');
+    expect(html).toContain('Editar evento');
+    expect(html).not.toContain('href="#edit-event"');
   });
 
   it('shows no finance tab and no money figures', async () => {
@@ -84,27 +90,32 @@ describe('the organizer console for a free event', () => {
 
     expect(html).toContain('Evento gratuito');
     for (const label of MONEY_UI) expect(html).not.toContain(label);
-    // A free event still has an attendance side, and it stays.
-    expect(html).toContain('Entradas vendidas');
+    // A free event still has an attendance side, and it stays — counted as
+    // registrations rather than sales, the way the app labels it.
+    expect(html).toContain('Inscripciones');
     expect(html).toContain('Validadas');
     expect(html).toContain('/organizer/events/evt-1/tickets');
     expect(html).toContain('/organizer/events/evt-1/access');
   });
 
-  it('keeps only attendance stats and puts the event scanner below the poster', async () => {
+  it('keeps only attendance stats and puts the actions below the tiles', async () => {
     stubEvent(true);
     const html = renderToStaticMarkup(await OrganizerEventPage({ params: { id: 'evt-1' } }));
 
-    const poster = html.indexOf('Afiche de Lecture');
+    const tiles = html.indexOf('Inscripciones');
     const scanner = html.indexOf('/organizer/scanner?eventId=evt-1');
-    expect(poster).toBeGreaterThan(-1);
-    expect(scanner).toBeGreaterThan(poster);
+    expect(tiles).toBeGreaterThan(-1);
+    expect(scanner).toBeGreaterThan(tiles);
+    // The event line leads with the app's square poster thumb.
+    expect(html).toContain('aspect-square');
     expect(html).not.toContain('Promoción');
     expect(html).not.toContain('Tipos de entrada');
     expect(html).not.toContain('Activado');
     expect(html).not.toContain('Archivo del evento');
     expect(html).not.toContain('Se completa automáticamente');
-    expect(html).not.toContain('La edición se bloquea');
+    // Published, so the form is closed: the app's note takes the button's slot.
+    expect(html).toContain('La edición se bloquea');
+    expect(html).not.toContain('/organizer/events/evt-1/edit');
   });
 
   it('keeps paid-event amounts inside the Finance page', async () => {

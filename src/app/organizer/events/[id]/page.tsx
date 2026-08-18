@@ -3,32 +3,32 @@ import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { isAdmin } from '@/lib/authz';
-import { eventLocationLine } from '@/lib/event-display';
 import { isEventEditable } from '@/lib/event-status';
 import { formatDateTime } from '@/lib/format';
 import { eventFinance } from '@/lib/finance/ledger';
-import { Card, LinkButton, TitlePoster } from '@/components/ui';
+import { Card } from '@/components/ui';
 import { eventHasHistory } from '@/lib/organizer/event-deletion';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
+import { EventPosterThumb } from '@/components/organizer/EventPosterThumb';
+import { EventConsoleHeader } from '@/components/organizer/EventConsoleHeader';
+import { AttendanceStats } from '@/components/organizer/AttendanceStats';
 import { SubmitEventButton } from '@/components/organizer/SubmitEventButton';
 import { DeleteEventButton } from '@/components/organizer/DeleteEventButton';
-import { EventForm } from '@/components/organizer/EventForm';
 import { getLocale } from '@/i18n/getLocale';
-import { getOrganizerCopy, type OrganizerCopy } from '@/i18n/organizer';
+import { getOrganizerCopy } from '@/i18n/organizer';
 
 export const dynamic = 'force-dynamic';
 
-// A free event has no revenue, no commission and no payouts, so its console
-// never shows the Finance area — the whole money side of the product only
-// exists for paid events.
-function subNav(isFree: boolean, t: OrganizerCopy) {
-  return [
-    { suffix: 'tickets', label: t.event.tabTickets },
-    { suffix: 'access', label: t.event.tabAccess },
-    ...(isFree ? [] : [{ suffix: 'finance', label: t.event.tabFinance }]),
-  ];
-}
+/** One outlined, full-width action — the app's row of `OutlinedButton`s. */
+const ACTION =
+  'flex w-full items-center justify-center rounded-md border border-ink/20 bg-card px-4 py-2.5 text-sm font-semibold text-ink no-underline transition hover:border-coral hover:text-coral';
 
+/**
+ * The Overview tab, in the app's order: the event line with its status, the
+ * two attendance tiles, the action buttons, and the delete block last. Editing
+ * opens its own page the way the app opens the form as its own screen, so this
+ * tab stays the short summary it is on a phone.
+ */
 export default async function OrganizerEventPage({ params }: { params: { id: string } }) {
   const user = (await getCurrentUser())!;
   const locale = getLocale();
@@ -47,19 +47,33 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
   const archived = ['ARCHIVED', 'CANCELLED', 'COMPLETED'].includes(event.status);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="truncate text-2xl font-bold text-ink">{event.title}</h1>
-          <p className="mt-1 text-sm text-muted">
-            {formatDateTime(event.startsAt, locale)} · {eventLocationLine(event)} ·{' '}
+    <div className="space-y-4">
+      <EventConsoleHeader
+        eventId={event.id}
+        title={event.title}
+        isFree={event.isFree}
+        active="overview"
+        locale={locale}
+      />
+
+      <div className="flex items-center gap-3">
+        <EventPosterThumb
+          eventId={event.id}
+          title={event.title}
+          coverImage={event.coverImage}
+          shape="square"
+        />
+        <div className="min-w-0 flex-1">
+          {/* Wraps rather than truncates: cutting this line hides the time,
+              which is the one thing an organizer checks here. */}
+          <p className="text-sm font-semibold text-ink">
+            {formatDateTime(event.startsAt, locale)}
+          </p>
+          <p className="text-sm text-muted">
             {event.isFree ? t.event.freeEvent : t.event.paidEvent}
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          <StatusBadge status={event.status} locale={locale} />
-          {editable && <SubmitEventButton eventId={event.id} locale={locale} />}
-        </div>
+        <StatusBadge status={event.status} locale={locale} />
       </div>
 
       {event.status === 'REJECTED' && event.moderationNotes && (
@@ -79,112 +93,61 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
         </Card>
       )}
 
-      <div className="grid items-start gap-5 sm:grid-cols-[12rem_minmax(0,1fr)] lg:grid-cols-[14rem_minmax(0,1fr)]">
-        <div className="w-44 sm:w-48 lg:w-56">
-          <Card className="overflow-hidden">
-            {event.coverImage ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                alt={t.event.posterAlt(event.title)}
-                className="aspect-[4/3] w-full object-cover"
-                src={event.coverImage}
-              />
-            ) : (
-              <div className="relative aspect-[4/3] w-full">
-                <TitlePoster title={event.title} />
-              </div>
-            )}
-          </Card>
-          <LinkButton
+      <AttendanceStats
+        eventId={event.id}
+        locale={locale}
+        registrationsLabel={event.isFree ? t.event.registrations : t.event.ticketsSold}
+        checkedInLabel={t.event.checkedIn}
+        registrations={sold}
+        checkedIn={finance.checkedInTickets}
+      />
+
+      <div className="space-y-2">
+        {editable ? (
+          <Link href={`/organizer/events/${event.id}/edit`} className={ACTION}>
+            {t.event.editEvent}
+          </Link>
+        ) : (
+          <p className="text-sm text-muted">{t.event.editLocked}</p>
+        )}
+
+        <div className="flex gap-2">
+          <Link
             href={`/organizer/scanner?eventId=${encodeURIComponent(event.id)}`}
-            variant="secondary"
-            size="sm"
-            className="mt-2 w-full"
+            className={ACTION}
           >
-            {t.event.scanner}
-          </LinkButton>
+            {t.event.scanTickets}
+          </Link>
+          {!event.isFree && (
+            <Link href={`/organizer/events/${event.id}/finance`} className={ACTION}>
+              {t.event.tabFinance}
+            </Link>
+          )}
         </div>
 
-        <div className="min-w-0 space-y-4">
-          <div className="flex flex-wrap gap-2">
-            {editable && (
-              <Link
-                href="#edit-event"
-                className="rounded border border-black/10 px-3 py-1.5 text-sm font-semibold text-body no-underline transition hover:border-coral hover:text-coral dark:border-white/15"
-              >
-                {t.event.editEvent}
-              </Link>
-            )}
-            {subNav(event.isFree, t).map((item) => (
-              <Link
-                key={item.suffix}
-                href={`/organizer/events/${event.id}/${item.suffix}`}
-                className="rounded border border-black/10 px-3 py-1.5 text-sm font-semibold text-body no-underline transition hover:border-coral hover:text-coral dark:border-white/15"
-              >
-                {item.label}
-              </Link>
-            ))}
-            {event.status === 'PUBLISHED' && (
-              <Link
-                href={`/events/${event.id}`}
-                className="rounded border border-black/10 px-3 py-1.5 text-sm font-semibold text-body no-underline transition hover:border-coral hover:text-coral dark:border-white/15"
-              >
-                {t.event.publicPage}
-              </Link>
-            )}
-          </div>
+        {editable && <SubmitEventButton eventId={event.id} locale={locale} />}
 
-          <div className="grid grid-cols-2 gap-3">
-            <Card className="p-4">
-              <p className="text-lg font-bold text-ink">{sold}</p>
-              <p className="text-xs text-muted">{t.event.ticketsSold}</p>
-            </Card>
-            <Card className="p-4">
-              <p className="text-lg font-bold text-ink">{finance.checkedInTickets}</p>
-              <p className="text-xs text-muted">{t.event.checkedIn}</p>
-            </Card>
-          </div>
-        </div>
+        {event.status === 'PUBLISHED' && (
+          <Link
+            href={`/events/${event.id}`}
+            className="inline-block pt-1 text-sm font-semibold text-coral"
+          >
+            {t.event.publicPage}
+          </Link>
+        )}
       </div>
 
-      {editable ? (
-        <section id="edit-event" className="scroll-mt-24">
-          <h2 className="mb-3 text-lg font-bold text-ink">{t.event.editEvent}</h2>
-          <EventForm
-            mode="edit"
-            locale={locale}
-            eventId={event.id}
-            initial={{
-              title: event.title,
-              shortDescription: event.shortDescription ?? '',
-              description: event.description,
-              category: event.category,
-              address: event.address,
-              city: event.city,
-              startsAt: event.startsAt.toISOString().slice(0, 16),
-              endsAt: event.endsAt.toISOString().slice(0, 16),
-              eventType: event.isFree ? 'free' : 'paid',
-              coverImage: event.coverImage,
-              rules: event.rules ?? '',
-              contactName: event.contactName ?? '',
-              contactEmail: event.contactEmail ?? '',
-              contactPhone: event.contactPhone ?? '',
-            }}
-          />
-        </section>
-      ) : null}
-
-      <Card className="p-4">
-        <p className="text-sm font-semibold text-ink">{t.event.deleteTitle}</p>
+      <div className="pt-2">
+        <h2 className="mb-2 text-base font-bold text-ink">{t.event.deleteTitle}</h2>
         {deletable ? (
           <>
-            <p className="mb-3 mt-1 text-sm text-muted">{t.event.deleteHint}</p>
+            <p className="mb-3 text-sm text-muted">{t.event.deleteHint}</p>
             <DeleteEventButton eventId={event.id} title={event.title} locale={locale} />
           </>
         ) : (
-          <p className="mt-1 text-sm text-muted">{t.event.deleteBlocked}</p>
+          <Card className="p-4 text-sm text-muted">{t.event.deleteBlocked}</Card>
         )}
-      </Card>
+      </div>
     </div>
   );
 }
