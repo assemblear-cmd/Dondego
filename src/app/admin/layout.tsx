@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { getCurrentUser } from '@/lib/auth';
 import { isAdmin } from '@/lib/authz';
 import { Card, Container } from '@/components/ui';
+import { adminMoneySummary } from '@/lib/admin/money';
 import { AdminNav } from '@/components/admin/AdminNav';
 
 export const dynamic = 'force-dynamic';
@@ -15,6 +16,7 @@ const NAV = [
   { href: '/admin/sources', label: 'Sources' },
   { href: '/admin/promotions', label: 'Promotions' },
   { href: '/admin/payouts', label: 'Payouts' },
+  { href: '/admin/deletion-requests', label: 'Deletions' },
   { href: '/admin/finance', label: 'Finance' },
   { href: '/admin/pricing', label: 'Pricing' },
   { href: '/admin/tickets', label: 'Tickets' },
@@ -42,9 +44,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     );
   }
 
+  // The money totals hang off the Menu rather than the dashboard, so they are
+  // read here — the layout is the one place that renders the menu.
+  const money = await adminMoneySummary();
+
   return (
     <Container className="py-6 sm:py-8">
-      <AdminNav items={NAV} />
+      <AdminNav items={NAV} money={money} />
       {children}
     </Container>
   );

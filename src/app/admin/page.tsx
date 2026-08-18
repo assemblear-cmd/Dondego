@@ -1,8 +1,7 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
-import { formatMoney } from '@/lib/money';
 import { formatDateTime } from '@/lib/format';
-import { Card, Disclosure, LinkButton } from '@/components/ui';
+import { Card, LinkButton } from '@/components/ui';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
 
 export const dynamic = 'force-dynamic';
@@ -12,10 +11,8 @@ export default async function AdminDashboardPage() {
     pendingEvents,
     pendingPromoItems,
     pendingPayouts,
-    recentOrders,
+    pendingDeletions,
     recentScans,
-    ledgerTotals,
-    payoutHolds,
     moderationEvents,
     activeEvents,
     rejectedEvents,
@@ -23,12 +20,7 @@ export default async function AdminDashboardPage() {
     prisma.event.count({ where: { status: { in: ['SUBMITTED', 'IN_REVIEW', 'APPROVED'] } } }),
     prisma.promotionOrderItem.count({ where: { status: 'PENDING_REVIEW' } }),
     prisma.payoutRequest.count({ where: { status: { in: ['PENDING', 'IN_REVIEW'] } } }),
-    prisma.order.findMany({
-      where: { status: { in: ['PAID', 'paid'] } },
-      include: { event: { select: { title: true } } },
-      orderBy: { createdAt: 'desc' },
-      take: 8,
-    }),
+    prisma.eventDeletionRequest.count({ where: { status: 'PENDING' } }),
     prisma.ticketScan.findMany({
       include: {
         event: { select: { title: true } },
@@ -36,15 +28,6 @@ export default async function AdminDashboardPage() {
       },
       orderBy: { createdAt: 'desc' },
       take: 8,
-    }),
-    prisma.ledgerTransaction.groupBy({
-      by: ['type'],
-      where: { type: { in: ['TICKET_SALE_GROSS', 'PLATFORM_COMMISSION', 'ORGANIZER_NET_CREDIT', 'REFUND_DEBIT', 'PAYOUT_PAID'] } },
-      _sum: { amountClp: true },
-    }),
-    prisma.payoutRequest.aggregate({
-      where: { status: { in: ['PENDING', 'IN_REVIEW', 'APPROVED', 'PROCESSING'] } },
-      _sum: { amountClp: true },
     }),
     // The three lists an admin opens this page for: what is waiting on them,
     // what is live, and what they turned down. Counters alone said how many
@@ -69,26 +52,11 @@ export default async function AdminDashboardPage() {
     }),
   ]);
 
-  const sumOf = (type: string) =>
-    ledgerTotals.find((row) => row.type === type)?._sum.amountClp ?? 0;
-  const gross = sumOf('TICKET_SALE_GROSS');
-  const commission = Math.abs(sumOf('PLATFORM_COMMISSION'));
-  const organizerNet = sumOf('ORGANIZER_NET_CREDIT') + sumOf('REFUND_DEBIT');
-  const paidOut = Math.abs(sumOf('PAYOUT_PAID'));
-  // Owed to organizers = lifetime net minus already paid out.
-  const payable = organizerNet - paidOut;
-
   const queues = [
     { href: '/admin/events?filter=review', label: 'Event submissions', count: pendingEvents },
     { href: '/admin/promotions', label: 'Promotion requests', count: pendingPromoItems },
     { href: '/admin/payouts', label: 'Payout requests', count: pendingPayouts },
-  ];
-
-  const money = [
-    { label: 'Gross ticket sales', value: formatMoney(gross) },
-    { label: 'Platform commission', value: formatMoney(commission) },
-    { label: 'Organizer payable', value: formatMoney(payable) },
-    { label: 'Held in payout requests', value: formatMoney(payoutHolds._sum.amountClp ?? 0) },
+    { href: '/admin/deletion-requests', label: 'Deletion requests', count: pendingDeletions },
   ];
 
   const eventLists = [
@@ -117,7 +85,7 @@ export default async function AdminDashboardPage() {
       {/* The queues are the reason an admin opens this page. On a phone each
           one is a tappable row — count, what it is, chevron — like the account
           list in the app; on a desktop they stay the three tiles. */}
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-4">
         {queues.map((queue) => (
           <Link key={queue.href} href={queue.href} className="no-underline">
             <Card className="flex items-center gap-3 p-4 transition hover:border-coral sm:block sm:p-5">
@@ -130,19 +98,6 @@ export default async function AdminDashboardPage() {
           </Link>
         ))}
       </div>
-
-      {/* Money is reference data, not a queue — folded away so the lists an
-          admin actually acts on sit higher up the page. */}
-      <Disclosure title="Money" summary={`Gross ${formatMoney(gross)}`}>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {money.map((stat) => (
-            <Card key={stat.label} className="p-4">
-              <p className="text-lg font-bold text-ink">{stat.value}</p>
-              <p className="text-xs text-muted">{stat.label}</p>
-            </Card>
-          ))}
-        </div>
-      </Disclosure>
 
       {/* `min-w-0` on the columns: a grid item defaults to min-width:auto, so
           the nowrap title inside each row set the column's width and pushed the
@@ -181,49 +136,29 @@ export default async function AdminDashboardPage() {
         ))}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="min-w-0">
-          <h2 className="mb-3 text-lg font-bold text-ink">Recent ticket sales</h2>
-          {recentOrders.length === 0 ? (
-            <Card className="p-6 text-sm text-muted">No paid orders yet.</Card>
-          ) : (
-            <Card className="divide-y divide-black/5 p-0 dark:divide-white/10">
-              {recentOrders.map((order) => (
-                <div key={order.id} className="flex items-center justify-between gap-3 p-3 text-sm">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold text-ink">{order.event.title}</p>
-                    <p className="text-xs text-muted">{formatDateTime(order.createdAt)}</p>
-                  </div>
-                  <span className="shrink-0 font-bold text-ink">
-                    {formatMoney(order.totalCents, order.currency)}
-                  </span>
+      {/* Ticket sales are per-event work, so they moved onto the event's own
+          admin page. What is left is the one platform-wide feed an admin
+          watches: who is walking through a door right now. */}
+      <section className="min-w-0">
+        <h2 className="mb-3 text-lg font-bold text-ink">Recent scan activity</h2>
+        {recentScans.length === 0 ? (
+          <Card className="p-6 text-sm text-muted">No scans yet.</Card>
+        ) : (
+          <Card className="divide-y divide-black/5 p-0 dark:divide-white/10">
+            {recentScans.map((scan) => (
+              <div key={scan.id} className="flex items-center justify-between gap-3 p-3 text-sm">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold text-ink">{scan.event.title}</p>
+                  <p className="text-xs text-muted">
+                    {scan.scannedBy.email} · {formatDateTime(scan.createdAt)}
+                  </p>
                 </div>
-              ))}
-            </Card>
-          )}
-        </section>
-
-        <section className="min-w-0">
-          <h2 className="mb-3 text-lg font-bold text-ink">Recent scan activity</h2>
-          {recentScans.length === 0 ? (
-            <Card className="p-6 text-sm text-muted">No scans yet.</Card>
-          ) : (
-            <Card className="divide-y divide-black/5 p-0 dark:divide-white/10">
-              {recentScans.map((scan) => (
-                <div key={scan.id} className="flex items-center justify-between gap-3 p-3 text-sm">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold text-ink">{scan.event.title}</p>
-                    <p className="text-xs text-muted">
-                      {scan.scannedBy.email} · {formatDateTime(scan.createdAt)}
-                    </p>
-                  </div>
-                  <StatusBadge status={scan.result} />
-                </div>
-              ))}
-            </Card>
-          )}
-        </section>
-      </div>
+                <StatusBadge status={scan.result} />
+              </div>
+            ))}
+          </Card>
+        )}
+      </section>
     </div>
   );
 }

@@ -23,6 +23,7 @@ const WARN = [
 ];
 const DANGER = [
   'REJECTED',
+  'DECLINED',
   'CANCELLED',
   'FAILED',
   'REVOKED',

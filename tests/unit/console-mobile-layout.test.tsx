@@ -8,7 +8,6 @@ import { scrollStrip } from '@/components/ui';
 const db = vi.hoisted(() => ({
   eventCount: vi.fn(),
   eventFindMany: vi.fn(),
-  eventGroupBy: vi.fn(),
   pathname: { current: '/organizer/events' },
 }));
 
@@ -21,13 +20,9 @@ vi.mock('@/lib/prisma', () => ({
   prisma: {
     event: { count: db.eventCount, findMany: db.eventFindMany },
     promotionOrderItem: { count: vi.fn(async () => 0) },
-    payoutRequest: {
-      count: vi.fn(async () => 0),
-      aggregate: vi.fn(async () => ({ _sum: { amountClp: 0 } })),
-    },
-    order: { findMany: vi.fn(async () => []) },
+    payoutRequest: { count: vi.fn(async () => 0) },
+    eventDeletionRequest: { count: vi.fn(async () => 0) },
     ticketScan: { findMany: vi.fn(async () => []) },
-    ledgerTransaction: { groupBy: db.eventGroupBy },
   },
 }));
 vi.mock('@/lib/auth', () => ({
@@ -42,15 +37,21 @@ import { AdminNav } from '@/components/admin/AdminNav';
 const STRIP_MARKER = scrollStrip.split(' ')[0];
 
 describe('console section tabs on a phone', () => {
-  it('scrolls the admin tabs sideways rather than wrapping ten links', () => {
+  it('puts every admin section behind one Menu button instead of a row of links', () => {
     const html = renderToStaticMarkup(
-      <AdminNav items={[{ href: '/admin', label: 'Dashboard' }, { href: '/admin/events', label: 'Events' }]} />
+      <AdminNav
+        items={[
+          { href: '/admin', label: 'Dashboard' },
+          { href: '/admin/events', label: 'Events' },
+        ]}
+      />
     );
 
-    expect(html).toContain(STRIP_MARKER);
-    expect(html).toContain('overflow-x-auto');
-    // The wrapping row comes back where there is width for it.
-    expect(html).toContain('sm:flex-wrap');
+    // Twelve equal-weight links wrapped to four lines on a phone. Now the bar
+    // renders one control and the sections only exist inside the open panel.
+    expect(html).toContain('Menu');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).not.toContain('/admin/events');
   });
 
   it('gives the organizer tabs the same row', async () => {
@@ -73,7 +74,6 @@ describe('the admin dashboard event columns', () => {
         organizer: { email: 'organizer@example.com' },
       },
     ]);
-    db.eventGroupBy.mockResolvedValue([]);
 
     const html = renderToStaticMarkup(await AdminDashboardPage());
 

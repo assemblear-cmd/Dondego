@@ -2,12 +2,22 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 // Both admin pages are Server Components that read Prisma directly, so the
 // database is the only thing that needs standing in for.
-const { findMany, findUnique } = vi.hoisted(() => ({
+const { findMany, findUnique, orderFindMany, deletionFindFirst } = vi.hoisted(() => ({
   findMany: vi.fn(),
   findUnique: vi.fn(),
+  // The detail page also lists this event's paid orders and checks whether the
+  // organizer has an open deletion request against it.
+  orderFindMany: vi.fn(async () => []),
+  deletionFindFirst: vi.fn(async () => null),
 }));
 
-vi.mock('@/lib/prisma', () => ({ prisma: { event: { findMany, findUnique } } }));
+vi.mock('@/lib/prisma', () => ({
+  prisma: {
+    event: { findMany, findUnique },
+    order: { findMany: orderFindMany },
+    eventDeletionRequest: { findFirst: deletionFindFirst },
+  },
+}));
 // The detail page renders the client-side moderation buttons, which reach for
 // the app router that only exists inside a real Next render.
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
