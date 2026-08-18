@@ -4,7 +4,11 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
+  // Runtime queries go through the Neon pooler. Migrations cannot: the pooler is
+  // in transaction mode and `migrate deploy` needs session-level advisory locks,
+  // so it gets the direct connection. Vercel's Neon integration supplies both.
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
 model User {
