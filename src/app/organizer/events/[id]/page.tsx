@@ -134,6 +134,15 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
                 {item.label}
               </Link>
             ))}
+            {/* Always available: even on a published event the owner's own
+                visit shows organizer controls instead of the buy widget, so
+                this is the only way to see the outsider's page. */}
+            <Link
+              href={`/events/${event.id}/preview`}
+              className="rounded border border-black/10 px-3 py-1.5 text-sm font-semibold text-body no-underline transition hover:border-coral hover:text-coral dark:border-white/15"
+            >
+              {t.event.previewPage}
+            </Link>
             {event.status === 'PUBLISHED' && (
               <Link
                 href={`/events/${event.id}`}
