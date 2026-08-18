@@ -1,13 +1,19 @@
+import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { showsInRangeWhere, upcomingShowWhere } from '@/lib/data/showFilters';
+import { searchEventIds, searchShowIds } from '@/lib/data/searchSql';
+import { hasDirectLink } from '@/lib/data/showQuery';
+import { LEGACY_EVENT_CATEGORY_MAP } from '@/lib/event-categories';
 import {
   CATEGORY_DESCRIPTION_CHARS,
   EVENT_CATEGORIES,
   normalizeEventCategories,
   type EventCategory,
 } from '@/lib/taxonomy';
-import { dateKeyRange, weekendDateRange } from '@/lib/weekend';
+import { dateKeyRange, isDateKey, weekendDateRange } from '@/lib/weekend';
+import { eventOrganizer } from '@/lib/event-organizer';
 import { sourcePriceIsFree } from '@/lib/money';
+import { searchTerms } from '@/lib/search-text';
 
 const CALENDAR_LOOKAHEAD_DAYS = 31;
 
@@ -24,6 +30,12 @@ export type ListedShow = {
   currency: string;
   sourceUrl: string | null;
   imageUrl: string | null;
+  /**
+   * Who is putting the event on, ready to print. Resolved by
+   * `src/lib/event-organizer.ts`, so a listing scraped through a ticketing
+   * platform credits the organisation running it rather than the platform.
+   */
+  organizer?: { name: string; verified?: boolean } | null;
   theater: {
     name: string;
     slug?: string | null;
@@ -37,17 +49,6 @@ export type ListedShow = {
 const CINEMA_EVENT_RE =
   /\b(cine|cinema|film(?:e|es)?|pel[ií]culas?|documentales?|cortometrajes?|largometrajes?)\b|short\s+film|feature\s+film|film\s+festival|festival\s+(?:de\s+)?cine|muestra\s+(?:de\s+)?cine|ciclo\s+(?:de\s+)?cine|funci[oó]n\s+(?:de\s+)?cine|cartelera\s+(?:de\s+)?cine|premier(?:e)?\s+(?:de\s+)?(?:cine|pel[ií]cula|film)|estreno\s+(?:de\s+)?(?:cine|pel[ií]cula|film)/i;
 
-const LEGACY_EVENT_CATEGORY_MAP: Record<string, EventCategory> = {
-  music: 'concierto',
-  nightlife: 'fiesta-y-vida-nocturna',
-  'performing-visual-arts': 'obra-de-teatro',
-  holidays: 'festival',
-  lectures: 'charla',
-  hobbies: 'evento-interactivo',
-  business: 'negocios',
-  'food-drink': 'gastronomia',
-};
-
 function categorySignalText(show: { title?: string | null; description?: string | null; category?: string | null }) {
   // Same signal the scrapers categorise on, so what a row would be stored as
   // and what it reads as never drift apart.
@@ -56,7 +57,20 @@ function categorySignalText(show: { title?: string | null; description?: string 
     .join(' ');
 }
 
-function hasCinemaSignal(show: { title?: string | null; description?: string | null; category?: string | null }) {
+type CategorySignalShow = {
+  title?: string | null;
+  description?: string | null;
+  category?: string | null;
+  /** LOCATION_CATEGORIES of the source venue, when the listing was scraped. */
+  venueCategories?: readonly string[];
+};
+
+function hasCinemaSignal(show: CategorySignalShow) {
+  // A screening room showing films is itself the cinema signal. Without this the
+  // guard below discarded the `cine` those listings had earned — a synopsis
+  // rarely contains the word "cine" — and the Cineteca's whole calendar read as
+  // "otros" however it was stored.
+  if (show.venueCategories?.includes('cine')) return true;
   return CINEMA_EVENT_RE.test(categorySignalText(show));
 }
 
@@ -68,10 +82,7 @@ function uniqueEventCategories(categories: string[]): EventCategory[] {
   return unique;
 }
 
-function finalEventCategories(
-  show: { title?: string | null; description?: string | null; category?: string | null },
-  candidates: string[]
-): EventCategory[] {
+function finalEventCategories(show: CategorySignalShow, candidates: string[]): EventCategory[] {
   const cinema = hasCinemaSignal(show);
   const inferred = normalizeEventCategories(categorySignalText(show));
   const withoutBadCinema = uniqueEventCategories(candidates).filter((category) => category !== 'cine' || cinema);
@@ -102,24 +113,28 @@ function eventCategories(event: { category: string; title?: string | null; descr
   return finalEventCategories(event, candidates);
 }
 
-function showCategories(show: { title: string; description?: string | null; category: string | null; categories: string[] }): EventCategory[] {
+function showCategories(
+  show: CategorySignalShow & { title: string; category: string | null; categories: string[] }
+): EventCategory[] {
   const candidates = show.categories.length > 0 ? show.categories : show.category ? normalizeEventCategories(show.category) : [];
   return finalEventCategories(show, candidates);
 }
 
 function scrapedShowToListedShow(
-  show: Omit<ListedShow, 'category' | 'categories' | 'isFree'> & {
+  show: Omit<ListedShow, 'category' | 'categories' | 'isFree' | 'organizer'> & {
     description?: string | null;
     category: string | null;
     categories: string[];
   }
 ): ListedShow {
   const { description: _description, ...listedShow } = show;
-  const categories = showCategories(show);
+  const categories = showCategories({ ...show, venueCategories: show.theater.categories });
+  const organizer = eventOrganizer(show);
   return {
     ...listedShow,
     category: categories[0] ?? 'otros',
     categories,
+    organizer: organizer ? { name: organizer } : null,
     isFree:
       (show.priceCents != null && show.priceCents <= 0) || sourcePriceIsFree(show.priceText),
   };
@@ -141,11 +156,19 @@ function organizerEventToListedShow(event: {
   coverImage: string;
   isFree: boolean;
   ticketTypes: { priceCents: number; currency: string }[];
+  organization: { name: string; verificationStatus: string } | null;
+  organizer: { name: string | null } | null;
 }): ListedShow {
   const categories = eventCategories(event);
   const price = cheapestTicket(event.ticketTypes);
+  // An event published under an organization page is that page's; otherwise the
+  // account that published it is the organizer, under its own name.
+  const organizerName = event.organization?.name?.trim() || event.organizer?.name?.trim() || null;
 
   return {
+    organizer: organizerName
+      ? { name: organizerName, verified: event.organization?.verificationStatus === 'VERIFIED' }
+      : null,
     id: event.id,
     title: event.title,
     startsAt: event.startsAt,
@@ -209,12 +232,19 @@ async function getPublishedOrganizerEvents(options: {
   startsAtLt?: Date;
   category?: EventCategory;
   take: number;
+  /** Search hit ids; an empty array means the search matched no native event. */
+  ids?: string[];
+  /** Overrides the Santiago default when a visitor searches another city. */
+  city?: string;
 }) {
   const events = await prisma.event.findMany({
     where: {
       status: 'PUBLISHED',
       isPublished: true,
-      city: { contains: 'Santiago' },
+      // `contains` is case-SENSITIVE on PostgreSQL, so a visitor typing
+      // "santiago" has to match "Santiago" the same way /api/events does.
+      city: { contains: options.city?.trim() || 'Santiago', mode: 'insensitive' },
+      ...(options.ids ? { id: { in: options.ids } } : {}),
       startsAt: {
         gte: options.startsAtGte,
         ...(options.startsAtLt ? { lt: options.startsAtLt } : {}),
@@ -233,6 +263,10 @@ async function getPublishedOrganizerEvents(options: {
         where: { status: { in: ['ACTIVE', 'SOLD_OUT'] } },
         select: { priceCents: true, currency: true },
       },
+      // Who the tile credits: the organization page when the event runs under
+      // one, the publishing account otherwise.
+      organization: { select: { name: true, verificationStatus: true } },
+      organizer: { select: { name: true } },
     },
     orderBy: [{ startsAt: 'asc' }, { title: 'asc' }],
     take: options.take,
@@ -322,6 +356,9 @@ export async function getCalendarShows(category?: EventCategory) {
             name: true,
             slug: true,
             website: true,
+            // Tells a ticketing platform apart from a venue that runs its own
+            // programme — see lib/event-organizer.ts.
+            categories: true,
           },
         },
       },
@@ -367,6 +404,9 @@ export async function getWeekendShows(category?: EventCategory) {
             name: true,
             slug: true,
             website: true,
+            // Tells a ticketing platform apart from a venue that runs its own
+            // programme — see lib/event-organizer.ts.
+            categories: true,
           },
         },
       },
@@ -412,6 +452,9 @@ export async function getShowsForDate(dateKey: string, category?: EventCategory)
             name: true,
             slug: true,
             website: true,
+            // Tells a ticketing platform apart from a venue that runs its own
+            // programme — see lib/event-organizer.ts.
+            categories: true,
           },
         },
       },
@@ -443,6 +486,162 @@ export async function getShowsForDate(dateKey: string, category?: EventCategory)
 }
 
 export type DateShow = ListedShow;
+
+// --- Search -----------------------------------------------------------------
+
+export type ShowSearchParams = {
+  query?: string;
+  city?: string;
+  /** A taxonomy slug; legacy slugs are translated by `toEventCategory`. */
+  category?: EventCategory;
+  /** Santiago day key (YYYY-MM-DD): nothing earlier than that day. */
+  date?: string;
+  /** `weekend` narrows to the coming Saturday–Sunday. */
+  period?: string;
+};
+
+export const SEARCH_RESULT_LIMIT = 200;
+
+/**
+ * One search over everything the site lists — the scraped aggregator and the
+ * native DondeGO events together.
+ *
+ * Searching only the Event table is what made keyword search come back empty:
+ * that table holds a handful of organizer events, while the catalogue a
+ * visitor actually browses is almost entirely scraped Shows. Which rows carry
+ * the words is decided in SQL (see data/searchSql.ts, which folds accents);
+ * everything else about a listing stays in the same filters the other listing
+ * queries use, so results and listings can never disagree.
+ */
+export async function searchListedShows(params: ShowSearchParams): Promise<ListedShow[]> {
+  const now = new Date();
+  const terms = searchTerms(params.query);
+  const city = params.city?.trim();
+
+  // The window a result has to fall in: the coming weekend, a chosen day
+  // onwards, or simply everything still to come.
+  let startsAtGte = now;
+  let startsAtLt: Date | undefined;
+  if (params.period === 'weekend') {
+    const weekend = weekendDateRange();
+    startsAtGte = weekend.start > now ? weekend.start : now;
+    startsAtLt = weekend.endExclusive;
+  }
+  const dateFiltered = isDateKey(params.date);
+  if (dateFiltered) {
+    const dayStart = dateKeyRange(params.date!).start;
+    // A day already past is not a filter anyone means, and applying it would
+    // only empty the page.
+    if (dayStart > startsAtGte) {
+      startsAtGte = dayStart;
+      startsAtLt = undefined;
+    }
+  }
+  const windowed = params.period === 'weekend' || dateFiltered;
+
+  // No terms means no text filter at all — the page is then a plain listing,
+  // which is what an empty search box should give you.
+  const [showIds, eventIds] = terms.length
+    ? await Promise.all([searchShowIds(terms), searchEventIds(terms)])
+    : [undefined, undefined];
+
+  const showWhere: Prisma.ShowWhereInput = {
+    ...(windowed ? showsInRangeWhere(startsAtGte, startsAtLt) : upcomingShowWhere(now)),
+    ...(showIds ? { id: { in: showIds } } : {}),
+    ...categoryWhere(params.category),
+    // A Show has no city of its own; the venue it was scraped from carries it.
+    ...(city ? { theater: { city: { contains: city, mode: 'insensitive' } } } : {}),
+  };
+
+  const [shows, organizerEvents] = await Promise.all([
+    prisma.show.findMany({
+      where: showWhere,
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        startsAt: true,
+        venue: true,
+        category: true,
+        categories: true,
+        priceText: true,
+        priceCents: true,
+        currency: true,
+        sourceUrl: true,
+        imageUrl: true,
+        theater: {
+          select: {
+            name: true,
+            slug: true,
+            website: true,
+            // Tells a ticketing platform apart from a venue that runs its own
+            // programme — see lib/event-organizer.ts.
+            categories: true,
+          },
+        },
+      },
+      orderBy: [{ startsAt: 'asc' }, { title: 'asc' }],
+      take: SEARCH_RESULT_LIMIT,
+    }),
+    getPublishedOrganizerEvents({
+      startsAtGte,
+      startsAtLt,
+      category: params.category,
+      take: SEARCH_RESULT_LIMIT,
+      ids: eventIds,
+      city,
+    }),
+  ]);
+
+  return filterListedShows(
+    [...shows.map(scrapedShowToListedShow), ...organizerEvents].sort(sortListedShows),
+    params.category
+  ).slice(0, SEARCH_RESULT_LIMIT);
+}
+
+/** A scraped listing with the fields its own page prints, or null when there
+ *  is nothing to show: gone from the source, or with no link back to it. */
+export type ShowDetail = ListedShow & {
+  description: string | null;
+  endsAt: Date | null;
+  city: string | null;
+};
+
+export async function getShowDetail(id: string): Promise<ShowDetail | null> {
+  const show = await prisma.show.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      title: true,
+      description: true,
+      startsAt: true,
+      endsAt: true,
+      venue: true,
+      category: true,
+      categories: true,
+      priceText: true,
+      priceCents: true,
+      currency: true,
+      sourceUrl: true,
+      imageUrl: true,
+      isActive: true,
+      theater: {
+        select: { name: true, slug: true, website: true, city: true, categories: true },
+      },
+    },
+  });
+
+  // The page exists to hand the reader on to the source, so a listing that no
+  // source can be reached from has nothing to be a page about.
+  if (!show || !show.isActive || !hasDirectLink(show)) return null;
+
+  return {
+    ...scrapedShowToListedShow(show),
+    description: show.description,
+    endsAt: show.endsAt,
+    city: show.theater.city,
+  };
+}
 
 // Theater-first view for the /teatros page: every active theater, each with its
 // own upcoming shows (date-sorted). Theaters with no shows yet are still

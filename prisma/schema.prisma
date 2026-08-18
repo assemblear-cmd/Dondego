@@ -8,12 +8,19 @@ datasource db {
 }
 
 model User {
-  id                  String   @id @default(cuid())
-  email               String   @unique
+  id                  String    @id @default(cuid())
+  email               String    @unique
   passwordHash        String
   name                String
+  // Set once the account proves it controls `email` — by clicking the link
+  // mailed at registration, or immediately for a Google sign-in, which arrives
+  // with `email_verified`. It gates only the rules that hand something over
+  // because its address *matches* the account's (guest tickets, scanner grants,
+  // checkout results); signing in and buying never wait on it. Without it an
+  // attacker could register a stranger's address and inherit their tickets.
+  emailVerifiedAt     DateTime?
   // role: "visitor" (customer) | "organizer" | "admin"
-  role                String   @default("visitor")
+  role                String    @default("visitor")
   // Onboarding answers: event-category slugs (EVENT_CATEGORIES in
   // src/lib/taxonomy.ts) and venue (Theater) slugs the user follows. They
   // drive personalized feed ordering on web and mobile.
@@ -742,4 +749,29 @@ model Show {
 
   @@unique([theaterId, externalId])
   @@index([startsAt])
+}
+
+// One row per poster actually delivered to the Telegram channel. The poster
+// agent reads it back to keep an event off the channel for a week after it ran
+// — without it, every run would repost whatever currently ranks top.
+model TelegramPost {
+  id String @id @default(cuid())
+  // Which table the poster came from: "show" (scraped listing) or "event"
+  // (native DondeGO event). Ids are only unique inside their own table, so the
+  // pair is the identity — and there is deliberately no foreign key, because
+  // the row this points at is deleted once the event is over (event-cleanup)
+  // and the repeat guard has to outlive it.
+  source    String
+  sourceId  String
+  chatId    String
+  messageId Int?
+  // Copied rather than joined, for the same reason.
+  title     String
+  startsAt  DateTime?
+  postedAt  DateTime  @default(now())
+
+  // "has this event gone out since <cutoff>" — the repeat guard's only read.
+  @@index([source, sourceId, postedAt])
+  // "what went out recently" — the status listing.
+  @@index([postedAt])
 }

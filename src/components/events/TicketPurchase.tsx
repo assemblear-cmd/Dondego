@@ -119,7 +119,10 @@ export function TicketPurchase({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? copy.checkoutFailed);
       if (data.free) {
-        router.push(`/checkout/result?order=${data.orderId}&outcome=success`);
+        // The result page identifies a guest by this signed token, not by the
+        // order id — the id on its own opens nothing.
+        const token = data.resultToken ? `&t=${encodeURIComponent(data.resultToken)}` : '';
+        router.push(`/checkout/result?order=${data.orderId}&outcome=success${token}`);
       } else {
         window.location.href = data.url;
       }

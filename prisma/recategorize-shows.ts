@@ -14,6 +14,7 @@ import { eventCategoriesFrom, type EventCategory } from '../src/lib/taxonomy';
 //   npm run db:recategorize                  # dry run: prints every change
 //   npm run db:recategorize -- --apply
 //   npm run db:recategorize -- --only=tecnologia   # preview one category
+//   npm run db:recategorize -- --otros           # only rows sitting in `otros`
 //
 // Idempotent: re-running after an --apply finds nothing to change.
 
@@ -23,6 +24,12 @@ const args = process.argv.slice(2);
 const apply = args.includes('--apply');
 const onlyArg = args.find((a) => a.startsWith('--only='));
 const only = onlyArg ? (onlyArg.slice('--only='.length) as EventCategory) : undefined;
+// Repair pass: leave rows that already carry a real category alone and only
+// revisit the ones that never got one.
+const otrosOnly = args.includes('--otros');
+
+const isUncategorised = (categories: readonly string[]) =>
+  categories.length === 0 || categories.every((category) => category === 'otros');
 
 const sameSet = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && [...a].sort().join('|') === [...b].sort().join('|');
@@ -37,19 +44,28 @@ async function main() {
       venue: true,
       category: true,
       categories: true,
-      theater: { select: { slug: true } },
+      theater: { select: { slug: true, categories: true, adapter: true } },
     },
     orderBy: { startsAt: 'asc' },
   });
 
   const changes = shows
+    .filter((show) => !otrosOnly || isUncategorised(show.categories))
     .map((show) => ({
       show,
       next: eventCategoriesFrom({
         title: show.title,
         description: show.description,
         venue: show.venue,
-        category: show.category,
+        // A source without a bespoke adapter was read by the generic JSON-LD
+        // extractor, which stamps every event "teatro" before anything has
+        // classified it. That label is a placeholder, not a claim — believing it
+        // is what filed Songkick's gigs under stage plays. The live scraper
+        // already drops it; these rows were written before it did.
+        category: show.theater.adapter ? show.category : null,
+        // What the source is, for listings whose own text says nothing.
+        venueCategories: show.theater.categories,
+        sourceSlug: show.theater.slug,
       }),
     }))
     .filter(({ show, next }) => !sameSet(show.categories, next))
@@ -57,7 +73,8 @@ async function main() {
 
   console.log(
     `${apply ? 'Applying' : 'Dry run'} — ${shows.length} live shows, ` +
-      `${changes.length} would change${only ? ` (filtered to ${only})` : ''}.\n`
+      `${changes.length} would change${otrosOnly ? ' (uncategorised rows only)' : ''}` +
+      `${only ? ` (filtered to ${only})` : ''}.\n`
   );
 
   const gained = new Map<string, number>();

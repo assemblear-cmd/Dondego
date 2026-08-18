@@ -46,6 +46,7 @@ export const LOCATION_CATEGORIES = [
   'universidad', //         университет
   'bar', //                 бар
   'club', //                клуб
+  'club-de-comedia', //     комедийный клуб / stand-up
   'cine', //                кинотеатр / кинозал
   'estadio', //             стадион
   'centro-deportivo', //    спортивный центр
@@ -77,10 +78,14 @@ export type LocationCategory = (typeof LOCATION_CATEGORIES)[number];
 // `obra-de-teatro`, which is the dominant category for these venues — tune here
 // if a finer split is ever needed.
 const EVENT_KEYWORDS: [RegExp, EventCategory][] = [
-  [/concier|recital|sonata|m[úu]sica|musical|sinf[óo]nic|orquesta|c[áa]mara|\bjazz\b|\brock\b|\bpop\b|coral/i, 'concierto'],
+  // "Grandes estrellas" is Teatro Municipal's own series label for the visiting
+  // soloists it programmes — a recital season, not a stage production.
+  [/concier|recital|sonata|m[úu]sica|musical|sinf[óo]nic|orquesta|c[áa]mara|\bjazz\b|\brock\b|\bpop\b|coral|grandes\s+estrellas/i, 'concierto'],
   [/festival/i, 'festival'],
-  [/exposici[óo]n|exhibici[óo]n|muestra|galer[íi]a|artes?\s*visuales|pintura|fotograf/i, 'exposicion'],
-  [/charla|conferencia|seminario|conversatorio|coloquio|lectura|ponencia|clase\s*magistral|lanzamiento\s+de\s+libro|presentaci[óo]n\s+de\s+libro|ideas?\s+y\s+pensamiento|convocatoria|\btalk\b|keynote/i, 'charla'],
+  // "muestra" only as the noun: "una muestra de fotografía", never the verb in
+  // "una comedia que muestra cómo…", which is how plays became exhibitions.
+  [/exposici[óo]n|exhibici[óo]n|\bmuestras?\s+(?:de\s+)?(?:arte|artes|fotograf|pintura|cine|colectiva|itinerante|internacional)|galer[íi]a|artes?\s*visuales|pintura|fotograf|ilustraci[óo]n|ilustrad|dise[ñn]ador|mes\s+del\s+dise[ñn]o|feria\s+(?:de\s+)?(?:arte|libro|dise[ñn]o|editorial|discos)|\bart\s+stgo\b/i, 'exposicion'],
+  [/charla|conferencia|seminario|conversatorio|coloquio|lectura|ponencia|clase\s*magistral|lanzamiento\s+de\s+libro|presentaci[óo]n\s+de\s+libro|ideas?\s+y\s+pensamiento|convocatoria|\btalk\b|keynote|\blibros?\b|\bnovelas?\b|literari|narraci[óo]n\s+oral|cuentacuentos/i, 'charla'],
   [/interactiv|immersiv|inmersiv|experiencia|instalaci[óo]n|laboratorio|juegos?\s+de\s+mesa|b[úu]squeda\s+del\s+tesoro/i, 'evento-interactivo'],
   [/teatro|obras?\s+(?:de\s+)?teatro|obra\s+de\s+danza|drama|esc[ée]nic|[óo]pera|ballet|danza|circo|t[íi]teres/i, 'obra-de-teatro'],
   [/stand[\s-]?up|comedy|comediante|humor|impro/i, 'comedia'],
@@ -92,10 +97,14 @@ const EVENT_KEYWORDS: [RegExp, EventCategory][] = [
   // anywhere a word merely contained "ai").
   [/tecnolog|\btech\b|technolog|inform[áa]tic|digital|inteligencia\s+artificial|\bia\s+generativa\b|machine\s+learning|deep\s+learning|\bdata\s+science\b|big\s+data|software|hardware|programaci[óo]n|\bcoding\b|\bdev(?:ops|eloper)?\b|hackathon|blockchain|cripto|crypto|ciberseguridad|cybersecurity|\bcyber\b|videojuegos?|\bgaming\b|realidad\s+(?:virtual|aumentada)|rob[óo]tica|\bno[\s-]?code\b|science\s*&\s*technology/i, 'tecnologia'],
   [/\bfood\b|drink|wine|vino|queso|pizzeria|gastronom|degustaci[óo]n|restaurante|cocina/i, 'gastronomia'],
-  [/workshop|\bclass\b|training|curso|certificaci[óo]n|taller|bootcamp|masterclass/i, 'curso-taller'],
+  [/workshop|\bclass\b|\bclases?\b|training|curso|certificaci[óo]n|taller|bootcamp|masterclass/i, 'curso-taller'],
   [/health|wellness|medical|mind\s+and\s+body|salud|bienestar|yoga|meditaci[óo]n/i, 'salud-y-bienestar'],
   [/sport|deport|marathon|marat[óo]n|running|f[úu]tbol|\bformula\s*1\b|\bf1\b|\brace\b/i, 'deportes'],
-  [/family|\bkids\b|niñ|infantil|colegio|school|familiar/i, 'familia'],
+  // Who the event is *for*, not who is in it. A bare `niñ` stem matched "el niño
+  // que descubre su virilidad" in a synopsis and filed an adults-only play under
+  // family; "para toda la familia" — how listings actually word it — was missed
+  // by the old `familiar` stem.
+  [/family|\bkids\b|para\s+(?:toda\s+la\s+)?famili|\bfamiliar(?:es)?\b|infantil|niños?\s+y\s+niñas|para\s+niñ|colegio|school/i, 'familia'],
   [/cinema|\bcine\b|cinemat|\bfilm|pel[ií]cula|cortometraje|documental/i, 'cine'],
   [/charity|causes|benefic|fundaci[óo]n|fraternal|solidari/i, 'beneficencia'],
   [/relig|spiritual|espiritual|\bdios\b|iglesia|cristian/i, 'religion-espiritualidad'],
@@ -137,6 +146,83 @@ export function schemaTypeCategories(types: readonly string[]): EventCategory[] 
 }
 
 /**
+ * What a venue *is* tells you what it programmes. Used only after every text
+ * signal has come up empty: a listing off a theater's own site with an
+ * uninformative title is a stage show far more often than it is "other".
+ *
+ * Order is priority — the first location category a venue holds decides. A
+ * venue that is both an arena and a stadium (Movistar Arena, Estadio Nacional)
+ * fills its calendar with concerts, so `arena` is ranked above `estadio`.
+ * Deliberately absent: `centro-cultural`, `plataforma-cultural`, `ticketera`,
+ * `productora`, `sala-de-eventos`, `parque` and the rest — they host anything,
+ * so they say nothing about a particular event.
+ */
+const VENUE_KIND_EVENT_CATEGORY: [LocationCategory, EventCategory][] = [
+  ['cine', 'cine'],
+  ['centro-deportivo', 'deportes'],
+  ['hipodromo', 'deportes'],
+  ['teatro', 'obra-de-teatro'],
+  ['sala-de-conciertos', 'concierto'],
+  ['arena', 'concierto'],
+  ['estadio', 'deportes'],
+  ['club-de-comedia', 'comedia'],
+  ['club', 'fiesta-y-vida-nocturna'],
+  ['bar', 'fiesta-y-vida-nocturna'],
+  ['museo', 'exposicion'],
+  ['galeria', 'exposicion'],
+  ['biblioteca', 'charla'],
+  ['restaurante', 'gastronomia'],
+  ['universidad', 'charla'],
+];
+
+/**
+ * The event category a venue's own programming falls back to, or undefined when
+ * the venue is too general to imply one.
+ */
+export function venueKindCategory(categories: readonly string[] = []): EventCategory | undefined {
+  return VENUE_KIND_EVENT_CATEGORY.find(([kind]) => categories.includes(kind))?.[1];
+}
+
+/**
+ * Venues that only do one thing. A cinema shows films whatever their synopses
+ * happen to mention, so for these the venue outranks description prose — which
+ * is otherwise how a thriller with a score became a concert and a comedy that
+ * "muestra" something became an exhibition.
+ *
+ * Everything else in VENUE_KIND_EVENT_CATEGORY stays a last resort: a theater
+ * also hosts concerts, a cultural centre hosts anything.
+ */
+const SINGLE_PURPOSE_VENUE_KINDS: LocationCategory[] = [
+  'cine',
+  'centro-deportivo',
+  'hipodromo',
+  // A stand-up room programmes stand-up, whatever a given set is billed as.
+  'club-de-comedia',
+];
+
+function decisiveVenueCategory(categories: readonly string[] = []): EventCategory | undefined {
+  const kind = SINGLE_PURPOSE_VENUE_KINDS.find((candidate) => categories.includes(candidate));
+  return kind ? venueKindCategory([kind]) : undefined;
+}
+
+/**
+ * Listing platforms that only index one kind of event, keyed by Theater.slug.
+ *
+ * A platform's own location categories say nothing (see above), and its
+ * listings carry no genre label — Songkick titles are bare "Artist @ Venue"
+ * lines — so without this every one of them lands in `otros`. Only add a source
+ * here when its whole catalogue really is one category.
+ */
+const SOURCE_DEFAULT_EVENT_CATEGORY: Record<string, EventCategory> = {
+  // Songkick indexes live music gigs and nothing else.
+  'songkick-santiago': 'concierto',
+};
+
+export function sourceDefaultCategory(slug?: string | null): EventCategory | undefined {
+  return slug ? SOURCE_DEFAULT_EVENT_CATEGORY[slug] : undefined;
+}
+
+/**
  * Only the opening of a description is reliably about the event itself; the
  * tail is venue boilerplate, ticket rules and sponsor lists, which is where
  * false keyword matches live.
@@ -152,29 +238,55 @@ export type CategorySignals = {
   keywords?: string | null;
   /** schema.org @type values, when the source publishes JSON-LD. */
   schemaTypes?: readonly string[];
+  /** LOCATION_CATEGORIES of the source venue, for the last-resort fallback. */
+  venueCategories?: readonly string[];
+  /** Theater.slug of the source, for single-subject listing platforms. */
+  sourceSlug?: string | null;
 };
 
 /**
  * The one categorisation rule, shared by the scrapers, the seed and the
- * re-categorisation script: what the source calls the event, what it is
- * titled, and what the first part of its description says.
+ * re-categorisation script. Signals are read in descending order of how much
+ * each is really about the event's kind — what the source states, then a
+ * single-purpose venue, then the opening of the description, then where the
+ * listing came from — and the first that answers wins. `otros` means every one
+ * of them stayed silent.
  */
 export function eventCategoriesFrom(signals: CategorySignals): EventCategory[] {
-  const text = [
-    signals.category,
-    signals.title,
-    signals.keywords,
-    signals.venue,
-    signals.description?.slice(0, CATEGORY_DESCRIPTION_CHARS),
-  ]
+  // Ranked by how much the signal is actually *about* the event's kind, and
+  // read in that order rather than pooled — a synopsis is prose written to sell
+  // a story, so anything it says is worth less than what the source states, and
+  // pooling let one stray word in it outvote the label above.
+
+  // 1. What the source states: its own genre label, the title, the venue name.
+  const stated = [signals.category, signals.title, signals.keywords, signals.venue]
     .filter(Boolean)
     .join(' \n ');
+  const fromStated = [
+    ...new Set([
+      ...schemaTypeCategories(signals.schemaTypes ?? []),
+      ...normalizeEventCategories(stated).filter((c) => c !== 'otros'),
+    ]),
+  ];
+  if (fromStated.length > 0) return fromStated;
 
-  const fromText = normalizeEventCategories(text).filter((c) => c !== 'otros');
-  const fromTypes = schemaTypeCategories(signals.schemaTypes ?? []);
-  const merged = [...new Set([...fromTypes, ...fromText])];
+  // 2. A venue that only does one thing has already answered the question.
+  const decisive = decisiveVenueCategory(signals.venueCategories);
+  if (decisive) return [decisive];
 
-  return merged.length > 0 ? merged : ['otros'];
+  // 3. The opening of the description — the last place an event describes
+  //    itself, and the first place false matches live.
+  const fromDescription = normalizeEventCategories(
+    signals.description?.slice(0, CATEGORY_DESCRIPTION_CHARS)
+  ).filter((c) => c !== 'otros');
+  if (fromDescription.length > 0) return fromDescription;
+
+  // 4. Nothing in the listing said what it was. Ask where it came from: a
+  //    single-subject platform knows, and a venue implies.
+  const fromSource =
+    sourceDefaultCategory(signals.sourceSlug) ?? venueKindCategory(signals.venueCategories);
+
+  return fromSource ? [fromSource] : ['otros'];
 }
 
 export function normalizeEventCategories(raw?: string | null): EventCategory[] {

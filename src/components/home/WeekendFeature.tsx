@@ -13,6 +13,7 @@ import {
   type ListedShow,
   type WeekendShow,
 } from '@/lib/data/shows';
+import { listedShowHref } from '@/lib/event-href';
 import { formatTime } from '@/lib/format';
 import { selectMosaicEvents } from '@/lib/mosaic';
 import { formatPriceLabel } from '@/lib/money';
@@ -53,16 +54,15 @@ function WeekendSideTile({
     fallbackText: show.priceText,
   });
   const timeLabel = show.startsAt ? formatTime(show.startsAt.toISOString(), locale) : null;
-  const href = show.sourceUrl!;
 
   return (
     <Tile
-      href={href}
-      external={href.startsWith('http')}
+      href={listedShowHref(show)}
       className={className}
       title={show.title}
       meta={priceLabel || timeLabel}
-      tooltip={[timeLabel, show.theater.name, show.venue].filter(Boolean).join(' · ')}
+      organizer={show.organizer?.name}
+      tooltip={[timeLabel, show.organizer?.name, show.venue].filter(Boolean).join(' · ')}
       imageUrl={show.imageUrl}
       blackPoster={isNativeListedShow(show)}
       seed={show.id}

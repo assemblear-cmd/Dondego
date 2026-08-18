@@ -46,9 +46,11 @@ export type SitemapEvent = {
 export function buildSitemap(options: {
   now: Date;
   events: SitemapEvent[];
+  /** Scraped listings, each with its own page at /shows/<id>. */
+  shows?: SitemapEvent[];
   calendarDays?: number;
 }): MetadataRoute.Sitemap {
-  const { now, events } = options;
+  const { now, events, shows = [] } = options;
   const calendarDays = options.calendarDays ?? SITEMAP_CALENDAR_DAYS;
 
   const staticEntries: MetadataRoute.Sitemap = STATIC_ROUTES.map((route) => ({
@@ -75,5 +77,15 @@ export function buildSitemap(options: {
     priority: 0.7,
   }));
 
-  return [...staticEntries, ...dayEntries, ...eventEntries];
+  // Aggregated listings have a page of their own now, so they are crawlable
+  // the same way. Ranked slightly below native events: the text on them comes
+  // from the source, not from us.
+  const showEntries: MetadataRoute.Sitemap = shows.slice(0, SITEMAP_EVENT_LIMIT).map((show) => ({
+    url: absoluteUrl(`/shows/${show.id}`),
+    lastModified: show.lastModified ?? now,
+    changeFrequency: 'weekly' as const,
+    priority: 0.6,
+  }));
+
+  return [...staticEntries, ...dayEntries, ...eventEntries, ...showEntries];
 }

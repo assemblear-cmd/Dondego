@@ -108,3 +108,78 @@ describe('eventCategoriesFrom — the shared categorisation rule', () => {
     expect(eventCategoriesFrom({ title: 'Zzz' })).toEqual(['otros']);
   });
 });
+
+describe('the source a listing came from, when the listing says nothing', () => {
+  it('reads a bare "Artist @ Venue" line off a music listing as a concert', () => {
+    // Songkick titles carry no genre at all, which is how dozens of gigs ended
+    // up in `otros` — its whole catalogue is live music.
+    expect(
+      eventCategoriesFrom({
+        title: 'Ke Personajes @ Movistar Arena',
+        venue: 'Movistar Arena',
+        sourceSlug: 'songkick-santiago',
+        venueCategories: ['plataforma-cultural'],
+      })
+    ).toEqual(['concierto']);
+  });
+
+  it('falls back to what the venue itself programmes', () => {
+    expect(
+      eventCategoriesFrom({ title: 'Sin pistas', venueCategories: ['cine', 'centro-cultural'] })
+    ).toEqual(['cine']);
+    expect(
+      eventCategoriesFrom({ title: 'Sin pistas', venueCategories: ['teatro', 'sala-de-eventos'] })
+    ).toEqual(['obra-de-teatro']);
+    // Arena before stadium: Santiago's arenas fill their calendars with gigs.
+    expect(eventCategoriesFrom({ title: 'Sin pistas', venueCategories: ['arena', 'estadio'] })).toEqual([
+      'concierto',
+    ]);
+  });
+
+  it('keeps a general-purpose venue out of it', () => {
+    // A cultural centre or a ticketing platform hosts anything, so neither says
+    // anything about a particular event.
+    expect(eventCategoriesFrom({ title: 'Sin pistas', venueCategories: ['centro-cultural'] })).toEqual([
+      'otros',
+    ]);
+    expect(eventCategoriesFrom({ title: 'Sin pistas', venueCategories: ['ticketera'] })).toEqual([
+      'otros',
+    ]);
+  });
+
+  it('never lets the source override what the listing actually says', () => {
+    expect(
+      eventCategoriesFrom({
+        title: 'Stand-up comedy en vivo',
+        venueCategories: ['teatro'],
+        sourceSlug: 'songkick-santiago',
+      })
+    ).toEqual(['comedia']);
+  });
+
+  it('reads the GAM activities that carried no discipline of their own', () => {
+    expect(
+      eventCategoriesFrom({
+        category: 'Actividad',
+        title: 'Batman Day',
+        description: 'Dos jornadas gratuitas para toda la familia. Charlas, cómics, invitados.',
+      })
+    ).toEqual(expect.arrayContaining(['familia', 'charla']));
+
+    expect(
+      eventCategoriesFrom({
+        category: 'Actividad',
+        title: 'Trueque de Novelas',
+        description: '¡Trae hasta tres novelas y cámbialas por otras!',
+      })
+    ).toContain('charla');
+
+    expect(
+      eventCategoriesFrom({
+        category: 'Actividad',
+        title: 'La Furia Ilustrada 2026',
+        description: 'Un espacio dedicado al libro ilustrado y la ilustración en todas sus formas.',
+      })
+    ).toContain('exposicion');
+  });
+});

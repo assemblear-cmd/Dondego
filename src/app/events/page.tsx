@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
-import type { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma';
 import { Container } from '@/components/ui';
 import { SearchBar } from '@/components/events/SearchBar';
-import { CategoryFilter } from '@/components/events/CategoryFilter';
-import { EventGrid } from '@/components/events/EventGrid';
-import { categoryLabel, localizedCategories } from '@/lib/categories';
-import { weekendDateRange } from '@/lib/weekend';
+import { EventCategoryStrip } from '@/components/events/EventCategoryStrip';
+import { SearchResults } from '@/components/events/SearchResults';
+import { countListedShowCategories, rankCategoryCounts } from '@/lib/data/categoryCounts';
+import { searchListedShows } from '@/lib/data/shows';
+import { localizedEventCategories, toEventCategory } from '@/lib/event-categories';
 import { getDictionary } from '@/i18n/config';
 import { getLocale } from '@/i18n/getLocale';
+import { eventCategoryLabel } from '@/i18n/homeNav';
 import { fill } from '@/i18n/fill';
 
 export const dynamic = 'force-dynamic';
@@ -27,100 +27,92 @@ interface EventsPageProps {
   };
 }
 
+/** The current search with one filter swapped — how the category strip links. */
+function searchHref(searchParams: EventsPageProps['searchParams'], category?: string): string {
+  const params = new URLSearchParams();
+  const { query, city, date, period } = searchParams;
+  if (query) params.set('query', query);
+  if (city) params.set('city', city);
+  if (date) params.set('date', date);
+  if (period) params.set('period', period);
+  if (category) params.set('category', category);
+  const search = params.toString();
+  return search ? `/events?${search}` : '/events';
+}
+
 export default async function EventsPage({ searchParams }: EventsPageProps) {
-  const { query, city, category, date, period } = searchParams;
-
-  const now = new Date();
-
-  // Build the startsAt gte boundary
-  let startsAtGte = now;
-  let startsAtLt: Date | undefined;
-  if (period === 'weekend') {
-    const weekend = weekendDateRange();
-    startsAtGte = weekend.start > now ? weekend.start : now;
-    startsAtLt = weekend.endExclusive;
-  }
-  if (date) {
-    const parsed = new Date(date);
-    if (!isNaN(parsed.getTime()) && parsed > now) {
-      startsAtGte = parsed;
-      startsAtLt = undefined;
-    }
-  }
-
-  const where: Prisma.EventWhereInput = {
-    isPublished: true,
-    status: 'PUBLISHED',
-    startsAt: { gte: startsAtGte, ...(startsAtLt ? { lt: startsAtLt } : {}) },
-    ...(category ? { category } : {}),
-    // `contains` is case-SENSITIVE on PostgreSQL: without `mode`, searching
-    // "teatro" matches nothing titled "Teatro ...". Same fix as /api/events.
-    city: { contains: city ?? 'Santiago', mode: 'insensitive' },
-    ...(query
-      ? {
-          OR: [
-            { title: { contains: query, mode: 'insensitive' } },
-            { description: { contains: query, mode: 'insensitive' } },
-            { venue: { contains: query, mode: 'insensitive' } },
-            { city: { contains: query, mode: 'insensitive' } },
-          ],
-        }
-      : {}),
-  };
-
-  // Bounded so one page render cannot pull the whole catalogue (with every
-  // ticket type) into memory and emit a card — and a remote image — for each.
-  const events = await prisma.event.findMany({
-    where,
-    include: { ticketTypes: true },
-    orderBy: { startsAt: 'asc' },
-    take: 200,
-  });
-
+  const { query, city, date, period } = searchParams;
   const locale = getLocale();
   const t = getDictionary(locale).events;
+  const category = toEventCategory(searchParams.category);
 
-  // Build a human-readable active filter summary
+  // Searched once, without the category filter: the same result set both
+  // decides the strip's counts and — filtered here — what is listed, so a chip
+  // can never advertise a number this page would not show.
+  const matches = await searchListedShows({ query, city, date, period });
+  const shows = category ? matches.filter((show) => show.categories.includes(category)) : matches;
+  const counts = countListedShowCategories(matches);
+
+  // A human-readable summary of what is being filtered on.
   const filters: string[] = [];
   if (query) filters.push(`"${query}"`);
   if (city) filters.push(fill(t.inCity, { city }));
-  if (category) filters.push(categoryLabel(category, locale));
+  if (category) filters.push(eventCategoryLabel(locale, category));
   if (period === 'weekend') filters.push(t.thisWeekend);
   if (date) filters.push(fill(t.fromDate, { date }));
 
   return (
     <main className="min-h-screen bg-surface">
-      {/* Search bar strip */}
-      <div className="bg-card border-b border-ink/5 py-4">
+      <div className="border-b border-ink/5 bg-card py-4">
         <Container>
           <SearchBar
             defaultValues={searchParams}
             copy={getDictionary(locale).search}
-            categories={localizedCategories(locale)}
+            categories={localizedEventCategories(locale)}
           />
         </Container>
       </div>
 
-      <Container className="py-8">
-        {/* Heading + filter summary */}
+      <Container className="pt-8">
         <div className="mb-4">
           <h1 className="text-2xl font-bold text-ink">
-            {events.length} {events.length === 1 ? t.eventSingular : t.eventsCount}
+            {shows.length} {shows.length === 1 ? t.eventSingular : t.eventsCount}
           </h1>
           {filters.length > 0 && (
-            <p className="text-muted text-sm mt-1">
+            <p className="mt-1 text-sm text-muted">
               {t.filteredBy}: {filters.join(' · ')}
             </p>
           )}
         </div>
+      </Container>
 
-        {/* Category chips */}
-        <div className="mb-6">
-          <CategoryFilter active={category} />
-        </div>
+      {/* The site-wide category bar, over the categories these results actually
+          hold — the same strip the weekend and day pages carry. */}
+      <EventCategoryStrip
+        ariaLabel={t.categoriesAria}
+        activeKey={category ?? 'all'}
+        items={[
+          { key: 'all', label: t.allCategories, href: searchHref(searchParams) },
+          ...rankCategoryCounts(counts, category).map(({ category: slug, count }) => ({
+            key: slug,
+            label: eventCategoryLabel(locale, slug),
+            href: searchHref(searchParams, slug),
+            count,
+          })),
+        ]}
+      />
 
-        {/* Results */}
-        <EventGrid events={events} />
+      <Container className="py-8">
+        <SearchResults
+          shows={shows}
+          locale={locale}
+          copy={{
+            emptyTitle: t.emptyTitle,
+            emptyText: t.emptyText,
+            free: t.free,
+            tba: t.tba,
+          }}
+        />
       </Container>
     </main>
   );

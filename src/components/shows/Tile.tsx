@@ -25,6 +25,11 @@ export type TileProps = {
   blackPoster?: boolean;
   /** Optional label above the title (used for paid placements). */
   eyebrow?: ReactNode;
+  /**
+   * Who is putting the event on, printed under the title. Never the ticketing
+   * platform the listing came through — see lib/event-organizer.ts.
+   */
+  organizer?: string | null;
   /** Larger title — for the hero footprint of the mosaic. */
   prominent?: boolean;
   /** Full details (date, venue) as a tooltip, since the tile itself is bare. */
@@ -47,6 +52,7 @@ export function Tile({
   glyph,
   blackPoster = false,
   eyebrow,
+  organizer,
   prominent = false,
   tooltip,
   external = false,
@@ -77,11 +83,13 @@ export function Tile({
         <CoverPlaceholder seed={seed} glyph={glyph} />
       )}
 
-      {/* Bottom scrim only — the reference keeps the upper two thirds of the
-          photo untouched and leans on the title's text-shadow for contrast. */}
-      <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
-
-      <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4 lg:p-5">
+      {/* The scrim is the text block's own background, not a fixed slice of the
+          tile: a band sized to the tile (a fifth, a third) leaves the caption
+          sitting above its own fade — the text runs 88–144px tall while a fifth
+          of a small tile is 39px. Sized to the text it always lands where the
+          words are: transparent at the top of the run-up, solid black at the
+          bottom edge. The generous top padding is that run-up. */}
+      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/80 to-transparent p-3 pt-8 sm:p-4 sm:pt-12 lg:p-5 lg:pt-16">
         {eyebrow}
         <h3
           className={clsx(
@@ -94,6 +102,13 @@ export function Tile({
           </span>
           {meta && <span className="ml-2 font-normal text-white/55">{meta}</span>}
         </h3>
+        {organizer && (
+          // The credit sits under the title in the tile's own scrim: small and
+          // quiet, so it reads as an attribution rather than as a second title.
+          <p className="tile-title mt-1 truncate text-[11px] font-semibold uppercase tracking-[0.08em] text-white/70 sm:text-xs">
+            {organizer}
+          </p>
+        )}
       </div>
     </a>
   );

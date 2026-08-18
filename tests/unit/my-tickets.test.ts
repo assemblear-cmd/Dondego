@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   groupTicketsByEvent,
   isTicketLive,
+  myTicketsWhere,
   ownsTicket,
   ticketStatusLabel,
   ticketStatusTone,
@@ -95,7 +96,11 @@ describe('ticket status presentation', () => {
 });
 
 describe('ownsTicket', () => {
-  const user = { id: 'u1', email: 'Buyer@Example.com' };
+  const user = { id: 'u1', email: 'Buyer@Example.com', emailVerified: true };
+  const guestPurchase = {
+    ownerUserId: null,
+    order: { userId: null, buyerEmail: 'buyer@example.com' },
+  };
 
   it('accepts the ticket owner', () => {
     expect(
@@ -110,14 +115,51 @@ describe('ownsTicket', () => {
   });
 
   it('accepts a guest purchase made with the same email, whatever the case', () => {
-    expect(
-      ownsTicket({ ownerUserId: null, order: { userId: null, buyerEmail: 'buyer@example.com' } }, user)
-    ).toBe(true);
+    expect(ownsTicket(guestPurchase, user)).toBe(true);
   });
 
   it('rejects someone else´s ticket', () => {
     expect(
       ownsTicket({ ownerUserId: 'u2', order: { userId: 'u2', buyerEmail: 'other@x.cl' } }, user)
     ).toBe(false);
+  });
+
+  it('refuses a guest purchase while the address is unverified', () => {
+    // Registration never checks the inbox, so an unverified address is a claim
+    // and not a proof: signing up as someone who bought as a guest must not
+    // hand over their ticket, nor the live QR code on it.
+    expect(ownsTicket(guestPurchase, { ...user, emailVerified: false })).toBe(false);
+  });
+
+  it('still recognises an account-linked ticket without verification', () => {
+    // Verification gates the address claim only. A ticket already tied to the
+    // account stays reachable, so nobody loses their own purchase over it.
+    const unverified = { ...user, emailVerified: false };
+    expect(
+      ownsTicket({ ownerUserId: 'u1', order: { userId: null, buyerEmail: 'other@x.cl' } }, unverified)
+    ).toBe(true);
+    expect(
+      ownsTicket({ ownerUserId: null, order: { userId: 'u1', buyerEmail: 'other@x.cl' } }, unverified)
+    ).toBe(true);
+  });
+});
+
+describe('myTicketsWhere', () => {
+  const user = { id: 'u1', email: 'Buyer@Example.com', emailVerified: true };
+
+  it('claims owned tickets, owned orders and same-address guest purchases', () => {
+    expect(myTicketsWhere(user)).toEqual({
+      OR: [
+        { ownerUserId: 'u1' },
+        { order: { userId: 'u1' } },
+        { order: { buyerEmail: { equals: 'Buyer@Example.com', mode: 'insensitive' } } },
+      ],
+    });
+  });
+
+  it('drops the address claim while the address is unverified', () => {
+    expect(myTicketsWhere({ ...user, emailVerified: false })).toEqual({
+      OR: [{ ownerUserId: 'u1' }, { order: { userId: 'u1' } }],
+    });
   });
 });
