@@ -20,8 +20,12 @@ import dondeg.app.core.network.safeApiCall
 class ScannerRepository(
     private val api: DondeGoApi,
 ) {
-    suspend fun events(): ApiResult<List<ScannableEvent>> =
-        safeApiCall { api.scannerEvents() }
+    /**
+     * Scannable events. Pass [eventId] when the door is already known — the
+     * server answers with just that event, so the scanner skips the picker.
+     */
+    suspend fun events(eventId: String? = null): ApiResult<List<ScannableEvent>> =
+        safeApiCall { api.scannerEvents(eventId) }
             .map { response -> response.events.map(ScannerEventDto::toModel) }
 
     suspend fun scan(eventId: String, value: String): ApiResult<ScanOutcome> =

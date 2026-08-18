@@ -112,8 +112,12 @@ interface DondeGoApi {
 
     // --- Scanner (Bearer required; access enforced server-side) ---
 
+    // `eventId` narrows the response to that one event (published or not), so
+    // a scanner opened from an event's console never has to pick a door again.
     @GET("api/v1/scanner/events")
-    suspend fun scannerEvents(): ScannerEventsResponse
+    suspend fun scannerEvents(
+        @Query("eventId") eventId: String? = null,
+    ): ScannerEventsResponse
 
     @POST("api/scan")
     suspend fun scan(@Body body: ScanRequest): ScanOutcomeDto
