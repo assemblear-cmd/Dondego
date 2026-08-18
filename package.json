@@ -5,7 +5,7 @@
   "description": "Afisha — discover and sell tickets to events. An Eventbrite-style MVP.",
   "scripts": {
     "dev": "next dev",
-    "build": "if [ \"$VERCEL_ENV\" = \"production\" ]; then prisma migrate deploy; fi && prisma generate && next build",
+    "build": "if [ \"$VERCEL_ENV\" = \"production\" ] && [ -n \"$DATABASE_URL_UNPOOLED\" ]; then prisma migrate deploy; elif [ \"$VERCEL_ENV\" = \"production\" ]; then echo \"SKIPPED prisma migrate deploy: DATABASE_URL_UNPOOLED is unset in this Vercel project\"; fi && prisma generate && next build",
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
