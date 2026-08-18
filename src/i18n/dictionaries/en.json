@@ -101,7 +101,8 @@
     "emptyTitle": "No events match your search.",
     "emptyText": "Try other words, another date or another category.",
     "free": "Free",
-    "tba": "Date TBA"
+    "tba": "Date TBA",
+    "from": "From {price}"
   },
   "showDetail": {
     "when": "When",
@@ -226,5 +227,52 @@
     "login": "Log in",
     "contact": "Contact us",
     "copyright": "© 2026 DondeGO"
+  },
+  "meta": {
+    "title": "DondeGO — Every event in Santiago",
+    "description": "Concerts, exhibitions, events, talks and conferences. Create your own events."
+  },
+  "checkout": {
+    "paidTitle": "Tickets confirmed 🎟️",
+    "paidBody": "{count} {tickets} for {event} — {total}. A QR code was issued for each ticket.",
+    "ticketSingular": "ticket",
+    "ticketPlural": "tickets",
+    "viewTickets": "View my tickets",
+    "cancelledTitle": "Payment cancelled",
+    "cancelledBody": "Nothing was charged. Your reservation is released automatically if the payment session expires.",
+    "backToEvent": "Back to the event",
+    "pendingTitle": "Processing payment…",
+    "pendingBody": "We're waiting for the payment provider to confirm your payment. This usually takes a few seconds — {refresh} to check again.",
+    "pendingRefresh": "refresh",
+    "inactiveTitle": "Order {status}",
+    "inactiveBody": "This order is not active. If you were charged, contact DondeGO."
+  },
+  "verifyEmail": {
+    "metaTitle": "Confirm your email",
+    "verifiedTitle": "Email confirmed ✓",
+    "verifiedBody": "Tickets and scanner invitations sent to this address now belong to your account.",
+    "alreadyTitle": "Already confirmed",
+    "alreadyBody": "This address was confirmed earlier. There is nothing else to do.",
+    "expiredTitle": "This link has expired",
+    "expiredBody": "Confirmation links are valid for 7 days. Sign in and ask for a fresh one.",
+    "invalidTitle": "This link is not valid",
+    "invalidBody": "It may have been mistyped, or cut short by a mail client. Sign in and ask for a fresh one.",
+    "missingTitle": "Confirm your email",
+    "missingBody": "Open the link from the confirmation email, or send yourself a new one.",
+    "viewTickets": "View my tickets",
+    "signIn": "Sign in",
+    "resendCta": "Send me a new link",
+    "resendSending": "Sending…",
+    "resendSent": "Sent. Check your inbox for the new link.",
+    "resendAlready": "This address is already confirmed — nothing to do.",
+    "resendFailed": "Could not send the email."
+  },
+  "lectures": {
+    "metaTitle": "Lectures",
+    "title": "Lectures",
+    "subtitle": "Talks, conferences and workshops — {count} upcoming",
+    "empty": "No lectures published yet.",
+    "online": "Online",
+    "details": "Details"
   }
 }

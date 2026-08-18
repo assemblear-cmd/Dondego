@@ -124,7 +124,7 @@ export async function Header() {
                     per person instead of two. */}
                 {admin ? (
                   <LinkButton href="/admin" variant="primary" size="sm">
-                    Dashboard
+                    {t.dashboard}
                   </LinkButton>
                 ) : (
                   <>
