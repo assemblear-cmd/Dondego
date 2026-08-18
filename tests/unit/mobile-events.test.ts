@@ -5,6 +5,7 @@ import {
   DEFAULT_PAGE_SIZE,
   MAX_PAGE_SIZE,
   filterListedShows,
+  isPubliclyVisible,
   mobileCategoryCounts,
   mobileEventSummary,
   paginate,
@@ -180,5 +181,25 @@ describe('ticketQrPayload', () => {
     for (const status of ['CANCELLED', 'REFUNDED', 'EXPIRED', 'INVALIDATED']) {
       expect(ticketQrPayload(status, 'tok')).toBeNull();
     }
+  });
+});
+
+describe('isPubliclyVisible', () => {
+  it('only lets a published event through', () => {
+    expect(isPubliclyVisible({ status: 'PUBLISHED', isPublished: true })).toBe(true);
+  });
+
+  // The bug this guards: "My events" lists the owner's drafts and events in
+  // moderation, and every one of them 404s on the public detail route. The app
+  // reads the same two fields to route those rows to the organizer screen.
+  it.each(['DRAFT', 'SUBMITTED', 'IN_REVIEW', 'APPROVED', 'REJECTED', 'ARCHIVED'])(
+    'keeps a %s event off the public page',
+    (status) => {
+      expect(isPubliclyVisible({ status, isPublished: false })).toBe(false);
+    }
+  );
+
+  it('still hides an event whose legacy isPublished flag is off', () => {
+    expect(isPubliclyVisible({ status: 'PUBLISHED', isPublished: false })).toBe(false);
   });
 });

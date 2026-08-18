@@ -24,6 +24,12 @@ export type MobileEventSummary = {
   priceMinor: number | null;
   minPriceMinor: number | null;
   currency: string;
+  // Owner-only extras, set by /api/v1/me/events — the one list that carries
+  // the caller's own events in every moderation status. Public listings only
+  // ever contain published events, so they leave these undefined rather than
+  // handing anonymous callers a moderation state to read.
+  status?: string;
+  isPublished?: boolean;
 };
 
 export type Paged<T> = {
@@ -33,6 +39,16 @@ export type Paged<T> = {
   total: number;
   hasMore: boolean;
 };
+
+/**
+ * The one rule that decides whether a native event has a public page: both the
+ * moderation status and the legacy flag must say published. /api/v1/me/events
+ * ships `status`/`isPublished` so the app can apply this same rule and send an
+ * unpublished own event to the organizer screen instead of a 404.
+ */
+export function isPubliclyVisible(event: { status: string; isPublished: boolean }): boolean {
+  return event.status === 'PUBLISHED' && event.isPublished;
+}
 
 /** Native organizer events enter ListedShow with an internal /events/ link. */
 export function isNativeListedShow(show: Pick<ListedShow, 'sourceUrl'>): boolean {

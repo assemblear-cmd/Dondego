@@ -239,6 +239,12 @@ data class EventSummaryDto(
     val scrapedPriceMinor: Long? = null,
     val minPriceMinor: Long? = null,
     val currency: String = "CLP",
+    /**
+     * Owner-only, and only on /api/v1/me/events: the event's moderation
+     * status. Public listings omit it, which is what `null` means here.
+     */
+    val status: String? = null,
+    val isPublished: Boolean = false,
 )
 
 @Serializable

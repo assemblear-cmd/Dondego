@@ -28,6 +28,10 @@
     <string name="events_liked_title">Me gusta</string>
     <string name="events_liked_empty">Dale me gusta a eventos en el feed para guardarlos aquí.</string>
     <string name="events_error">No se pudieron cargar tus eventos.</string>
+    <string name="events_status_draft">Creado — aún no es público</string>
+    <string name="events_status_in_review">En revisión — aún no es público</string>
+    <string name="events_status_rejected">Publicación rechazada</string>
+    <string name="events_status_unlisted">No público</string>
     <string name="events_signed_out_title">Inicia sesión para ver tus eventos</string>
     <string name="events_signed_out_body">Tus eventos organizados y con me gusta viven en tu cuenta.</string>
     <string name="events_sign_in">Iniciar sesión</string>

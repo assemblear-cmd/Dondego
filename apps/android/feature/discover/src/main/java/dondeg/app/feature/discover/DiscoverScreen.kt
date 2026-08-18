@@ -550,6 +550,8 @@ internal fun EventRow(
     liked: Boolean,
     onToggleLike: () -> Unit,
     onClick: () -> Unit,
+    /** Moderation state, shown only for the viewer's own events. */
+    badge: String? = null,
 ) {
     Row(
         modifier = Modifier
@@ -580,6 +582,14 @@ internal fun EventRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (badge != null) {
+                Text(
+                    text = badge,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
             Text(
                 text = listOfNotNull(
                     formatEventDateTime(event.startsAt) ?: stringResource(R.string.discover_tba),

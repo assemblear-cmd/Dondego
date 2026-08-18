@@ -4,6 +4,8 @@
     <string name="event_detail_loading">Loading event…</string>
     <string name="event_detail_error">Could not load this event.</string>
     <string name="event_detail_retry">Retry</string>
+    <!-- Fallback when an own, not-yet-published event has no public page -->
+    <string name="event_detail_open_organizer">Open in organizer console</string>
     <string name="event_detail_tba">Date TBA</string>
     <string name="event_detail_venue_tba">Venue TBA</string>
     <string name="event_detail_about">About</string>

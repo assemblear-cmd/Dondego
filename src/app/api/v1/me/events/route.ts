@@ -6,8 +6,10 @@ import { formatPriceLabel } from '@/lib/money';
 import type { MobileEventSummary } from '@/lib/mobile/events';
 
 // Events the current user organizes (any status), newest first — powers the
-// "My events" section of the mobile Events tab. Tapping one opens the public
-// event page, where the owner also gets an "enter as organizer" action.
+// "My events" section of the mobile Events tab. Each item carries its
+// moderation status: a published one opens the public event page (where the
+// owner also gets an "enter as organizer" action), anything else has no
+// public page yet and opens the organizer screen instead.
 
 export async function GET() {
   try {
@@ -17,7 +19,7 @@ export async function GET() {
       orderBy: { createdAt: 'desc' },
       select: {
         id: true, title: true, startsAt: true, venue: true, category: true,
-        coverImage: true, isFree: true,
+        coverImage: true, isFree: true, status: true, isPublished: true,
         ticketTypes: {
           where: { status: { in: ['ACTIVE', 'SOLD_OUT'] } },
           select: { priceCents: true, currency: true },
@@ -41,6 +43,8 @@ export async function GET() {
         priceMinor: null,
         minPriceMinor: cheapest ? cheapest.priceCents : null,
         currency: cheapest?.currency ?? 'CLP',
+        status: e.status,
+        isPublished: e.isPublished,
       };
     });
 

@@ -28,6 +28,11 @@
     <string name="events_liked_title">Liked</string>
     <string name="events_liked_empty">Like events in the feed to save them here.</string>
     <string name="events_error">Could not load your events.</string>
+    <!-- Shown on an own event that moderation has not published yet -->
+    <string name="events_status_draft">Created — not public yet</string>
+    <string name="events_status_in_review">In review — not public yet</string>
+    <string name="events_status_rejected">Publication rejected</string>
+    <string name="events_status_unlisted">Not public</string>
     <string name="events_signed_out_title">Log in to see your events</string>
     <string name="events_signed_out_body">Your organized events and liked events live in your account.</string>
     <string name="events_sign_in">Log in</string>
