@@ -180,9 +180,6 @@ export type OrganizerCopy = {
     eventType: string;
     freeOption: string;
     paidOption: string;
-    ticketName: string;
-    ticketNamePaidPlaceholder: string;
-    ticketNameFreePlaceholder: string;
     price: string;
     capacity: string;
     ticketTypesManagedElsewhere: string;
@@ -527,9 +524,6 @@ const es: OrganizerCopy = {
     eventType: 'Tipo de evento',
     freeOption: 'Gratis (entradas con QR por correo, el escáner es un extra de pago)',
     paidOption: 'De pago (entradas vía Stripe, escáner QR incluido)',
-    ticketName: 'Nombre de la entrada',
-    ticketNamePaidPlaceholder: 'Entrada general',
-    ticketNameFreePlaceholder: 'Entrada gratis',
     price: 'Precio (CLP)',
     capacity: 'Aforo',
     ticketTypesManagedElsewhere:
@@ -887,9 +881,6 @@ const en: OrganizerCopy = {
     eventType: 'Event type',
     freeOption: 'Free (QR tickets by email, scanner is a paid add-on)',
     paidOption: 'Paid (tickets via Stripe, QR scanner included)',
-    ticketName: 'Ticket name',
-    ticketNamePaidPlaceholder: 'General admission',
-    ticketNameFreePlaceholder: 'Free entry',
     price: 'Price (CLP)',
     capacity: 'Capacity',
     ticketTypesManagedElsewhere: 'Ticket types are managed on the event’s Tickets page.',

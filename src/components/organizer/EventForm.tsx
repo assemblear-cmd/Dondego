@@ -28,12 +28,11 @@ export type EventFormValues = {
 };
 
 export type EventFormTicket = {
-  name: string;
   price: string;
   quantity: string;
 };
 
-const EMPTY_TICKET: EventFormTicket = { name: '', price: '', quantity: '' };
+const EMPTY_TICKET: EventFormTicket = { price: '', quantity: '' };
 
 function emptyValues(): EventFormValues {
   const schedule = defaultScheduleFormValues();
@@ -117,9 +116,8 @@ export function EventForm(props: EventFormProps) {
     setError(null);
 
     const ticketPayload =
-      props.mode === 'create' && (ticket.name || ticket.price || ticket.quantity)
+      props.mode === 'create' && (ticket.price || ticket.quantity)
         ? {
-            name: ticket.name || undefined,
             // A free event is free whatever the price box last held: an
             // organizer who typed a price, then switched the type to free,
             // must not have that number follow them to checkout.
@@ -255,15 +253,11 @@ export function EventForm(props: EventFormProps) {
         {props.mode === 'create' ? (
           // A free event has no price to set, so it gets no price field. The
           // disabled input showing a permanent 0 was a control that could not
-          // be used, taking a third of the row to say nothing.
-          <div className={`grid gap-4 ${paid ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
-            <Field label={t.ticketName}>
-              <Input
-                value={ticket.name}
-                onChange={(e) => setTicket((prev) => ({ ...prev, name: e.target.value }))}
-                placeholder={paid ? t.ticketNamePaidPlaceholder : t.ticketNameFreePlaceholder}
-              />
-            </Field>
+          // be used, taking a third of the row to say nothing. The ticket has
+          // no name box either: the one ticket type a new event starts with is
+          // already named by the event, so the field only ever collected the
+          // placeholder back.
+          <div className={paid ? 'grid gap-4 sm:grid-cols-2' : 'grid gap-4'}>
             {paid && (
               <Field label={t.price}>
                 <Input
