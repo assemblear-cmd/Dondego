@@ -1,10 +1,13 @@
 import {
   extractJsonLdEventsFromHtml,
   isInSantiago,
+  ticketplusDescription,
   ticketplusEventUrlsFromSitemap,
   ticketplusPlace,
+  ticketplusStartTime,
   ticketplusTitle,
 } from '@/lib/scrapers';
+import { isSantiagoMidnight, santiagoTime, withSantiagoTime } from '@/lib/scrapers/dates';
 
 // Ticketplus discovery: the sitemap is the only thing that enumerates the
 // catalogue, so what this filter keeps decides what the site can ever show.
@@ -119,6 +122,84 @@ describe('ticketplusTitle', () => {
 
   it('falls back to the JSON-LD title when the page carries no og:title', () => {
     expect(ticketplusTitle('Concierto N?15', '<html><head></head></html>')).toBe('Concierto N?15');
+  });
+});
+
+// Most Ticketplus listings publish a bare date, which would otherwise put a
+// quarter of the catalogue on at midnight. The hour the buyer is shown lives in
+// the page's meta description and again in the description block.
+describe('ticketplusStartTime', () => {
+  it('reads the hour off the meta description', () => {
+    const html =
+      '<html><head><meta name="description" content="Ven y disfruta de Concierto N°15. ' +
+      'Viernes 21 AGO - 19:30 hrs  Gran Sala Sinfónica Nacional"></head></html>';
+    expect(ticketplusStartTime(html)).toEqual({ hour: 19, minute: 30 });
+  });
+
+  it('falls back to the description block when no meta names a time', () => {
+    const html =
+      '<html><body><div class="col-md-12 description-content">' +
+      '<p>Viernes 21 y sábado 22 de agosto de 2026 / 21:00 horas.</p>' +
+      '</div></body></html>';
+    expect(ticketplusStartTime(html)).toEqual({ hour: 21, minute: 0 });
+  });
+
+  it('requires the unit, so a price is never read as a showtime', () => {
+    const html =
+      '<html><head><meta property="og:description" content="Entradas desde $5.500. Sábado 22 AGO">' +
+      '</head></html>';
+    expect(ticketplusStartTime(html)).toBeNull();
+  });
+
+  it('is null on a page that names no time at all', () => {
+    expect(ticketplusStartTime('<html><head></head><body></body></html>')).toBeNull();
+  });
+});
+
+// Ticketplus's own JSON-LD `description` has every tag dropped and nothing put
+// back, so its paragraphs arrive glued into one unreadable block. The marked-up
+// block on the page is read instead.
+describe('ticketplusDescription', () => {
+  const html =
+    '<html><body><div class="col-md-12 description-content">' +
+    '<p>Gran Sala Sinf&oacute;nica Nacional</p>' +
+    '<p>Av. Vicu&ntilde;a Mackenna 20, Providencia</p>' +
+    '<p>Orquesta Sinf&oacute;nica<br>Director: <strong>Rodolfo Fischer</strong>: invitado</p>' +
+    '</div></body></html>';
+
+  it('keeps the paragraphs the source wrote', () => {
+    expect(ticketplusDescription(html)).toBe(
+      'Gran Sala Sinfónica Nacional\n\n' +
+        'Av. Vicuña Mackenna 20, Providencia\n\n' +
+        'Orquesta Sinfónica\nDirector: Rodolfo Fischer: invitado'
+    );
+  });
+
+  it('is null when the page carries no description block', () => {
+    expect(ticketplusDescription('<html><body><p>Otra cosa</p></body></html>')).toBeNull();
+  });
+});
+
+// What the adapter does with the hour it recovered: move the stored midnight to
+// the wall-clock time the venue printed.
+describe('Santiago wall-clock helpers', () => {
+  it('recognises the midnight a bare date leaves behind', () => {
+    expect(isSantiagoMidnight(santiagoTime(2026, 7, 21))).toBe(true);
+    expect(isSantiagoMidnight(santiagoTime(2026, 7, 21, 19, 30))).toBe(false);
+  });
+
+  it('moves an instant to a time on the same Santiago day', () => {
+    expect(withSantiagoTime(santiagoTime(2026, 7, 21), 19, 30)).toEqual(
+      santiagoTime(2026, 7, 21, 19, 30)
+    );
+  });
+
+  it('keeps the day when the device clock is nowhere near Santiago', () => {
+    // 23:00 in Santiago is already the next day in UTC; the Santiago day is
+    // what the venue means.
+    expect(withSantiagoTime(santiagoTime(2026, 7, 21, 23, 0), 19, 30)).toEqual(
+      santiagoTime(2026, 7, 21, 19, 30)
+    );
   });
 });
 

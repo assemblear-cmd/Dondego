@@ -41,6 +41,43 @@ export function santiagoTime(year: number, month: number, day: number, hh = 0, m
   return new Date(asUtc - santiagoOffsetMs(asUtc));
 }
 
+/** The Santiago wall-clock reading of an instant, as calendar components. */
+export function santiagoParts(d: Date): {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+} {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: SANTIAGO_TZ,
+    hourCycle: 'h23',
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit',
+  }).formatToParts(d);
+  const f = (type: string) => {
+    const p = parts.find((x) => x.type === type);
+    return p ? parseInt(p.value, 10) : 0;
+  };
+  return { year: f('year'), month: f('month') - 1, day: f('day'), hour: f('hour'), minute: f('minute') };
+}
+
+/**
+ * Whether an instant lands on Santiago midnight — what a source that printed a
+ * bare date ("startDate": "2026-08-21") leaves behind. Nothing in the catalogue
+ * really starts at 00:00, so this reads as "the source never said what time".
+ */
+export function isSantiagoMidnight(d: Date): boolean {
+  const { hour, minute } = santiagoParts(d);
+  return hour === 0 && minute === 0;
+}
+
+/** The same Santiago day, moved to the given wall-clock time. */
+export function withSantiagoTime(d: Date, hour: number, minute: number): Date {
+  const { year, month, day } = santiagoParts(d);
+  return santiagoTime(year, month, day, hour, minute);
+}
+
 // schema.org dates are ISO 8601, but theater feeds often omit the timezone
 // (e.g. GAM emits "2026-10-02T19:30:00"). A string carrying an offset (Z or
 // ±hh:mm) is an absolute instant; an offset-less one is the venue's Santiago

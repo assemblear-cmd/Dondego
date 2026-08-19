@@ -90,6 +90,23 @@ private val timeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:m
 fun formatEventDateTime(startsAt: String?): String? = startsAt?.let { iso ->
     runCatching {
         val zoned = Instant.parse(iso).atZone(santiagoZone)
+        val date = dateFormatter.format(zoned)
+        // Sources that print a bare date ("2026-08-21") reach us as midnight.
+        // Nothing in the catalogue really opens its doors at 00:00, so that is
+        // read as "no time announced" and the date is shown on its own rather
+        // than under a showtime the venue never published.
+        if (zoned.hour == 0 && zoned.minute == 0) date
+        else "$date · ${timeFormatter.format(zoned)}"
+    }.getOrNull()
+}
+
+/**
+ * A recorded moment — a check-in, a ledger entry — which always has a real
+ * clock time, so unlike an event start it never hides one.
+ */
+fun formatTimestamp(iso: String?): String? = iso?.let { value ->
+    runCatching {
+        val zoned = Instant.parse(value).atZone(santiagoZone)
         "${dateFormatter.format(zoned)} · ${timeFormatter.format(zoned)}"
     }.getOrNull()
 }

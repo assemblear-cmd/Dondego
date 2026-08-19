@@ -1,7 +1,13 @@
 import { prisma } from '@/lib/prisma';
 import { hasDirectLink } from '@/lib/data/showQuery';
 import { amountToMinorUnits } from '@/lib/money';
-import { MONTHS_ES, isoToInstant, santiagoTime } from '@/lib/scrapers/dates';
+import {
+  MONTHS_ES,
+  isSantiagoMidnight,
+  isoToInstant,
+  santiagoTime,
+  withSantiagoTime,
+} from '@/lib/scrapers/dates';
 import {
   asArray,
   decodeEntities,
@@ -730,6 +736,53 @@ export function ticketplusTitle(jsonLdTitle: string, html: string): string {
   return clean && !clean.includes('?') ? clean : jsonLdTitle;
 }
 
+/**
+ * The showtime a Ticketplus page prints, for the many listings whose JSON-LD
+ * gives only a bare date ("startDate": "2026-08-21"). Left as it arrives, that
+ * date renders as a showtime of 00:00 — about a quarter of the catalogue
+ * claiming to start at midnight.
+ *
+ * The page's own meta description carries the hour the buyer sees
+ * ("Viernes 21 AGO - 19:30 hrs"); the marked-up description block is read as a
+ * second chance ("... de 2026 / 19:30 horas."). Both are the seller's wording,
+ * so a match is the source speaking rather than a guess.
+ *
+ * Exported for the unit test.
+ */
+export function ticketplusStartTime(html: string): { hour: number; minute: number } | null {
+  const sources = [
+    metaContent(html, 'og:description'),
+    metaContent(html, 'description'),
+    ticketplusDescription(html),
+  ];
+  for (const text of sources) {
+    if (!text) continue;
+    // "19:30 hrs", "19:30 horas", "19.30 hrs" — the unit is required, so a
+    // price ("$5.500") or a programme number can never be read as a time.
+    const m = text.match(/\b([01]?\d|2[0-3])[:.]([0-5]\d)\s*(?:hrs?\b|horas?\b|h\b)/i);
+    if (m) return { hour: parseInt(m[1], 10), minute: parseInt(m[2], 10) };
+  }
+  return null;
+}
+
+/**
+ * The event description as the page marks it up. Ticketplus's JSON-LD
+ * `description` is the same text with every tag dropped and no separator put
+ * back — "...Universidad de ChileGran Sala Sinfónica NacionalAv. Vicuña
+ * Mackenna 20..." — which is unreadable wherever we show it. The block on the
+ * page still has its paragraphs, so it is read from there.
+ *
+ * Exported for the unit test.
+ */
+export function ticketplusDescription(html: string): string | null {
+  const block = html.match(
+    /<div[^>]+class=["'][^"']*description-content[^"']*["'][^>]*>([\s\S]*?)<\/div>/i
+  )?.[1];
+  if (!block) return null;
+  const text = htmlText(block).trim();
+  return text || null;
+}
+
 /** Lowercase and strip accents, so "Bío Bío" and "Bio Bio" compare equal. */
 function foldText(s: string): string {
   return s
@@ -1048,6 +1101,24 @@ export const ticketplusScraper: TheaterScraper = {
       ev.category = null;
       ev.title = ticketplusTitle(decodeEntities(ev.title), html);
       ev.venue = ev.venue ? decodeEntities(ev.venue) : null;
+
+      // Most listings publish "startDate": "2026-08-21" with no clock time,
+      // which lands on midnight; the page prints the real one. A start already
+      // carrying a time is the source's own and is left alone.
+      const startTime =
+        ev.startsAt && isSantiagoMidnight(ev.startsAt) ? ticketplusStartTime(html) : null;
+      if (ev.startsAt && startTime) {
+        ev.startsAt = withSantiagoTime(ev.startsAt, startTime.hour, startTime.minute);
+        // endDate is the run's last day, written the same way. Left at midnight
+        // it would close the run before that day's function has been played.
+        if (ev.endsAt && isSantiagoMidnight(ev.endsAt)) {
+          ev.endsAt = withSantiagoTime(ev.endsAt, startTime.hour, startTime.minute);
+        }
+      }
+
+      // The JSON-LD description arrives with its paragraphs glued together;
+      // the page's own block still has them.
+      ev.description = ticketplusDescription(html)?.slice(0, 2000) ?? ev.description;
 
       // The cascade, strongest signal first. What the listing calls itself leads:
       // a taxon page carries a carousel of featured events alongside its own, so

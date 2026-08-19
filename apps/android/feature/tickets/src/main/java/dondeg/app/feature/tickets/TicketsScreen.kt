@@ -53,6 +53,7 @@ import dondeg.app.core.data.TicketsRepository
 import dondeg.app.core.designsystem.DondeGoSuccess
 import dondeg.app.core.designsystem.formatEventDateTime
 import dondeg.app.core.designsystem.formatEventLocation
+import dondeg.app.core.designsystem.formatTimestamp
 import dondeg.app.core.model.SessionUser
 import dondeg.app.core.model.TicketDetail
 import dondeg.app.core.model.TicketStatus
@@ -399,7 +400,7 @@ private fun TicketDetailView(detail: TicketDetail, onBack: () -> Unit) {
                 Text(
                     text = stringResource(
                         R.string.tickets_checked_in,
-                        formatEventDateTime(checkedInAt) ?: checkedInAt,
+                        formatTimestamp(checkedInAt) ?: checkedInAt,
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,

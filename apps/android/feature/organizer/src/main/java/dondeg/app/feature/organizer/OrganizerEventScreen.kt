@@ -49,6 +49,7 @@ import dondeg.app.core.common.ApiResult
 import dondeg.app.core.data.OrganizerRepository
 import dondeg.app.core.designsystem.DondeGoSuccess
 import dondeg.app.core.designsystem.formatEventDateTime
+import dondeg.app.core.designsystem.formatTimestamp
 import dondeg.app.core.model.EventFinanceDetail
 import dondeg.app.core.model.OrganizerAttendee
 import dondeg.app.core.model.OrganizerEventDetail
@@ -944,7 +945,7 @@ private fun FinanceContent(
                             fontWeight = FontWeight.SemiBold,
                         )
                         Text(
-                            text = formatEventDateTime(entry.createdAt).orEmpty(),
+                            text = formatTimestamp(entry.createdAt).orEmpty(),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

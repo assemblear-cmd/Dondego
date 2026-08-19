@@ -21,8 +21,8 @@ function codePoint(value: number, fallback: string): string {
   }
 }
 
-/** Text of an HTML fragment: entities resolved, tags and runs of space gone. */
-export function decodeEntities(s: string): string {
+/** Entities resolved, with the markup and the whitespace left as they are. */
+function resolveEntities(s: string): string {
   return s
     .replace(/&amp;/g, '&')
     // PuntoTicket writes every accent as a numeric entity ("Reggaet&#243;n"),
@@ -36,7 +36,12 @@ export function decodeEntities(s: string): string {
     .replace(/&oacute;/g, 'ó').replace(/&uacute;/g, 'ú').replace(/&ntilde;/g, 'ñ')
     .replace(/&Aacute;/g, 'Á').replace(/&Eacute;/g, 'É').replace(/&Iacute;/g, 'Í')
     .replace(/&Oacute;/g, 'Ó').replace(/&Uacute;/g, 'Ú').replace(/&Ntilde;/g, 'Ñ')
-    .replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+}
+
+/** Text of an HTML fragment: entities resolved, tags and runs of space gone. */
+export function decodeEntities(s: string): string {
+  return resolveEntities(s)
     .replace(/<[^>]+>/g, '')
     .replace(/\s+/g, ' ')
     .trim();
@@ -46,14 +51,30 @@ export function stripTags(s: string): string {
   return s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 }
 
-/** Like stripTags, but keeps the line breaks <br> and </p> stood for. */
+/**
+ * Like stripTags, but keeps the line breaks <br> and </p> stood for. Runs of
+ * spaces still collapse; newlines do not, so a description written as
+ * paragraphs reads as paragraphs instead of one glued block. Ticketplus
+ * publishes its own JSON-LD `description` already flattened this way
+ * ("...NacionalAv. Vicuña Mackenna 20..."), which is why the adapters read the
+ * marked-up block on the page instead.
+ */
 export function htmlText(html: string): string {
-  return decodeEntities(
+  return resolveEntities(
     html
       .replace(/<br\s*\/?>/gi, '\n')
-      .replace(/<\/p>/gi, '\n')
+      .replace(/<\/(?:p|div|li|h[1-6]|tr)>/gi, '\n\n')
       .replace(/<[^>]+>/g, ' ')
-  );
+  )
+    // Collapse horizontal whitespace only; \s would eat the newlines above.
+    .replace(/[^\S\n]+/g, ' ')
+    // Dropping an inline tag leaves a space the writer never typed:
+    // "<strong>S. Prokofiev</strong>: Sinfonía" would read "Prokofiev :".
+    .replace(/ +([,.:;!?)])/g, '$1')
+    .replace(/ *\n */g, '\n')
+    // Blank lines beyond one carry no meaning and cost a lot of screen.
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 }
 
 /** Content of a <meta> tag by property/name, in either attribute order. */
