@@ -15,6 +15,8 @@ import { eventStatusLabel } from '@/lib/event-status';
 export type OrganizerCopy = {
   nav: {
     section: string;
+    /** Label of the single button every console section now hides behind. */
+    menu: string;
     dashboard: string;
     organization: string;
     events: string;
@@ -43,12 +45,16 @@ export type OrganizerCopy = {
     soldLine: (sold: number, capacity: number, checkedIn: number) => string;
   };
   event: {
+    back: string;
+    tabOverview: string;
     tabTickets: string;
     tabAccess: string;
     tabFinance: string;
     publicPage: string;
     /** Opens the public page as an outsider sees it, published or not. */
     previewPage: string;
+    registrations: string;
+    scanTickets: string;
     freeEvent: string;
     paidEvent: string;
     rejectedTitle: string;
@@ -82,6 +88,22 @@ export type OrganizerCopy = {
   eventTickets: {
     title: (event: string) => string;
     freeNote: string;
+  };
+  // The attendee list behind the two overview tiles, matching the app's
+  // attendance dialog.
+  attendance: {
+    registrationsTitle: string;
+    checkedInTitle: string;
+    attendee: string;
+    checkInStatus: string;
+    checkedInYes: string;
+    checkedInNo: string;
+    empty: string;
+    loading: string;
+    loadMore: string;
+    retry: string;
+    failed: string;
+    close: string;
   };
   access: {
     title: (event: string) => string;
@@ -175,6 +197,7 @@ export type OrganizerCopy = {
     scheduleSummary: string;
     starts: string;
     ends: string;
+    place: string;
     address: string;
     addressPlaceholder: string;
     city: string;
@@ -353,6 +376,7 @@ export type OrganizerCopy = {
 const es: OrganizerCopy = {
   nav: {
     section: 'Organizador',
+    menu: 'Menú del organizador',
     dashboard: 'Panel',
     organization: 'Mis organizaciones',
     events: 'Eventos',
@@ -381,11 +405,15 @@ const es: OrganizerCopy = {
     soldLine: (sold, capacity, checkedIn) => `${sold}/${capacity} vendidas · ${checkedIn} validadas`,
   },
   event: {
+    back: 'Volver',
+    tabOverview: 'Resumen',
     tabTickets: 'Entradas',
     tabAccess: 'Acceso al escáner',
     tabFinance: 'Finanzas',
     publicPage: 'Página pública ↗',
     previewPage: 'Vista previa ↗',
+    registrations: 'Inscripciones',
+    scanTickets: 'Escanear entradas',
     freeEvent: 'Evento gratuito',
     paidEvent: 'Evento de pago',
     rejectedTitle: 'Rechazado por moderación',
@@ -423,6 +451,20 @@ const es: OrganizerCopy = {
     title: (event) => `Entradas — ${event}`,
     freeNote:
       'Este es un evento gratuito: todos los tipos de entrada son gratis. Los asistentes igual reciben entradas con QR y el check-in funciona normalmente.',
+  },
+  attendance: {
+    registrationsTitle: 'Inscripciones',
+    checkedInTitle: 'Validadas',
+    attendee: 'Asistente',
+    checkInStatus: 'Check-in',
+    checkedInYes: 'Validada',
+    checkedInNo: 'Sin validar',
+    empty: 'Aún no hay asistentes.',
+    loading: 'Cargando…',
+    loadMore: 'Cargar más',
+    retry: 'Reintentar',
+    failed: 'No se pudo cargar la lista.',
+    close: 'Cerrar',
   },
   access: {
     title: (event) => `Acceso al escáner — ${event}`,
@@ -521,6 +563,7 @@ const es: OrganizerCopy = {
     scheduleSummary: 'Mañana a las 20:00 si no lo cambias',
     starts: 'Comienza',
     ends: 'Termina',
+    place: 'Lugar',
     address: 'Dirección',
     addressPlaceholder: 'Calle y número, o el nombre del lugar',
     city: 'Ciudad',
@@ -713,6 +756,7 @@ const es: OrganizerCopy = {
 const en: OrganizerCopy = {
   nav: {
     section: 'Organizer',
+    menu: 'Organizer menu',
     dashboard: 'Dashboard',
     organization: 'My organizations',
     events: 'Events',
@@ -741,11 +785,15 @@ const en: OrganizerCopy = {
     soldLine: (sold, capacity, checkedIn) => `${sold}/${capacity} sold · ${checkedIn} checked in`,
   },
   event: {
+    back: 'Back',
+    tabOverview: 'Overview',
     tabTickets: 'Tickets',
     tabAccess: 'Scanner access',
     tabFinance: 'Finance',
     publicPage: 'Public page ↗',
     previewPage: 'Preview ↗',
+    registrations: 'Registrations',
+    scanTickets: 'Scan tickets',
     freeEvent: 'Free event',
     paidEvent: 'Paid event',
     rejectedTitle: 'Rejected by moderation',
@@ -782,6 +830,20 @@ const en: OrganizerCopy = {
     title: (event) => `Tickets — ${event}`,
     freeNote:
       'This is a free event: every ticket type is free. Attendees still get QR tickets and check-in works normally.',
+  },
+  attendance: {
+    registrationsTitle: 'Registrations',
+    checkedInTitle: 'Checked in',
+    attendee: 'Attendee',
+    checkInStatus: 'Check-in',
+    checkedInYes: 'Checked in',
+    checkedInNo: 'Not checked in',
+    empty: 'No attendees yet.',
+    loading: 'Loading…',
+    loadMore: 'Load more',
+    retry: 'Retry',
+    failed: 'Could not load the list.',
+    close: 'Close',
   },
   access: {
     title: (event) => `Scanner access — ${event}`,
@@ -880,6 +942,7 @@ const en: OrganizerCopy = {
     scheduleSummary: 'Tomorrow 20:00 unless you change it',
     starts: 'Starts',
     ends: 'Ends',
+    place: 'Place',
     address: 'Address',
     addressPlaceholder: 'Street and number, or the venue name',
     city: 'City',

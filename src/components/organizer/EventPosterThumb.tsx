@@ -7,6 +7,8 @@ interface EventPosterThumbProps {
   title?: string;
   coverImage?: string | null;
   className?: string;
+  /** `square` is the app's console thumb; `poster` the wider listing crop. */
+  shape?: 'poster' | 'square';
 }
 
 /**
@@ -14,11 +16,18 @@ interface EventPosterThumbProps {
  * artwork it shows the same black title poster the public pages use, so the
  * organizer sees exactly what visitors will see.
  */
-export function EventPosterThumb({ eventId, title, coverImage, className }: EventPosterThumbProps) {
+export function EventPosterThumb({
+  eventId,
+  title,
+  coverImage,
+  className,
+  shape = 'poster',
+}: EventPosterThumbProps) {
   return (
     <span
       className={clsx(
-        'relative block aspect-[4/3] w-20 shrink-0 overflow-hidden rounded bg-neutral-900 sm:w-24',
+        'relative block shrink-0 overflow-hidden rounded bg-neutral-900',
+        shape === 'square' ? 'aspect-square w-14' : 'aspect-[4/3] w-20 sm:w-24',
         className
       )}
     >

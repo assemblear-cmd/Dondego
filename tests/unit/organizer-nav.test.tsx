@@ -27,7 +27,9 @@ async function renderNav(eventCount: number, pathname = '/organizer/events') {
   return renderToStaticMarkup(await OrganizerLayout({ children: null }));
 }
 
-const ORGANIZER_ONLY = ['/organizer/scanner', '/organizer/payouts', 'Organizador'];
+// The section caption labels the menu button for everyone now, so only the
+// organizer-only destinations tell the two shells apart.
+const ORGANIZER_ONLY = ['/organizer/scanner', '/organizer/payouts'];
 
 describe('the My events shell', () => {
   it('keeps the tickets tab for someone who has never run an event', async () => {

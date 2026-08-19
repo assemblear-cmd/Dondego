@@ -6,7 +6,7 @@ import { eventFinance } from '@/lib/finance/ledger';
 import { formatMoney } from '@/lib/money';
 import { formatDateTime } from '@/lib/format';
 import { Card } from '@/components/ui';
-import { StatusBadge } from '@/components/organizer/StatusBadge';
+import { EventConsoleHeader } from '@/components/organizer/EventConsoleHeader';
 import { PayoutRequestButton } from '@/components/organizer/PayoutRequestButton';
 import { getLocale } from '@/i18n/getLocale';
 import { getOrganizerCopy, ledgerTypeLabel } from '@/i18n/organizer';
@@ -50,11 +50,14 @@ export default async function OrganizerFinancePage({ params }: { params: { id: s
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-ink">{t.finance.title(event.title)}</h1>
-        <StatusBadge status={event.status} locale={locale} />
-      </div>
+    <div className="space-y-4">
+      <EventConsoleHeader
+        eventId={event.id}
+        title={event.title}
+        isFree={event.isFree}
+        active="finance"
+        locale={locale}
+      />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {stats.map((stat) => (

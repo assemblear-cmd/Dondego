@@ -32,6 +32,7 @@ vi.mock('@/lib/auth', () => ({
 import OrganizerLayout from '@/app/organizer/layout';
 import AdminDashboardPage from '@/app/admin/page';
 import { AdminNav } from '@/components/admin/AdminNav';
+import { ConsoleTabs } from '@/components/organizer/ConsoleTabs';
 
 // The one class that makes the row scroll instead of wrap; both navs share it.
 const STRIP_MARKER = scrollStrip.split(' ')[0];
@@ -54,12 +55,29 @@ describe('console section tabs on a phone', () => {
     expect(html).not.toContain('/admin/events');
   });
 
-  it('gives the organizer tabs the same row', async () => {
-    db.eventCount.mockResolvedValue(3);
-    const html = renderToStaticMarkup(await OrganizerLayout({ children: null }));
+  it('gives the event tabs the same row', () => {
+    const html = renderToStaticMarkup(
+      <ConsoleTabs
+        tabs={[
+          { href: '/organizer/events/evt-1', label: 'Overview', active: true },
+          { href: '/organizer/events/evt-1/tickets', label: 'Tickets', active: false },
+        ]}
+      />
+    );
 
     expect(html).toContain(STRIP_MARKER);
     expect(html).toContain('overflow-x-auto');
+  });
+
+  it('hides the organizer sections behind one button instead of a chip row', async () => {
+    db.eventCount.mockResolvedValue(3);
+    const html = renderToStaticMarkup(await OrganizerLayout({ children: null }));
+
+    // One button, every section still reachable from the markup underneath it.
+    expect(html.match(/<summary/g)).toHaveLength(1);
+    expect(html).toContain('Menú del organizador');
+    expect(html).toContain('/organizer/scanner');
+    expect(html).not.toContain('overflow-x-auto');
   });
 });
 

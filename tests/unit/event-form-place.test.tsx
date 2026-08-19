@@ -17,7 +17,7 @@ function isOpen(block: string) {
 }
 
 describe('the place block on the create form', () => {
-  const html = renderToStaticMarkup(<EventForm mode="create" />);
+  const html = renderToStaticMarkup(<EventForm mode="create" locale="en" />);
 
   it('keeps the address out of the schedule block', () => {
     expect(blockContaining(html, 'Starts')).not.toContain('Street and number');
@@ -35,6 +35,7 @@ describe('the place block on the create form', () => {
     const filled = renderToStaticMarkup(
       <EventForm
         mode="edit"
+        locale="en"
         eventId="evt_1"
         initial={{
           title: 'Lecture',

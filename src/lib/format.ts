@@ -48,3 +48,21 @@ export function formatTime(d: Date | string, locale = 'en'): string {
 export function formatDateTime(d: Date | string, locale = 'en'): string {
   return `${formatDate(d, locale)} · ${formatTime(d, locale)}`;
 }
+
+/**
+ * "Thu, Aug 20 · 13:00" — the app's console line, without the year.
+ *
+ * A console row puts the date next to a status chip on a phone, and the full
+ * line loses its time to the ellipsis there. The year is on the event page and
+ * in the form, which is where it matters.
+ */
+export function formatDateTimeShort(d: Date | string, locale = 'en'): string {
+  const date = d instanceof Date ? d : new Date(d);
+  const day = new Intl.DateTimeFormat(localeTag(locale), {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    timeZone: DISPLAY_TZ,
+  }).format(date);
+  return `${day} · ${formatTime(d, locale)}`;
+}

@@ -226,7 +226,7 @@ export function EventForm(props: EventFormProps) {
       </Disclosure>
 
       <Disclosure
-        title="Place"
+        title={t.place}
         summary={values.address ? `${values.address}, ${values.city}` : values.city}
         defaultOpen={Boolean(values.address)}
       >
