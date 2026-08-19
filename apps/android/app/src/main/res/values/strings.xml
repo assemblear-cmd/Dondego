@@ -28,7 +28,7 @@
     <string name="account_preferences">Preferences</string>
     <string name="account_interests">Interests</string>
     <string name="account_venues">Venues you follow</string>
-    <string name="account_your_events">Your events</string>
+    <string name="account_your_events">My events</string>
 
     <string name="onboarding_back">Back</string>
     <string name="onboarding_skip">Skip</string>

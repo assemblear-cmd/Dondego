@@ -45,6 +45,7 @@ function stubEvent(isFree: boolean, status = 'PUBLISHED') {
   db.eventFindUnique.mockResolvedValue({
     id: 'evt-1',
     title: 'Lecture',
+    shortDescription: 'Una charla corta',
     organizerId: 'org-1',
     status,
     isFree,
@@ -90,27 +91,40 @@ describe('the organizer console for a free event', () => {
 
     expect(html).toContain('Evento gratuito');
     for (const label of MONEY_UI) expect(html).not.toContain(label);
-    // A free event still has an attendance side, and it stays.
-    expect(html).toContain('Entradas vendidas');
-    expect(html).toContain('Validadas');
     expect(html).toContain('/organizer/events/evt-1/tickets');
     expect(html).toContain('/organizer/events/evt-1/access');
   });
 
-  it('keeps only attendance stats and puts the event scanner below the poster', async () => {
+  it('keeps the event itself to poster, name, date, address and blurb', async () => {
     stubEvent(true);
     const html = renderToStaticMarkup(await OrganizerEventPage({ params: { id: 'evt-1' } }));
 
-    const poster = html.indexOf('Afiche de Lecture');
-    const scanner = html.indexOf('/organizer/scanner?eventId=evt-1');
-    expect(poster).toBeGreaterThan(-1);
-    expect(scanner).toBeGreaterThan(poster);
+    expect(html).toContain('Afiche de Lecture');
+    expect(html).toContain('Av. Providencia 1, Santiago');
+    expect(html).toContain('Una charla corta');
+    // Counters live on the pages that own them, not mirrored on the console.
+    expect(html).not.toContain('Entradas vendidas');
+    expect(html).not.toContain('Validadas');
     expect(html).not.toContain('Promoción');
     expect(html).not.toContain('Tipos de entrada');
     expect(html).not.toContain('Activado');
     expect(html).not.toContain('Archivo del evento');
     expect(html).not.toContain('Se completa automáticamente');
     expect(html).not.toContain('La edición se bloquea');
+  });
+
+  it('gathers every action, deletion included, in the row above the event', async () => {
+    stubEvent(true, 'DRAFT');
+    const html = renderToStaticMarkup(await OrganizerEventPage({ params: { id: 'evt-1' } }));
+
+    const actions = html.indexOf('Editar evento');
+    const scanner = html.indexOf('/organizer/scanner?eventId=evt-1');
+    const poster = html.indexOf('Afiche de Lecture');
+    expect(actions).toBeGreaterThan(-1);
+    expect(scanner).toBeGreaterThan(actions);
+    expect(poster).toBeGreaterThan(scanner);
+    // The delete warning only unfolds once the button is pressed.
+    expect(html).not.toContain('un administrador debe aprobar la eliminación');
   });
 
   it('keeps paid-event amounts inside the Finance page', async () => {

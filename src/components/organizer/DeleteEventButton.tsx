@@ -16,6 +16,10 @@ import { getOrganizerCopy } from '@/i18n/organizer';
  * record, so the same press files a request and an admin decides — the
  * organizer is not left staring at a dead end.
  *
+ * Both endings stay folded behind the button and only unfold once pressed:
+ * the console shows a row of actions, not a wall of warnings, and `hint`
+ * explains which of the two ending the press is about to take.
+ *
  * `deletable` only decides which of the two the button *promises*; the API
  * re-checks and may file a request anyway if a sale landed in between, which is
  * why the outcome comes back in the response rather than being assumed here.
@@ -25,15 +29,17 @@ export function DeleteEventButton({
   title,
   locale,
   deletable,
+  hint,
 }: {
   eventId: string;
   title: string;
   locale: Locale;
   deletable: boolean;
+  hint?: string;
 }) {
   const router = useRouter();
   const t = getOrganizerCopy(locale).form;
-  const [confirming, setConfirming] = useState(false);
+  const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,11 +70,11 @@ export function DeleteEventButton({
       }
 
       setSent(true);
-      setConfirming(false);
+      setOpen(false);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : failure);
-      setConfirming(false);
+      setOpen(false);
     } finally {
       setBusy(false);
     }
@@ -81,11 +87,35 @@ export function DeleteEventButton({
   const dangerClasses =
     'border-red-300 text-red-600 hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-950';
 
-  // Asking an admin is not destructive on its own, so it goes straight through
-  // without the extra confirmation an immediate delete has to earn.
-  if (!deletable) {
+  if (!open) {
     return (
-      <div className="space-y-2">
+      <div className="flex items-center gap-3">
+        {error && <span className="text-sm text-red-600 dark:text-red-400">{error}</span>}
+        <Button
+          onClick={() => setOpen(true)}
+          variant="secondary"
+          size="sm"
+          className={dangerClasses}
+        >
+          {deletable ? t.deleteEvent : t.requestDeletion}
+        </Button>
+      </div>
+    );
+  }
+
+  // Unfolded, the panel takes a line of its own so the action row above it
+  // keeps its shape.
+  return (
+    <div className="w-full space-y-2 rounded border border-red-300 p-3 dark:border-red-800">
+      {hint && <p className="text-sm text-muted">{hint}</p>}
+
+      {deletable ? (
+        <p className="text-sm text-body">
+          {t.confirmDeleteBefore}
+          <span className="font-semibold text-ink">{title}</span>
+          {t.confirmDeleteAfter}
+        </p>
+      ) : (
         <Textarea
           value={reason}
           onChange={(event) => setReason(event.target.value)}
@@ -94,6 +124,9 @@ export function DeleteEventButton({
           placeholder={t.deletionReason}
           aria-label={t.deletionReason}
         />
+      )}
+
+      <div className="flex flex-wrap items-center gap-3">
         <Button
           onClick={submit}
           disabled={busy}
@@ -101,45 +134,19 @@ export function DeleteEventButton({
           size="sm"
           className={dangerClasses}
         >
-          {busy ? t.requestingDeletion : t.requestDeletion}
+          {deletable
+            ? busy
+              ? t.deleting
+              : t.confirmDelete
+            : busy
+              ? t.requestingDeletion
+              : t.requestDeletion}
         </Button>
-        {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+        <Button onClick={() => setOpen(false)} disabled={busy} variant="ghost" size="sm">
+          {t.cancel}
+        </Button>
       </div>
-    );
-  }
 
-  return (
-    <div className="space-y-2">
-      {confirming ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <p className="text-sm text-body">
-            {t.confirmDeleteBefore}
-            <span className="font-semibold text-ink">{title}</span>
-            {t.confirmDeleteAfter}
-          </p>
-          <Button
-            onClick={submit}
-            disabled={busy}
-            variant="secondary"
-            size="sm"
-            className={dangerClasses}
-          >
-            {busy ? t.deleting : t.confirmDelete}
-          </Button>
-          <Button onClick={() => setConfirming(false)} disabled={busy} variant="ghost" size="sm">
-            {t.cancel}
-          </Button>
-        </div>
-      ) : (
-        <Button
-          onClick={() => setConfirming(true)}
-          variant="secondary"
-          size="sm"
-          className={dangerClasses}
-        >
-          {t.deleteEvent}
-        </Button>
-      )}
       {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
     </div>
   );
