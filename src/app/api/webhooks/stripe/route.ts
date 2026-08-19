@@ -61,13 +61,16 @@ export async function POST(req: NextRequest) {
         break;
       }
       case 'charge.refunded': {
+        // Stripe raises this for a partial refund too, so the cumulative
+        // amount_refunded — not the event type — decides whether the order is
+        // void or the buyer simply got part of their money back.
         const charge = event.data.object as Stripe.Charge;
         const paymentIntentId =
           typeof charge.payment_intent === 'string'
             ? charge.payment_intent
             : charge.payment_intent?.id ?? null;
         if (paymentIntentId) {
-          await handleChargeRefunded(paymentIntentId);
+          await handleChargeRefunded(paymentIntentId, charge.amount_refunded);
         }
         break;
       }

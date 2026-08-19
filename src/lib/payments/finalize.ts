@@ -173,8 +173,39 @@ export async function handleSessionExpired(
   });
 }
 
-/** charge.refunded → mark payment/order/tickets refunded and reverse net credit. */
-export async function handleChargeRefunded(paymentIntentId: string) {
+export type RefundResolution = {
+  /** The buyer got everything back, so the order and its seats are void. */
+  isFull: boolean;
+  /** Cumulative refunded amount, clamped to what was actually charged. */
+  refundedMinor: number;
+};
+
+/**
+ * What a `charge.refunded` event means for the order behind it.
+ *
+ * Stripe sends the same event type for a partial refund as for a full one, and
+ * `amount_refunded` — the cumulative total returned on the charge — is the only
+ * thing separating "this order is void" from "the buyer got some money back".
+ */
+export function resolveRefund(amountRefundedMinor: number, chargedMinor: number): RefundResolution {
+  const charged = Math.max(chargedMinor, 0);
+  const refundedMinor = Math.min(Math.max(Math.trunc(amountRefundedMinor), 0), charged);
+  return { refundedMinor, isFull: charged > 0 && refundedMinor >= charged };
+}
+
+/**
+ * charge.refunded → reverse exactly what came back.
+ *
+ * Only a full refund voids the order: on a partial one the tickets stay valid
+ * and the seats stay sold, because a charge-level event says nothing about
+ * *which* seats were given back — cancelling all of them would take entry away
+ * from a buyer who still holds most of what they paid for. Whoever issued the
+ * partial refund cancels the specific tickets. The organizer's net is debited
+ * for the refunded portion either way, and postRefundLedger posts only the
+ * difference against what it already debited, so a second partial refund
+ * accumulates and a webhook redelivery posts nothing.
+ */
+export async function handleChargeRefunded(paymentIntentId: string, amountRefundedMinor: number) {
   const payment = await prisma.payment.findFirst({
     where: { providerPaymentIntentId: paymentIntentId },
     include: {
@@ -183,29 +214,42 @@ export async function handleChargeRefunded(paymentIntentId: string) {
   });
   if (!payment || payment.status === 'REFUNDED') return;
 
+  const refund = resolveRefund(amountRefundedMinor, payment.amountCents);
+  if (refund.refundedMinor <= 0) return;
+
   await prisma.$transaction(async (tx) => {
-    await tx.payment.update({ where: { id: payment.id }, data: { status: 'REFUNDED' } });
+    await tx.payment.update({
+      where: { id: payment.id },
+      data: { status: refund.isFull ? 'REFUNDED' : 'PARTIALLY_REFUNDED' },
+    });
 
     if (payment.kind === 'TICKET_ORDER' && payment.order) {
       const order = payment.order;
-      const changed = await tx.order.updateMany({
-        where: { id: order.id, status: { in: ['PAID', 'paid'] } },
-        data: { status: 'REFUNDED' },
-      });
-      if (changed.count > 0) {
-        await tx.ticket.updateMany({
-          where: { orderId: order.id, status: { in: ['ISSUED', 'CHECKED_IN'] } },
+
+      if (refund.isFull) {
+        const changed = await tx.order.updateMany({
+          where: { id: order.id, status: { in: ['PAID', 'paid'] } },
           data: { status: 'REFUNDED' },
         });
-        await releaseOrderInventory(tx, order);
-        if (order.currency === 'CLP') {
-          await postRefundLedger(tx, {
-            orderId: order.id,
-            organizerId: order.event.organizerId,
-            eventId: order.eventId,
-            grossClp: order.totalCents,
+        if (changed.count > 0) {
+          await tx.ticket.updateMany({
+            where: { orderId: order.id, status: { in: ['ISSUED', 'CHECKED_IN'] } },
+            data: { status: 'REFUNDED' },
           });
+          await releaseOrderInventory(tx, order);
         }
+      }
+
+      // Outside the status guard above: the ledger dedupes on the amount
+      // already debited, so a redelivery is a no-op there and a partial refund
+      // still has to be posted even though the order stays PAID.
+      if (order.currency === 'CLP') {
+        await postRefundLedger(tx, {
+          orderId: order.id,
+          organizerId: order.event.organizerId,
+          eventId: order.eventId,
+          refundedGrossClp: Math.min(refund.refundedMinor, order.totalCents),
+        });
       }
     }
   });
