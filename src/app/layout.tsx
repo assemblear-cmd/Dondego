@@ -5,18 +5,25 @@ import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { siteUrl } from '@/lib/seo';
 import { getLocale } from '@/i18n/getLocale';
+import { getDictionary } from '@/i18n/config';
 
-export const metadata: Metadata = {
-  // Resolves canonical and Open Graph URLs against the deployed origin, which
-  // is also what the sitemap uses (NEXT_PUBLIC_SITE_URL / APP_URL).
-  metadataBase: new URL(siteUrl()),
-  title: {
-    default: 'DondeGO — Todos los eventos en Santiago',
-    template: '%s · DondeGO',
-  },
-  description: 'Conciertos, exposiciones, eventos, charlas y conferencias. Crea tus eventos.',
-  alternates: { canonical: '/' },
-};
+// The tab title and the description are interface too, so they follow the
+// visitor's language. A crawler sends no cookie and keeps getting the Spanish
+// default, which is what the canonical pages are indexed as.
+export function generateMetadata(): Metadata {
+  const t = getDictionary(getLocale()).meta;
+  return {
+    // Resolves canonical and Open Graph URLs against the deployed origin, which
+    // is also what the sitemap uses (NEXT_PUBLIC_SITE_URL / APP_URL).
+    metadataBase: new URL(siteUrl()),
+    title: {
+      default: t.title,
+      template: '%s · DondeGO',
+    },
+    description: t.description,
+    alternates: { canonical: '/' },
+  };
+}
 
 // Runs before paint so there is no light-mode flash. A saved choice wins;
 // otherwise mobile starts dark while desktop continues to respect the OS.

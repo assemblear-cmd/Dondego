@@ -5,6 +5,9 @@ import { Card, Badge, CoverPlaceholder } from '@/components/ui';
 import { categoryLabel, categoryEmoji } from '@/lib/categories';
 import { formatDate, formatTime } from '@/lib/format';
 import { formatPriceLabel } from '@/lib/money';
+import { getLocale } from '@/i18n/getLocale';
+import { getDictionary } from '@/i18n/config';
+import { fill } from '@/i18n/fill';
 
 interface EventCardProps {
   event: Event & { ticketTypes: TicketType[] };
@@ -12,6 +15,10 @@ interface EventCardProps {
 
 export function EventCard({ event }: EventCardProps) {
   const { id, title, category, venue, city, startsAt, coverImage, ticketTypes } = event;
+  // Read on the card itself rather than threaded through every list that draws
+  // one: the card is a Server Component, so the cookie is right here.
+  const locale = getLocale();
+  const t = getDictionary(locale).events;
 
   const cheapestTicket =
     ticketTypes.length > 0
@@ -36,10 +43,10 @@ export function EventCard({ event }: EventCardProps) {
 
         {/* Body */}
         <div className="min-w-0 p-4 flex flex-col flex-1 gap-1">
-          <Badge tone="coral">{categoryLabel(category)}</Badge>
+          <Badge tone="coral">{categoryLabel(category, locale)}</Badge>
 
           <p className="text-coral text-sm font-semibold mt-1">
-            {formatDate(startsAt)} · {formatTime(startsAt)}
+            {formatDate(startsAt, locale)} · {formatTime(startsAt, locale)}
           </p>
 
           <h3 className="font-semibold text-ink line-clamp-2 mt-1 leading-snug">
@@ -53,10 +60,12 @@ export function EventCard({ event }: EventCardProps) {
           {/* Footer price */}
           <div className="mt-auto pt-3">
             {!cheapestTicket || cheapestTicket.priceCents <= 0 ? (
-              <span className="text-sm font-medium text-success">Free</span>
+              <span className="text-sm font-medium text-success">{t.free}</span>
             ) : (
               <span className="text-sm font-medium text-ink">
-                From {formatPriceLabel(cheapestTicket.priceCents, cheapestTicket.currency)}
+                {fill(t.from, {
+                  price: formatPriceLabel(cheapestTicket.priceCents, cheapestTicket.currency),
+                })}
               </span>
             )}
           </div>

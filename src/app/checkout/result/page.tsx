@@ -6,6 +6,9 @@ import { claimIdentity } from '@/lib/authz';
 import { canViewOrderResult } from '@/lib/payments/order-access';
 import { formatMoney } from '@/lib/money';
 import { Card, Container, LinkButton } from '@/components/ui';
+import { getLocale } from '@/i18n/getLocale';
+import { getDictionary } from '@/i18n/config';
+import { fill } from '@/i18n/fill';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,55 +45,59 @@ export default async function CheckoutResultPage({
   // does not lose the page by reloading it.
   const resultToken = searchParams.t ? `&t=${encodeURIComponent(searchParams.t)}` : '';
 
+  const t = getDictionary(getLocale()).checkout;
   const isPaid = order.status === 'PAID' || order.status === 'paid';
   const isPending = order.status === 'PENDING';
   const cancelled = searchParams.outcome === 'cancelled';
+  // One translated sentence with {refresh} marking where the inline link sits,
+  // so word order stays the translator's to decide.
+  const [pendingBefore, pendingAfter] = t.pendingBody.split('{refresh}');
 
   return (
     <Container className="max-w-xl py-16">
       <Card className="space-y-4 p-8 text-center">
         {isPaid ? (
           <>
-            <h1 className="text-2xl font-bold text-ink">Tickets confirmed 🎟️</h1>
+            <h1 className="text-2xl font-bold text-ink">{t.paidTitle}</h1>
             <p className="text-body">
-              {order._count.tickets} ticket{order._count.tickets === 1 ? '' : 's'} for{' '}
-              <span className="font-semibold">{order.event.title}</span> —{' '}
-              {formatMoney(order.totalCents, order.currency)}. A QR code was issued for each
-              ticket.
+              {fill(t.paidBody, {
+                count: order._count.tickets,
+                tickets: order._count.tickets === 1 ? t.ticketSingular : t.ticketPlural,
+                event: order.event.title,
+                total: formatMoney(order.totalCents, order.currency),
+              })}
             </p>
             <LinkButton href="/account/tickets" variant="primary">
-              View my tickets
+              {t.viewTickets}
             </LinkButton>
           </>
         ) : cancelled ? (
           <>
-            <h1 className="text-2xl font-bold text-ink">Payment cancelled</h1>
-            <p className="text-body">
-              Nothing was charged. Your reservation is released automatically if the payment
-              session expires.
-            </p>
+            <h1 className="text-2xl font-bold text-ink">{t.cancelledTitle}</h1>
+            <p className="text-body">{t.cancelledBody}</p>
             <LinkButton href={`/events/${order.event.id}`} variant="primary">
-              Back to the event
+              {t.backToEvent}
             </LinkButton>
           </>
         ) : isPending ? (
           <>
-            <h1 className="text-2xl font-bold text-ink">Processing payment…</h1>
+            <h1 className="text-2xl font-bold text-ink">{t.pendingTitle}</h1>
             <p className="text-body">
-              We&apos;re waiting for the payment provider to confirm your payment. This usually
-              takes a few seconds —{' '}
+              {pendingBefore}
               <Link href={`/checkout/result?order=${order.id}&outcome=success${resultToken}`} className="font-semibold text-coral">
-                refresh
-              </Link>{' '}
-              to check again.
+                {t.pendingRefresh}
+              </Link>
+              {pendingAfter}
             </p>
           </>
         ) : (
           <>
-            <h1 className="text-2xl font-bold text-ink">Order {order.status.toLowerCase()}</h1>
-            <p className="text-body">This order is not active. If you were charged, contact DondeGO.</p>
+            <h1 className="text-2xl font-bold text-ink">
+              {fill(t.inactiveTitle, { status: order.status.toLowerCase() })}
+            </h1>
+            <p className="text-body">{t.inactiveBody}</p>
             <LinkButton href={`/events/${order.event.id}`} variant="primary">
-              Back to the event
+              {t.backToEvent}
             </LinkButton>
           </>
         )}

@@ -101,7 +101,8 @@
     "emptyTitle": "Ningún evento coincide con tu búsqueda.",
     "emptyText": "Prueba con otras palabras, otra fecha o otra categoría.",
     "free": "Gratis",
-    "tba": "Fecha por confirmar"
+    "tba": "Fecha por confirmar",
+    "from": "Desde {price}"
   },
   "showDetail": {
     "when": "Cuándo",
@@ -226,5 +227,52 @@
     "login": "Iniciar sesión",
     "contact": "Contáctanos",
     "copyright": "© 2026 DondeGO"
+  },
+  "meta": {
+    "title": "DondeGO — Todos los eventos en Santiago",
+    "description": "Conciertos, exposiciones, eventos, charlas y conferencias. Crea tus eventos."
+  },
+  "checkout": {
+    "paidTitle": "Entradas confirmadas 🎟️",
+    "paidBody": "{count} {tickets} para {event} — {total}. Se emitió un código QR para cada entrada.",
+    "ticketSingular": "entrada",
+    "ticketPlural": "entradas",
+    "viewTickets": "Ver mis entradas",
+    "cancelledTitle": "Pago cancelado",
+    "cancelledBody": "No se cobró nada. Tu reserva se libera automáticamente si la sesión de pago expira.",
+    "backToEvent": "Volver al evento",
+    "pendingTitle": "Procesando el pago…",
+    "pendingBody": "Estamos esperando que el proveedor de pagos confirme tu pago. Suele tardar unos segundos — {refresh} para volver a comprobar.",
+    "pendingRefresh": "actualiza",
+    "inactiveTitle": "Orden {status}",
+    "inactiveBody": "Esta orden no está activa. Si te cobraron, escríbenos a DondeGO."
+  },
+  "verifyEmail": {
+    "metaTitle": "Confirma tu correo",
+    "verifiedTitle": "Correo confirmado ✓",
+    "verifiedBody": "Las entradas e invitaciones de escáner enviadas a esta dirección ya pertenecen a tu cuenta.",
+    "alreadyTitle": "Ya estaba confirmado",
+    "alreadyBody": "Esta dirección se confirmó antes. No hay nada más que hacer.",
+    "expiredTitle": "Este enlace expiró",
+    "expiredBody": "Los enlaces de confirmación duran 7 días. Inicia sesión y pide uno nuevo.",
+    "invalidTitle": "Este enlace no es válido",
+    "invalidBody": "Puede estar mal escrito o cortado por el cliente de correo. Inicia sesión y pide uno nuevo.",
+    "missingTitle": "Confirma tu correo",
+    "missingBody": "Abre el enlace del correo de confirmación o envíate uno nuevo.",
+    "viewTickets": "Ver mis entradas",
+    "signIn": "Iniciar sesión",
+    "resendCta": "Envíame un enlace nuevo",
+    "resendSending": "Enviando…",
+    "resendSent": "Enviado. Revisa tu correo para ver el enlace nuevo.",
+    "resendAlready": "Esta dirección ya está confirmada — no hay nada que hacer.",
+    "resendFailed": "No se pudo enviar el correo."
+  },
+  "lectures": {
+    "metaTitle": "Charlas",
+    "title": "Charlas",
+    "subtitle": "Charlas, conferencias y talleres — {count} próximas",
+    "empty": "Aún no hay charlas publicadas.",
+    "online": "Online",
+    "details": "Ver más"
   }
 }

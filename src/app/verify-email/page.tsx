@@ -4,9 +4,14 @@ import { getCurrentUser } from '@/lib/auth';
 import { checkEmailVerificationToken, parseEmailVerificationToken } from '@/lib/email-verification';
 import { Card, Container, LinkButton } from '@/components/ui';
 import { ResendVerificationButton } from '@/components/auth/ResendVerificationButton';
+import { getLocale } from '@/i18n/getLocale';
+import { getDictionary, type Dictionary } from '@/i18n/config';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: 'Confirm your email' };
+
+export function generateMetadata(): Metadata {
+  return { title: getDictionary(getLocale()).verifyEmail.metaTitle };
+}
 
 // Where the link in the confirmation email lands.
 //
@@ -43,28 +48,24 @@ async function applyToken(raw: string | undefined): Promise<Outcome> {
   return 'verified';
 }
 
-const COPY: Record<Outcome, { title: string; body: string }> = {
-  verified: {
-    title: 'Email confirmed ✓',
-    body: 'Tickets and scanner invitations sent to this address now belong to your account.',
-  },
-  already: {
-    title: 'Already confirmed',
-    body: 'This address was confirmed earlier. There is nothing else to do.',
-  },
-  expired: {
-    title: 'This link has expired',
-    body: 'Confirmation links are valid for 7 days. Sign in and ask for a fresh one.',
-  },
-  invalid: {
-    title: 'This link is not valid',
-    body: 'It may have been mistyped, or cut short by a mail client. Sign in and ask for a fresh one.',
-  },
-  missing: {
-    title: 'Confirm your email',
-    body: 'Open the link from the confirmation email, or send yourself a new one.',
-  },
-};
+// Every outcome reads the visitor's own language, like the rest of the site.
+function outcomeCopy(
+  outcome: Outcome,
+  t: Dictionary['verifyEmail']
+): { title: string; body: string } {
+  switch (outcome) {
+    case 'verified':
+      return { title: t.verifiedTitle, body: t.verifiedBody };
+    case 'already':
+      return { title: t.alreadyTitle, body: t.alreadyBody };
+    case 'expired':
+      return { title: t.expiredTitle, body: t.expiredBody };
+    case 'invalid':
+      return { title: t.invalidTitle, body: t.invalidBody };
+    case 'missing':
+      return { title: t.missingTitle, body: t.missingBody };
+  }
+}
 
 export default async function VerifyEmailPage({
   searchParams,
@@ -72,7 +73,8 @@ export default async function VerifyEmailPage({
   searchParams: { token?: string };
 }) {
   const outcome = await applyToken(searchParams.token);
-  const copy = COPY[outcome];
+  const t = getDictionary(getLocale()).verifyEmail;
+  const copy = outcomeCopy(outcome, t);
   const settled = outcome === 'verified' || outcome === 'already';
   // Only a signed-in visitor is offered a new link: the endpoint mails the
   // session's own account, never an address typed into a page.
@@ -86,15 +88,15 @@ export default async function VerifyEmailPage({
 
         {settled ? (
           <LinkButton href="/organizer/tickets" variant="primary">
-            View my tickets
+            {t.viewTickets}
           </LinkButton>
         ) : user ? (
           <div className="flex justify-center">
-            <ResendVerificationButton />
+            <ResendVerificationButton copy={t} />
           </div>
         ) : (
           <LinkButton href="/login?redirect=/verify-email" variant="primary">
-            Sign in
+            {t.signIn}
           </LinkButton>
         )}
       </Card>

@@ -2,11 +2,17 @@ import type { Metadata } from 'next';
 import { Container, Card, Badge } from '@/components/ui';
 import { formatDate, formatTime } from '@/lib/format';
 import { afishaFetch, AFISHA_API_URL } from '@/lib/content/afisha';
+import { getLocale } from '@/i18n/getLocale';
+import { getDictionary, type Locale } from '@/i18n/config';
+import { fill } from '@/i18n/fill';
 
 // Lectures / talks come from the Afisha backend (FastAPI + Postgres) read-API,
 // not from this site's DB. Contract: docs/CONTRACT.md (GET /api/lectures).
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: 'Lectures' };
+
+export function generateMetadata(): Metadata {
+  return { title: getDictionary(getLocale()).lectures.metaTitle };
+}
 
 interface Lecture {
   id: number | string;
@@ -25,23 +31,24 @@ interface Lecture {
   image_url: string | null;
 }
 
-function formatPrice(price: number | null, currency: string): string {
+function formatPrice(price: number | null, currency: string, locale: Locale, free: string): string {
   if (price == null) return '';
-  if (price === 0) return 'Free';
-  return `${new Intl.NumberFormat('en-US').format(price)} ${currency}`;
+  if (price === 0) return free;
+  return `${new Intl.NumberFormat(locale === 'es' ? 'es-CL' : 'en-US').format(price)} ${currency}`;
 }
 
 export default async function LecturesPage() {
   const { data, error } = await afishaFetch<Lecture[]>('/api/lectures', []);
+  const locale = getLocale();
+  const dict = getDictionary(locale);
+  const t = dict.lectures;
 
   return (
     <main className="min-h-screen bg-surface">
       <div className="border-b border-ink/5 bg-white py-6">
         <Container>
-          <h1 className="text-2xl font-bold text-ink">Lectures</h1>
-          <p className="mt-1 text-sm text-muted">
-            Talks, conferences and workshops — {data.length} upcoming
-          </p>
+          <h1 className="text-2xl font-bold text-ink">{t.title}</h1>
+          <p className="mt-1 text-sm text-muted">{fill(t.subtitle, { count: data.length })}</p>
         </Container>
       </div>
 
@@ -55,7 +62,7 @@ export default async function LecturesPage() {
         )}
 
         {!error && data.length === 0 && (
-          <Card className="p-6 text-center text-sm text-muted">No lectures published yet.</Card>
+          <Card className="p-6 text-center text-sm text-muted">{t.empty}</Card>
         )}
 
         {data.length > 0 && (
@@ -76,11 +83,11 @@ export default async function LecturesPage() {
                 <div className="flex flex-1 flex-col gap-1 p-4">
                   <div className="flex flex-wrap gap-1">
                     {l.topic && <Badge tone="coral">{l.topic}</Badge>}
-                    {l.is_online && <Badge tone="success">Online</Badge>}
+                    {l.is_online && <Badge tone="success">{t.online}</Badge>}
                   </div>
                   {l.starts_at && (
                     <p className="mt-1 text-sm font-semibold text-coral">
-                      {formatDate(l.starts_at)} · {formatTime(l.starts_at)}
+                      {formatDate(l.starts_at, locale)} · {formatTime(l.starts_at, locale)}
                     </p>
                   )}
                   <h3 className="mt-1 line-clamp-2 font-semibold leading-snug text-ink">{l.title}</h3>
@@ -92,7 +99,7 @@ export default async function LecturesPage() {
                   )}
                   <div className="mt-auto flex items-center justify-between pt-3">
                     <span className="text-sm font-medium text-ink">
-                      {formatPrice(l.price, l.currency)}
+                      {formatPrice(l.price, l.currency, locale, dict.events.free)}
                     </span>
                     {l.url && (
                       <a
@@ -101,7 +108,7 @@ export default async function LecturesPage() {
                         rel="noreferrer"
                         className="text-sm font-medium text-coral no-underline hover:underline"
                       >
-                        Details &rarr;
+                        {t.details} &rarr;
                       </a>
                     )}
                   </div>
