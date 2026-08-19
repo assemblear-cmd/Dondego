@@ -73,6 +73,7 @@
     <string name="organizer_archived_body">Se conservan el afiche, las ventas, los ingresos, el libro contable, los escaneos y el historial de pagos de este evento.</string>
     <string name="organizer_archived_body_free">Se conservan el afiche, las inscripciones, el conteo de ingresos y el historial de escaneos de este evento.</string>
     <string name="organizer_locked_editing">La edición se bloquea cuando el evento pasa a moderación.</string>
+    <string name="organizer_locked_scanner">Espera la verificación del evento</string>
     <string name="organizer_stat_ticket_types">Tipos de entrada</string>
     <string name="organizer_stat_registrations">Inscripciones</string>
     <string name="organizer_registrations_title">Inscripciones</string>

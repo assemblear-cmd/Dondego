@@ -63,6 +63,8 @@ export type OrganizerCopy = {
     organizerNet: string;
     scannerEnabled: string;
     scanner: string;
+    /** Why the scanner is locked while the event sits in moderation. */
+    scannerLocked: string;
     posterAlt: (title: string) => string;
     archiveTitle: string;
     completedOn: (when: string) => string;
@@ -400,6 +402,7 @@ const es: OrganizerCopy = {
     organizerNet: 'Neto del organizador',
     scannerEnabled: 'Activado',
     scanner: 'Escáner',
+    scannerLocked: 'Espera la verificación del evento',
     posterAlt: (title) => `Afiche de ${title}`,
     archiveTitle: 'Archivo del evento',
     completedOn: (when) => `Completado ${when}.`,
@@ -759,6 +762,7 @@ const en: OrganizerCopy = {
     organizerNet: 'Organizer net',
     scannerEnabled: 'Enabled',
     scanner: 'Scanner',
+    scannerLocked: 'Wait for the event to be verified',
     posterAlt: (title) => `${title} poster`,
     archiveTitle: 'Event archive',
     completedOn: (when) => `Completed ${when}.`,

@@ -20,6 +20,17 @@ enum class OrganizerEventStatus {
     Unknown,
 }
 
+/**
+ * Sent to moderation and not yet through it. Approved sits here too: approval
+ * alone does not publish an event, and until it is published there is no door
+ * to check anybody in at.
+ */
+val MODERATION_EVENT_STATUSES = setOf(
+    OrganizerEventStatus.Submitted,
+    OrganizerEventStatus.InReview,
+    OrganizerEventStatus.Approved,
+)
+
 fun organizerEventStatus(raw: String): OrganizerEventStatus = when (raw) {
     "DRAFT" -> OrganizerEventStatus.Draft
     "SUBMITTED" -> OrganizerEventStatus.Submitted

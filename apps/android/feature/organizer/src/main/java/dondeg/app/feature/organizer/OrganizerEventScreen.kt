@@ -51,6 +51,7 @@ import dondeg.app.core.designsystem.DondeGoSuccess
 import dondeg.app.core.designsystem.formatEventDateTime
 import dondeg.app.core.designsystem.formatTimestamp
 import dondeg.app.core.model.EventFinanceDetail
+import dondeg.app.core.model.MODERATION_EVENT_STATUSES
 import dondeg.app.core.model.OrganizerAttendee
 import dondeg.app.core.model.OrganizerEventDetail
 import dondeg.app.core.model.OrganizerEventStatus
@@ -197,6 +198,7 @@ private fun OverviewTab(
 ) {
     var confirmDelete by remember { mutableStateOf(false) }
     val event = detail.event
+    val inModeration = event.status in MODERATION_EVENT_STATUSES
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -313,12 +315,25 @@ private fun OverviewTab(
                     Text(stringResource(R.string.organizer_edit_event))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onGoToScanner, modifier = Modifier.weight(1f)) {
+                    OutlinedButton(
+                        onClick = onGoToScanner,
+                        modifier = Modifier.weight(1f),
+                        // Nothing can be checked in at a door that has not been
+                        // verified yet, so moderation locks the scanner.
+                        enabled = !inModeration,
+                    ) {
                         Text(stringResource(R.string.organizer_scan))
                     }
                     OutlinedButton(onClick = onOpenFinance, modifier = Modifier.weight(1f)) {
                         Text(stringResource(R.string.organizer_finance))
                     }
+                }
+                if (inModeration) {
+                    Text(
+                        text = stringResource(R.string.organizer_locked_scanner),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 if (!event.editable) {
                     Text(

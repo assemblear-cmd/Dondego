@@ -4,12 +4,13 @@ import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { isAdmin } from '@/lib/authz';
 import { eventLocationLine } from '@/lib/event-display';
-import { isEventEditable } from '@/lib/event-status';
+import { isEventEditable, isEventInModeration } from '@/lib/event-status';
 import { formatDateTime } from '@/lib/format';
 import { Card, TitlePoster } from '@/components/ui';
 import { eventHasHistory } from '@/lib/organizer/event-deletion';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
 import { SubmitEventButton } from '@/components/organizer/SubmitEventButton';
+import { ScannerButton } from '@/components/organizer/ScannerButton';
 import { DeleteEventButton } from '@/components/organizer/DeleteEventButton';
 import { EventForm } from '@/components/organizer/EventForm';
 import { getLocale } from '@/i18n/getLocale';
@@ -55,6 +56,7 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
   const deletable = !hasHistory;
   const awaitingAdmin = lastDeletionRequest?.status === 'PENDING';
   const editable = isEventEditable(event.status);
+  const inModeration = isEventInModeration(event.status);
   const archived = ['ARCHIVED', 'CANCELLED', 'COMPLETED'].includes(event.status);
 
   return (
@@ -70,9 +72,7 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
             {item.label}
           </Link>
         ))}
-        <Link href={`/organizer/scanner?eventId=${encodeURIComponent(event.id)}`} className={ACTION}>
-          {t.event.scanner}
-        </Link>
+        <ScannerButton eventId={event.id} locale={locale} locked={inModeration} />
         {/* Always available: even on a published event the owner's own visit
             shows organizer controls instead of the buy widget, so this is the
             only way to see the outsider's page. */}

@@ -73,6 +73,7 @@
     <string name="organizer_archived_body">The poster, ticket sales, check-in count, revenue, ledger, scans and payout history are preserved for this event.</string>
     <string name="organizer_archived_body_free">The poster, ticket registrations, check-in count and scan history are preserved for this event.</string>
     <string name="organizer_locked_editing">Editing is locked after the event is sent to moderation.</string>
+    <string name="organizer_locked_scanner">Wait for the event to be verified</string>
     <string name="organizer_stat_ticket_types">Ticket types</string>
     <string name="organizer_stat_registrations">Registrations</string>
     <string name="organizer_registrations_title">Registrations</string>
