@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { errorHandler } from '@/lib/api-error';
+import { isPubliclyVisible } from '@/lib/mobile/events';
 
 // Native organizer event detail. Mirrors the /api/events/[id] visibility
 // rule (PUBLISHED + isPublished only) and adds mobile-friendly ticket type
@@ -18,7 +19,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
       },
     });
 
-    if (!event || event.status !== 'PUBLISHED' || !event.isPublished) {
+    if (!event || !isPubliclyVisible(event)) {
       return NextResponse.json({ error: 'Event not found.' }, { status: 404 });
     }
 

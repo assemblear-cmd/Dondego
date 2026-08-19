@@ -163,6 +163,17 @@ fun EventDetailScreen(
                 TextButton(onClick = viewModel::load) {
                     Text(stringResource(R.string.event_detail_retry))
                 }
+                // A native event with no public page (draft / in review /
+                // rejected) answers 404 here no matter how often it is
+                // retried, and the "enter as organizer" button lives inside
+                // the loaded page. Offer the organizer screen instead — it
+                // enforces ownership itself, so a stranger following a link
+                // just gets the same "not found" there.
+                if (kind == EventKind.Native && viewer != null) {
+                    TextButton(onClick = { onOpenOrganizer(id.removePrefix("event_")) }) {
+                        Text(stringResource(R.string.event_detail_open_organizer))
+                    }
+                }
             }
             is EventDetailUiState.Content -> DetailContent(
                 detail = current.detail,

@@ -4,6 +4,7 @@
     <string name="event_detail_loading">Cargando evento…</string>
     <string name="event_detail_error">No se pudo cargar este evento.</string>
     <string name="event_detail_retry">Reintentar</string>
+    <string name="event_detail_open_organizer">Abrir en el panel de organizador</string>
     <string name="event_detail_tba">Fecha por confirmar</string>
     <string name="event_detail_venue_tba">Lugar por confirmar</string>
     <string name="event_detail_about">Acerca de</string>

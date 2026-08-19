@@ -28,14 +28,17 @@ import dondeg.app.core.common.ApiResult
 import dondeg.app.core.data.LikesRepository
 import dondeg.app.core.model.EventKind
 import dondeg.app.core.model.EventSummary
+import dondeg.app.core.model.OrganizerEventStatus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Events tab: the user's own organized events on top (tap → the public event
- * page, which offers "enter as organizer"), and liked feed items below.
+ * Events tab: the user's own organized events on top, and liked feed items
+ * below. A published own event opens the public page (which offers "enter as
+ * organizer"); one still in moderation has no public page, so it opens the
+ * organizer screen directly instead of 404-ing on the public detail.
  */
 @Composable
 fun EventsScreen(
@@ -43,6 +46,8 @@ fun EventsScreen(
     likedKeys: Set<String>,
     onToggleLike: (String) -> Unit,
     onOpenEvent: (EventKind, String) -> Unit,
+    /** Opens the organizer screen for one of the viewer's own events (raw id). */
+    onManageEvent: (String) -> Unit,
     isSignedIn: Boolean,
     onSignIn: () -> Unit,
 ) {
@@ -78,7 +83,14 @@ fun EventsScreen(
                             event = event,
                             liked = likedKeys.contains(event.id),
                             onToggleLike = { onToggleLike(event.id) },
-                            onClick = { onOpenEvent(event.kind, event.id) },
+                            onClick = {
+                                if (event.publiclyVisible) {
+                                    onOpenEvent(event.kind, event.id)
+                                } else {
+                                    onManageEvent(event.id.removePrefix("event_"))
+                                }
+                            },
+                            badge = ownStatusBadge(event.ownerStatus, event.publiclyVisible),
                         )
                     }
                 }
@@ -109,6 +121,24 @@ private fun EventsSectionHeader(title: String) {
         color = MaterialTheme.colorScheme.onBackground,
         fontWeight = FontWeight.Bold,
     )
+}
+
+/**
+ * Label for an own event that has no public page yet. Published events get no
+ * badge — their row behaves like any other feed row.
+ */
+@Composable
+private fun ownStatusBadge(status: OrganizerEventStatus?, publiclyVisible: Boolean): String? {
+    if (status == null || publiclyVisible) return null
+    return when (status) {
+        OrganizerEventStatus.Draft -> stringResource(R.string.events_status_draft)
+        OrganizerEventStatus.Submitted,
+        OrganizerEventStatus.InReview,
+        OrganizerEventStatus.Approved,
+        -> stringResource(R.string.events_status_in_review)
+        OrganizerEventStatus.Rejected -> stringResource(R.string.events_status_rejected)
+        else -> stringResource(R.string.events_status_unlisted)
+    }
 }
 
 @Composable

@@ -31,6 +31,16 @@ data class EventSummary(
     val priceText: String?,
     val isFree: Boolean,
     val currency: String,
+    /**
+     * Set only for the signed-in user's own events ("My events"); null on
+     * everything the public feed returns.
+     */
+    val ownerStatus: OrganizerEventStatus? = null,
+    /**
+     * False for an own event that moderation has not published: it has no
+     * public page, so its row opens the organizer screen instead.
+     */
+    val publiclyVisible: Boolean = true,
 )
 
 data class HomeFeed(

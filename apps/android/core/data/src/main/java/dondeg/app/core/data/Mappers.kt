@@ -5,6 +5,7 @@ import dondeg.app.core.model.EventDetail
 import dondeg.app.core.model.EventKind
 import dondeg.app.core.model.EventSummary
 import dondeg.app.core.model.OrganizerRef
+import dondeg.app.core.model.organizerEventStatus
 import dondeg.app.core.model.SessionUser
 import dondeg.app.core.model.TheaterRef
 import dondeg.app.core.model.TicketDetail
@@ -76,6 +77,11 @@ internal fun EventSummaryDto.toModel(): EventSummary = EventSummary(
     priceText = priceText,
     isFree = isFree,
     currency = currency,
+    ownerStatus = status?.let(::organizerEventStatus),
+    // Mirrors the server's public-visibility rule (status PUBLISHED *and* the
+    // legacy isPublished flag). Lists that omit `status` only ever carry
+    // published events, so they stay visible.
+    publiclyVisible = status == null || (status == "PUBLISHED" && isPublished),
 )
 
 internal fun TicketTypeDto.toModel(): TicketTypeInfo = TicketTypeInfo(

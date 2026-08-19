@@ -224,6 +224,11 @@ fun DondeGoApp(container: DondeGoAppContainer) {
                         onOpenEvent = { kind, id ->
                             navController.navigate("detail/${kind.name}/${id}")
                         },
+                        // An own event still in moderation has no public page,
+                        // so its row goes straight to the organizer screen.
+                        onManageEvent = { rawId ->
+                            navController.navigate("organizer_event/$rawId")
+                        },
                         isSignedIn = session != null,
                         onSignIn = { navController.navigate(ROUTE_AUTH) },
                     )
