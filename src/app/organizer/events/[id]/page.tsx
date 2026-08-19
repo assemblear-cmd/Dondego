@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
@@ -10,8 +9,8 @@ import { Card, TitlePoster } from '@/components/ui';
 import { eventHasHistory } from '@/lib/organizer/event-deletion';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
 import { SubmitEventButton } from '@/components/organizer/SubmitEventButton';
-import { ScannerButton } from '@/components/organizer/ScannerButton';
 import { DeleteEventButton } from '@/components/organizer/DeleteEventButton';
+import { EventActionsMenu } from '@/components/organizer/EventActionsMenu';
 import { EventForm } from '@/components/organizer/EventForm';
 import { getLocale } from '@/i18n/getLocale';
 import { getOrganizerCopy, type OrganizerCopy } from '@/i18n/organizer';
@@ -28,13 +27,6 @@ function subNav(isFree: boolean, t: OrganizerCopy) {
     ...(isFree ? [] : [{ suffix: 'finance', label: t.event.tabFinance }]),
   ];
 }
-
-// Every action leaves the console the same way, so they all look the same and
-// live in a single row above the event — the page below it is the event
-// itself: poster, name, date, address, blurb. Numbers live on the pages that
-// own them (Tickets, Finance) instead of being mirrored here.
-const ACTION =
-  'rounded border border-black/10 px-3 py-1.5 text-sm font-semibold text-body no-underline transition hover:border-coral hover:text-coral dark:border-white/15';
 
 export default async function OrganizerEventPage({ params }: { params: { id: string } }) {
   const user = (await getCurrentUser())!;
@@ -59,41 +51,38 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
   const inModeration = isEventInModeration(event.status);
   const archived = ['ARCHIVED', 'CANCELLED', 'COMPLETED'].includes(event.status);
 
+  // Every action leaves the console the same way, so they all go behind one
+  // "Options" menu above the event — the page itself opens with the event:
+  // poster, name, date, address, blurb. Numbers live on the pages that own them
+  // (Tickets, Finance) instead of being mirrored here.
+  const actions = [
+    ...(editable ? [{ href: '#edit-event', label: t.event.editEvent }] : []),
+    ...subNav(event.isFree, t).map((item) => ({
+      href: `/organizer/events/${event.id}/${item.suffix}`,
+      label: item.label,
+    })),
+    {
+      href: `/organizer/scanner?eventId=${encodeURIComponent(event.id)}`,
+      label: t.event.scanner,
+      // Nothing can be checked in at a door that has not been verified yet, so
+      // the row stays in the list and says why instead of disappearing.
+      locked: inModeration,
+      lockedHint: t.event.scannerLocked,
+    },
+    // Always available: even on a published event the owner's own visit shows
+    // organizer controls instead of the buy widget, so this is the only way to
+    // see the outsider's page.
+    { href: `/events/${event.id}/preview`, label: t.event.previewPage },
+    ...(event.status === 'PUBLISHED'
+      ? [{ href: `/events/${event.id}`, label: t.event.publicPage }]
+      : []),
+  ];
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-2">
-        {editable && (
-          <Link href="#edit-event" className={ACTION}>
-            {t.event.editEvent}
-          </Link>
-        )}
-        {subNav(event.isFree, t).map((item) => (
-          <Link key={item.suffix} href={`/organizer/events/${event.id}/${item.suffix}`} className={ACTION}>
-            {item.label}
-          </Link>
-        ))}
-        <ScannerButton eventId={event.id} locale={locale} locked={inModeration} />
-        {/* Always available: even on a published event the owner's own visit
-            shows organizer controls instead of the buy widget, so this is the
-            only way to see the outsider's page. */}
-        <Link href={`/events/${event.id}/preview`} className={ACTION}>
-          {t.event.previewPage}
-        </Link>
-        {event.status === 'PUBLISHED' && (
-          <Link href={`/events/${event.id}`} className={ACTION}>
-            {t.event.publicPage}
-          </Link>
-        )}
+        <EventActionsMenu label={t.event.options} items={actions} />
         {editable && <SubmitEventButton eventId={event.id} locale={locale} />}
-        {!awaitingAdmin && (
-          <DeleteEventButton
-            eventId={event.id}
-            title={event.title}
-            locale={locale}
-            deletable={deletable}
-            hint={deletable ? t.event.deleteHint : t.event.deleteRequestHint}
-          />
-        )}
       </div>
 
       {event.status === 'REJECTED' && event.moderationNotes && (
@@ -109,23 +98,6 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
           <p className="font-semibold text-ink">{t.event.archivedTitle}</p>
           <p className="mt-1 text-body">
             {event.isFree ? t.event.archivedFree : t.event.archivedPaid}
-          </p>
-        </Card>
-      )}
-
-      {awaitingAdmin && (
-        <Card className="p-4 text-sm">
-          <p className="font-semibold text-ink">
-            {t.event.deletePending(formatDateTime(lastDeletionRequest.createdAt, locale))}
-          </p>
-        </Card>
-      )}
-
-      {lastDeletionRequest?.status === 'DECLINED' && (
-        <Card className="p-4 text-sm">
-          <p className="text-body">
-            {t.event.deleteDeclined}{' '}
-            {lastDeletionRequest.adminNotes ?? formatDateTime(lastDeletionRequest.createdAt, locale)}
           </p>
         </Card>
       )}
@@ -188,6 +160,38 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
           />
         </section>
       ) : null}
+
+      {/* Deleting an event is the last thing anyone comes here to do, so it
+          sits under the event rather than beside the ways to work on it. */}
+      <div className="space-y-3 border-t border-black/10 pt-6 dark:border-white/10">
+        {awaitingAdmin && (
+          <Card className="p-4 text-sm">
+            <p className="font-semibold text-ink">
+              {t.event.deletePending(formatDateTime(lastDeletionRequest.createdAt, locale))}
+            </p>
+          </Card>
+        )}
+
+        {lastDeletionRequest?.status === 'DECLINED' && (
+          <Card className="p-4 text-sm">
+            <p className="text-body">
+              {t.event.deleteDeclined}{' '}
+              {lastDeletionRequest.adminNotes ??
+                formatDateTime(lastDeletionRequest.createdAt, locale)}
+            </p>
+          </Card>
+        )}
+
+        {!awaitingAdmin && (
+          <DeleteEventButton
+            eventId={event.id}
+            title={event.title}
+            locale={locale}
+            deletable={deletable}
+            hint={deletable ? t.event.deleteHint : t.event.deleteRequestHint}
+          />
+        )}
+      </div>
     </div>
   );
 }

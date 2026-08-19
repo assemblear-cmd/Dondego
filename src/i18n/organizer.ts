@@ -47,6 +47,8 @@ export type OrganizerCopy = {
   event: {
     back: string;
     tabOverview: string;
+    /** Label of the one menu the event actions live behind. */
+    options: string;
     tabTickets: string;
     tabAccess: string;
     tabFinance: string;
@@ -407,6 +409,7 @@ const es: OrganizerCopy = {
   event: {
     back: 'Volver',
     tabOverview: 'Resumen',
+    options: 'Opciones',
     tabTickets: 'Entradas',
     tabAccess: 'Acceso al escáner',
     tabFinance: 'Finanzas',
@@ -787,6 +790,7 @@ const en: OrganizerCopy = {
   event: {
     back: 'Back',
     tabOverview: 'Overview',
+    options: 'Options',
     tabTickets: 'Tickets',
     tabAccess: 'Scanner access',
     tabFinance: 'Finance',

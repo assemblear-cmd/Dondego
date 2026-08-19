@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 // The organizer event console is a Server Component reading Prisma and the
 // ledger directly, so those are the only things that need standing in for.
@@ -71,32 +72,56 @@ const MONEY_UI = [
   'Finanzas',
 ];
 
+// The actions only exist in the DOM once the menu is open, so the tests that
+// care about them render the console for real and press the button.
+async function openOptions() {
+  render(await OrganizerEventPage({ params: { id: 'evt-1' } }));
+  fireEvent.click(screen.getByRole('button', { name: /Opciones/ }));
+  return screen.getAllByRole('menuitem');
+}
+
+afterEach(cleanup);
+
 describe('the organizer console for a free event', () => {
-  it('puts Edit event in the same action row as Tickets and Scanner access', async () => {
+  it('keeps every way out of the event folded behind one Options menu', async () => {
     stubEvent(true, 'DRAFT');
     const html = renderToStaticMarkup(await OrganizerEventPage({ params: { id: 'evt-1' } }));
 
-    const edit = html.indexOf('Editar evento');
-    const tickets = html.indexOf('Entradas');
-    const access = html.indexOf('Acceso al escáner');
-    expect(edit).toBeGreaterThan(-1);
-    expect(tickets).toBeGreaterThan(edit);
-    expect(access).toBeGreaterThan(tickets);
-    expect(html).toContain('href="#edit-event"');
+    // Closed, the console shows one button and no row of links.
+    expect(html).toContain('Opciones');
+    expect(html).not.toContain('href="#edit-event"');
+    expect(html).not.toContain('/organizer/events/evt-1/tickets');
+    expect(html).not.toContain('/organizer/scanner?eventId=evt-1');
+  });
+
+  it('unfolds Edit event, Tickets and Scanner access in that order', async () => {
+    stubEvent(true, 'DRAFT');
+    const links = await openOptions();
+
+    expect(links.map((link) => link.textContent)).toEqual([
+      'Editar evento',
+      'Entradas',
+      'Acceso al escáner',
+      'Escáner',
+      'Vista previa ↗',
+    ]);
+    expect(links[0]).toHaveAttribute('href', '#edit-event');
+    expect(links[1]).toHaveAttribute('href', '/organizer/events/evt-1/tickets');
+    expect(links[2]).toHaveAttribute('href', '/organizer/events/evt-1/access');
   });
 
   it('offers the visitor preview whether or not the event is published', async () => {
     stubEvent(true, 'DRAFT');
-    let html = renderToStaticMarkup(await OrganizerEventPage({ params: { id: 'evt-1' } }));
-    expect(html).toContain('href="/events/evt-1/preview"');
-    expect(html).toContain('Vista previa');
+    let hrefs = (await openOptions()).map((link) => link.getAttribute('href'));
+    expect(hrefs).toContain('/events/evt-1/preview');
     // Nothing links to the live page until there is one.
-    expect(html).not.toContain('href="/events/evt-1"');
+    expect(hrefs).not.toContain('/events/evt-1');
 
+    cleanup();
     stubEvent(true, 'PUBLISHED');
-    html = renderToStaticMarkup(await OrganizerEventPage({ params: { id: 'evt-1' } }));
-    expect(html).toContain('href="/events/evt-1/preview"');
-    expect(html).toContain('href="/events/evt-1"');
+    hrefs = (await openOptions()).map((link) => link.getAttribute('href'));
+    expect(hrefs).toContain('/events/evt-1/preview');
+    expect(hrefs).toContain('/events/evt-1');
   });
 
   it('shows no finance tab and no money figures', async () => {
@@ -105,8 +130,14 @@ describe('the organizer console for a free event', () => {
 
     expect(html).toContain('Evento gratuito');
     for (const label of MONEY_UI) expect(html).not.toContain(label);
-    expect(html).toContain('/organizer/events/evt-1/tickets');
-    expect(html).toContain('/organizer/events/evt-1/access');
+
+    cleanup();
+    stubEvent(true);
+    const links = await openOptions();
+    const hrefs = links.map((link) => link.getAttribute('href'));
+    expect(hrefs).toContain('/organizer/events/evt-1/tickets');
+    expect(hrefs).toContain('/organizer/events/evt-1/access');
+    expect(hrefs).not.toContain('/organizer/events/evt-1/finance');
   });
 
   it('keeps the event itself to poster, name, date, address and blurb', async () => {
@@ -127,16 +158,16 @@ describe('the organizer console for a free event', () => {
     expect(html).not.toContain('La edición se bloquea');
   });
 
-  it('gathers every action, deletion included, in the row above the event', async () => {
+  it('leaves deletion at the bottom, under the event and the edit form', async () => {
     stubEvent(true, 'DRAFT');
     const html = renderToStaticMarkup(await OrganizerEventPage({ params: { id: 'evt-1' } }));
 
-    const actions = html.indexOf('Editar evento');
-    const scanner = html.indexOf('/organizer/scanner?eventId=evt-1');
+    const options = html.indexOf('Opciones');
     const poster = html.indexOf('Afiche de Lecture');
-    expect(actions).toBeGreaterThan(-1);
-    expect(scanner).toBeGreaterThan(actions);
-    expect(poster).toBeGreaterThan(scanner);
+    const remove = html.indexOf('Solicitar eliminación');
+    expect(options).toBeGreaterThan(-1);
+    expect(poster).toBeGreaterThan(options);
+    expect(remove).toBeGreaterThan(poster);
     // The delete warning only unfolds once the button is pressed.
     expect(html).not.toContain('un administrador debe aprobar la eliminación');
   });
@@ -146,8 +177,14 @@ describe('the organizer console for a free event', () => {
     const html = renderToStaticMarkup(await OrganizerEventPage({ params: { id: 'evt-1' } }));
 
     expect(html).toContain('Evento de pago');
-    expect(html).toContain('/organizer/events/evt-1/finance');
-    expect(html).toContain('Finanzas');
     for (const label of MONEY_UI.slice(0, 3)) expect(html).not.toContain(label);
+
+    cleanup();
+    stubEvent(false);
+    const links = await openOptions();
+    expect(links.map((link) => link.getAttribute('href'))).toContain(
+      '/organizer/events/evt-1/finance',
+    );
+    expect(links.map((link) => link.textContent)).toContain('Finanzas');
   });
 });
