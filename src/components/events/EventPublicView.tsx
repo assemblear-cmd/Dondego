@@ -93,6 +93,7 @@ export function EventPublicView({
           <TitlePoster title={title} />
         )}
         {coverImage && (
+          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={coverImage}
             alt={title}
