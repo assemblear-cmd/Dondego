@@ -1166,6 +1166,8 @@ export interface ScrapeResult {
   ok: boolean;
   found: number;
   upserted: number;
+  /** Of the upserted shows, the ones the site did not have before this run. */
+  created: number;
   /** Entries dropped because the source gave no direct link to the event. */
   skippedLinkless: number;
   /** How each price fared against the source's own wording before it was written. */
@@ -1212,6 +1214,18 @@ export async function runScrape(): Promise<ScrapeResult[]> {
 }
 
 /**
+ * Runs one source on demand — the per-row "Scan" button on /admin/sources.
+ * Same pass the daily cron makes over that venue, so it is idempotent: shows
+ * the site already has are refreshed, the ones it is missing are added.
+ * Returns null when no active source carries that slug.
+ */
+export async function scrapeSource(slug: string): Promise<ScrapeResult | null> {
+  const theater = await prisma.theater.findFirst({ where: { slug, isActive: true } });
+  if (!theater) return null;
+  return scrapeOne(theater);
+}
+
+/**
  * The categories a scraped listing is stored with.
  *
  * An adapter that worked out something specific is believed; `otros` is not an
@@ -1246,7 +1260,18 @@ async function scrapeOne(
   {
     try {
       const shows = await scraper.fetchShows(theater);
+      // What the site already holds for this venue, read before the upserts, so
+      // the run can report how many events it actually added.
+      const known = new Set(
+        (
+          await prisma.show.findMany({
+            where: { theaterId: theater.id },
+            select: { externalId: true },
+          })
+        ).map((show) => show.externalId)
+      );
       let upserted = 0;
+      let created = 0;
       let skippedLinkless = 0;
       const prices = emptyPriceAuditTally();
       const priceIssues: string[] = [];
@@ -1299,6 +1324,10 @@ async function scrapeOne(
           },
         });
         upserted++;
+        if (!known.has(s.externalId)) {
+          known.add(s.externalId);
+          created++;
+        }
       }
       await prisma.theater.update({
         where: { id: theater.id },
@@ -1309,6 +1338,7 @@ async function scrapeOne(
         ok: true,
         found: shows.length,
         upserted,
+        created,
         skippedLinkless,
         prices,
         priceIssues,
@@ -1324,6 +1354,7 @@ async function scrapeOne(
         ok: false,
         found: 0,
         upserted: 0,
+        created: 0,
         skippedLinkless: 0,
         prices: emptyPriceAuditTally(),
         priceIssues: [],
