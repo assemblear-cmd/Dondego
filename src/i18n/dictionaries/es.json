@@ -120,6 +120,11 @@
   },
   "eventDetail": {
     "organizedBy": "Organizado por {name}",
+    "previewTitle": "Vista previa",
+    "previewNote": "Así ve tu evento un visitante. La página aún no es pública: solo tú puedes abrirla.",
+    "previewNoteLive": "Así ve tu evento un visitante que no ha iniciado sesión.",
+    "previewTicketsInactive": "En la vista previa no se pueden pedir entradas.",
+    "previewBack": "Volver al panel del evento",
     "about": "Acerca de este evento",
     "rules": "Reglas",
     "tickets": "Entradas",

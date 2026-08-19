@@ -120,6 +120,11 @@
   },
   "eventDetail": {
     "organizedBy": "Organized by {name}",
+    "previewTitle": "Preview",
+    "previewNote": "This is your event as a visitor sees it. The page is not public yet — only you can open it.",
+    "previewNoteLive": "This is your event as a signed-out visitor sees it.",
+    "previewTicketsInactive": "Tickets cannot be ordered from the preview.",
+    "previewBack": "Back to the event console",
     "about": "About this event",
     "rules": "Rules",
     "tickets": "Tickets",

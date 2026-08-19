@@ -73,6 +73,12 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
         <Link href={`/organizer/scanner?eventId=${encodeURIComponent(event.id)}`} className={ACTION}>
           {t.event.scanner}
         </Link>
+        {/* Always available: even on a published event the owner's own visit
+            shows organizer controls instead of the buy widget, so this is the
+            only way to see the outsider's page. */}
+        <Link href={`/events/${event.id}/preview`} className={ACTION}>
+          {t.event.previewPage}
+        </Link>
         {event.status === 'PUBLISHED' && (
           <Link href={`/events/${event.id}`} className={ACTION}>
             {t.event.publicPage}

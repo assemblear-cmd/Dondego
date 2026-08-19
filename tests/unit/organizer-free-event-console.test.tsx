@@ -85,6 +85,20 @@ describe('the organizer console for a free event', () => {
     expect(html).toContain('href="#edit-event"');
   });
 
+  it('offers the visitor preview whether or not the event is published', async () => {
+    stubEvent(true, 'DRAFT');
+    let html = renderToStaticMarkup(await OrganizerEventPage({ params: { id: 'evt-1' } }));
+    expect(html).toContain('href="/events/evt-1/preview"');
+    expect(html).toContain('Vista previa');
+    // Nothing links to the live page until there is one.
+    expect(html).not.toContain('href="/events/evt-1"');
+
+    stubEvent(true, 'PUBLISHED');
+    html = renderToStaticMarkup(await OrganizerEventPage({ params: { id: 'evt-1' } }));
+    expect(html).toContain('href="/events/evt-1/preview"');
+    expect(html).toContain('href="/events/evt-1"');
+  });
+
   it('shows no finance tab and no money figures', async () => {
     stubEvent(true);
     const html = renderToStaticMarkup(await OrganizerEventPage({ params: { id: 'evt-1' } }));

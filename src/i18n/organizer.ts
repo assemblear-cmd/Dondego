@@ -47,6 +47,8 @@ export type OrganizerCopy = {
     tabAccess: string;
     tabFinance: string;
     publicPage: string;
+    /** Opens the public page as an outsider sees it, published or not. */
+    previewPage: string;
     freeEvent: string;
     paidEvent: string;
     rejectedTitle: string;
@@ -381,6 +383,7 @@ const es: OrganizerCopy = {
     tabAccess: 'Acceso al escáner',
     tabFinance: 'Finanzas',
     publicPage: 'Página pública ↗',
+    previewPage: 'Vista previa ↗',
     freeEvent: 'Evento gratuito',
     paidEvent: 'Evento de pago',
     rejectedTitle: 'Rechazado por moderación',
@@ -739,6 +742,7 @@ const en: OrganizerCopy = {
     tabAccess: 'Scanner access',
     tabFinance: 'Finance',
     publicPage: 'Public page ↗',
+    previewPage: 'Preview ↗',
     freeEvent: 'Free event',
     paidEvent: 'Paid event',
     rejectedTitle: 'Rejected by moderation',
