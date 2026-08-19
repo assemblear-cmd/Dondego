@@ -180,9 +180,6 @@ export type OrganizerCopy = {
     eventType: string;
     freeOption: string;
     paidOption: string;
-    ticketName: string;
-    ticketNamePaidPlaceholder: string;
-    ticketNameFreePlaceholder: string;
     price: string;
     capacity: string;
     ticketTypesManagedElsewhere: string;
@@ -527,9 +524,6 @@ const es: OrganizerCopy = {
     eventType: 'Tipo de evento',
     freeOption: 'Entradas gratis',
     paidOption: 'Entradas de pago',
-    ticketName: 'Nombre de la entrada',
-    ticketNamePaidPlaceholder: 'Entrada general',
-    ticketNameFreePlaceholder: 'Entrada gratis',
     price: 'Precio (CLP)',
     capacity: 'Aforo',
     ticketTypesManagedElsewhere:
@@ -887,9 +881,6 @@ const en: OrganizerCopy = {
     eventType: 'Event type',
     freeOption: 'Free tickets',
     paidOption: 'Paid tickets',
-    ticketName: 'Ticket name',
-    ticketNamePaidPlaceholder: 'General admission',
-    ticketNameFreePlaceholder: 'Free entry',
     price: 'Price (CLP)',
     capacity: 'Capacity',
     ticketTypesManagedElsewhere: 'Ticket types are managed on the event’s Tickets page.',
