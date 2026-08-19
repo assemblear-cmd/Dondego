@@ -6,8 +6,7 @@ import { isAdmin } from '@/lib/authz';
 import { eventLocationLine } from '@/lib/event-display';
 import { isEventEditable } from '@/lib/event-status';
 import { formatDateTime } from '@/lib/format';
-import { eventFinance } from '@/lib/finance/ledger';
-import { Card, LinkButton, TitlePoster } from '@/components/ui';
+import { Card, TitlePoster } from '@/components/ui';
 import { eventHasHistory } from '@/lib/organizer/event-deletion';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
 import { SubmitEventButton } from '@/components/organizer/SubmitEventButton';
@@ -29,18 +28,21 @@ function subNav(isFree: boolean, t: OrganizerCopy) {
   ];
 }
 
+// Every action leaves the console the same way, so they all look the same and
+// live in a single row above the event — the page below it is the event
+// itself: poster, name, date, address, blurb. Numbers live on the pages that
+// own them (Tickets, Finance) instead of being mirrored here.
+const ACTION =
+  'rounded border border-black/10 px-3 py-1.5 text-sm font-semibold text-body no-underline transition hover:border-coral hover:text-coral dark:border-white/15';
+
 export default async function OrganizerEventPage({ params }: { params: { id: string } }) {
   const user = (await getCurrentUser())!;
   const locale = getLocale();
   const t = getOrganizerCopy(locale);
 
-  const event = await prisma.event.findUnique({
-    where: { id: params.id },
-    include: { ticketTypes: true },
-  });
+  const event = await prisma.event.findUnique({ where: { id: params.id } });
   if (!event || (!isAdmin(user) && event.organizerId !== user.id)) notFound();
 
-  const finance = await eventFinance(event.id);
   const [hasHistory, lastDeletionRequest] = await Promise.all([
     eventHasHistory(event.id),
     // Only the newest matters: a declined one is the answer to show, a pending
@@ -53,23 +55,39 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
   const deletable = !hasHistory;
   const awaitingAdmin = lastDeletionRequest?.status === 'PENDING';
   const editable = isEventEditable(event.status);
-  const sold = event.ticketTypes.reduce((sum, tt) => sum + tt.sold, 0);
   const archived = ['ARCHIVED', 'CANCELLED', 'COMPLETED'].includes(event.status);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="truncate text-2xl font-bold text-ink">{event.title}</h1>
-          <p className="mt-1 text-sm text-muted">
-            {formatDateTime(event.startsAt, locale)} · {eventLocationLine(event)} ·{' '}
-            {event.isFree ? t.event.freeEvent : t.event.paidEvent}
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <StatusBadge status={event.status} locale={locale} />
-          {editable && <SubmitEventButton eventId={event.id} locale={locale} />}
-        </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {editable && (
+          <Link href="#edit-event" className={ACTION}>
+            {t.event.editEvent}
+          </Link>
+        )}
+        {subNav(event.isFree, t).map((item) => (
+          <Link key={item.suffix} href={`/organizer/events/${event.id}/${item.suffix}`} className={ACTION}>
+            {item.label}
+          </Link>
+        ))}
+        <Link href={`/organizer/scanner?eventId=${encodeURIComponent(event.id)}`} className={ACTION}>
+          {t.event.scanner}
+        </Link>
+        {event.status === 'PUBLISHED' && (
+          <Link href={`/events/${event.id}`} className={ACTION}>
+            {t.event.publicPage}
+          </Link>
+        )}
+        {editable && <SubmitEventButton eventId={event.id} locale={locale} />}
+        {!awaitingAdmin && (
+          <DeleteEventButton
+            eventId={event.id}
+            title={event.title}
+            locale={locale}
+            deletable={deletable}
+            hint={deletable ? t.event.deleteHint : t.event.deleteRequestHint}
+          />
+        )}
       </div>
 
       {event.status === 'REJECTED' && event.moderationNotes && (
@@ -89,71 +107,52 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
         </Card>
       )}
 
+      {awaitingAdmin && (
+        <Card className="p-4 text-sm">
+          <p className="font-semibold text-ink">
+            {t.event.deletePending(formatDateTime(lastDeletionRequest.createdAt, locale))}
+          </p>
+        </Card>
+      )}
+
+      {lastDeletionRequest?.status === 'DECLINED' && (
+        <Card className="p-4 text-sm">
+          <p className="text-body">
+            {t.event.deleteDeclined}{' '}
+            {lastDeletionRequest.adminNotes ?? formatDateTime(lastDeletionRequest.createdAt, locale)}
+          </p>
+        </Card>
+      )}
+
       <div className="grid items-start gap-5 sm:grid-cols-[12rem_minmax(0,1fr)] lg:grid-cols-[14rem_minmax(0,1fr)]">
-        <div className="w-44 sm:w-48 lg:w-56">
-          <Card className="overflow-hidden">
-            {event.coverImage ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                alt={t.event.posterAlt(event.title)}
-                className="aspect-[4/3] w-full object-cover"
-                src={event.coverImage}
-              />
-            ) : (
-              <div className="relative aspect-[4/3] w-full">
-                <TitlePoster title={event.title} />
-              </div>
-            )}
-          </Card>
-          <LinkButton
-            href={`/organizer/scanner?eventId=${encodeURIComponent(event.id)}`}
-            variant="secondary"
-            size="sm"
-            className="mt-2 w-full"
-          >
-            {t.event.scanner}
-          </LinkButton>
-        </div>
+        <Card className="w-44 overflow-hidden sm:w-48 lg:w-56">
+          {event.coverImage ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              alt={t.event.posterAlt(event.title)}
+              className="aspect-[4/3] w-full object-cover"
+              src={event.coverImage}
+            />
+          ) : (
+            <div className="relative aspect-[4/3] w-full">
+              <TitlePoster title={event.title} />
+            </div>
+          )}
+        </Card>
 
-        <div className="min-w-0 space-y-4">
-          <div className="flex flex-wrap gap-2">
-            {editable && (
-              <Link
-                href="#edit-event"
-                className="rounded border border-black/10 px-3 py-1.5 text-sm font-semibold text-body no-underline transition hover:border-coral hover:text-coral dark:border-white/15"
-              >
-                {t.event.editEvent}
-              </Link>
-            )}
-            {subNav(event.isFree, t).map((item) => (
-              <Link
-                key={item.suffix}
-                href={`/organizer/events/${event.id}/${item.suffix}`}
-                className="rounded border border-black/10 px-3 py-1.5 text-sm font-semibold text-body no-underline transition hover:border-coral hover:text-coral dark:border-white/15"
-              >
-                {item.label}
-              </Link>
-            ))}
-            {event.status === 'PUBLISHED' && (
-              <Link
-                href={`/events/${event.id}`}
-                className="rounded border border-black/10 px-3 py-1.5 text-sm font-semibold text-body no-underline transition hover:border-coral hover:text-coral dark:border-white/15"
-              >
-                {t.event.publicPage}
-              </Link>
-            )}
+        <div className="min-w-0 space-y-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl font-bold text-ink">{event.title}</h1>
+            <StatusBadge status={event.status} locale={locale} />
           </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <Card className="p-4">
-              <p className="text-lg font-bold text-ink">{sold}</p>
-              <p className="text-xs text-muted">{t.event.ticketsSold}</p>
-            </Card>
-            <Card className="p-4">
-              <p className="text-lg font-bold text-ink">{finance.checkedInTickets}</p>
-              <p className="text-xs text-muted">{t.event.checkedIn}</p>
-            </Card>
-          </div>
+          <p className="text-sm text-muted">
+            {formatDateTime(event.startsAt, locale)} ·{' '}
+            {event.isFree ? t.event.freeEvent : t.event.paidEvent}
+          </p>
+          <p className="text-sm text-body">{eventLocationLine(event)}</p>
+          {event.shortDescription && (
+            <p className="text-sm text-body">{event.shortDescription}</p>
+          )}
         </div>
       </div>
 
@@ -183,33 +182,6 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
           />
         </section>
       ) : null}
-
-      <Card className="p-4">
-        <p className="text-sm font-semibold text-ink">{t.event.deleteTitle}</p>
-        <p className="mb-3 mt-1 text-sm text-muted">
-          {deletable ? t.event.deleteHint : t.event.deleteRequestHint}
-        </p>
-
-        {lastDeletionRequest?.status === 'DECLINED' && (
-          <p className="mb-3 text-sm text-body">
-            {t.event.deleteDeclined}{' '}
-            {lastDeletionRequest.adminNotes ?? formatDateTime(lastDeletionRequest.createdAt, locale)}
-          </p>
-        )}
-
-        {awaitingAdmin ? (
-          <p className="text-sm font-semibold text-ink">
-            {t.event.deletePending(formatDateTime(lastDeletionRequest.createdAt, locale))}
-          </p>
-        ) : (
-          <DeleteEventButton
-            eventId={event.id}
-            title={event.title}
-            locale={locale}
-            deletable={deletable}
-          />
-        )}
-      </Card>
     </div>
   );
 }
