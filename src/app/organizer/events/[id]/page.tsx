@@ -4,13 +4,14 @@ import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { isAdmin } from '@/lib/authz';
 import { eventLocationLine } from '@/lib/event-display';
-import { isEventEditable } from '@/lib/event-status';
+import { isEventEditable, isEventInModeration } from '@/lib/event-status';
 import { formatDateTime } from '@/lib/format';
 import { eventFinance } from '@/lib/finance/ledger';
-import { Card, LinkButton, TitlePoster } from '@/components/ui';
+import { Card, TitlePoster } from '@/components/ui';
 import { eventHasHistory } from '@/lib/organizer/event-deletion';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
 import { SubmitEventButton } from '@/components/organizer/SubmitEventButton';
+import { ScannerButton } from '@/components/organizer/ScannerButton';
 import { DeleteEventButton } from '@/components/organizer/DeleteEventButton';
 import { EventForm } from '@/components/organizer/EventForm';
 import { getLocale } from '@/i18n/getLocale';
@@ -53,6 +54,7 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
   const deletable = !hasHistory;
   const awaitingAdmin = lastDeletionRequest?.status === 'PENDING';
   const editable = isEventEditable(event.status);
+  const inModeration = isEventInModeration(event.status);
   const sold = event.ticketTypes.reduce((sum, tt) => sum + tt.sold, 0);
   const archived = ['ARCHIVED', 'CANCELLED', 'COMPLETED'].includes(event.status);
 
@@ -105,14 +107,12 @@ export default async function OrganizerEventPage({ params }: { params: { id: str
               </div>
             )}
           </Card>
-          <LinkButton
-            href={`/organizer/scanner?eventId=${encodeURIComponent(event.id)}`}
-            variant="secondary"
-            size="sm"
+          <ScannerButton
+            eventId={event.id}
+            locale={locale}
+            locked={inModeration}
             className="mt-2 w-full"
-          >
-            {t.event.scanner}
-          </LinkButton>
+          />
         </div>
 
         <div className="min-w-0 space-y-4">
