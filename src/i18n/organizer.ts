@@ -43,6 +43,8 @@ export type OrganizerCopy = {
     soldLine: (sold: number, capacity: number, checkedIn: number) => string;
   };
   event: {
+    /** Label of the one menu the event actions live behind. */
+    options: string;
     tabTickets: string;
     tabAccess: string;
     tabFinance: string;
@@ -377,6 +379,7 @@ const es: OrganizerCopy = {
     soldLine: (sold, capacity, checkedIn) => `${sold}/${capacity} vendidas · ${checkedIn} validadas`,
   },
   event: {
+    options: 'Opciones',
     tabTickets: 'Entradas',
     tabAccess: 'Acceso al escáner',
     tabFinance: 'Finanzas',
@@ -735,6 +738,7 @@ const en: OrganizerCopy = {
     soldLine: (sold, capacity, checkedIn) => `${sold}/${capacity} sold · ${checkedIn} checked in`,
   },
   event: {
+    options: 'Options',
     tabTickets: 'Tickets',
     tabAccess: 'Scanner access',
     tabFinance: 'Finance',
