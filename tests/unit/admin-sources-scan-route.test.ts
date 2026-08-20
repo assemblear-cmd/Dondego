@@ -21,6 +21,7 @@ function result(overrides: Partial<ScrapeResult> = {}): ScrapeResult {
     upserted: 4,
     created: 2,
     skippedLinkless: 1,
+    delisted: 0,
     prices: { ok: 4, corrected: 0, rejected: 0, unverified: 0 },
     priceIssues: [],
     ...overrides,
