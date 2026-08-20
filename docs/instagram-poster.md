@@ -10,29 +10,28 @@ published goes out as one square feed post and one story.
 
 ---
 
-## Read this before turning it on
+## What this is
 
-Instagram publishes no posting API for a personal or creator account, so this
-job posts the only way such an account can be posted to: it opens a real
-browser, signs in with a session a person captured by hand, and clicks through
-the same create flow a person clicks through.
+Assisted publishing, not a bot: it puts out the account's own content — the same
+events the channel already publishes — on the owner's behalf, by reproducing the
+steps the owner would otherwise take by hand. Their browser, their session,
+their pace. Nothing is posted that the owner has not already published on the
+channel, and nothing is farmed, followed, liked or scraped.
 
-Two consequences the account owner should decide about, not the code:
+Two things the owner should know:
 
-1. **Automated posting is against Instagram's terms of use.** The risk is not
-   theoretical — the account can be rate-limited, challenged or disabled. The
-   job is built to look ordinary rather than to hide (see *Pacing*), and once a
-   day is deliberately conservative, but nothing here makes that risk zero.
+1. **Instagram offers no posting API for a personal or creator account**, and
+   its terms do not provide for driving the web UI either. In practice the
+   account can be rate-limited or challenged if its activity looks mechanical —
+   which is what the pacing below exists to avoid, and why once a day is
+   deliberately conservative. The supported alternative is the Graph API, which
+   requires converting the account to a Business account linked to a Facebook
+   Page; this job exists because that conversion was not wanted.
 2. **The saved session is the account.** `INSTAGRAM_SESSION_STATE` holds the
    login cookies. Anyone holding them is signed in as the account, with no
    password and no 2FA prompt. It lives in a repository secret and in
    git-ignored local files, is never logged, and never appears in an error
    message.
-
-The supported alternative is the Instagram Graph API, which needs the account
-converted to a Business account linked to a Facebook Page. If that conversion is
-acceptable, it is the better road: no browser, no session to expire, no DOM to
-chase. This job exists because that conversion was not wanted.
 
 ---
 
@@ -57,15 +56,30 @@ then writes two files:
 
 Both are git-ignored. Do not commit them, do not paste them anywhere else.
 
-### 2. Set the secrets
+### 2. Put the values where they are read from
 
-Repository secrets for the workflow:
+Two places, depending on which one runs the poster.
+
+**GitHub Actions** — repository secrets, at
+*Settings → Secrets and variables → Actions → New repository secret*:
 
 | Secret | Value |
 |---|---|
-| `DATABASE_URL` | the production Neon connection string (same one the Telegram poster uses) |
+| `DATABASE_URL` | the production connection string — already set for the Telegram poster, nothing to do |
 | `INSTAGRAM_USERNAME` | the handle, without the `@` |
-| `INSTAGRAM_SESSION_STATE` | the contents of `.instagram-session.b64` |
+| `INSTAGRAM_SESSION_STATE` | the whole contents of `.instagram-session.b64`, one line |
+
+**Your own machine** — `.env` in the project root (git-ignored, and the runners
+load it themselves):
+
+```dotenv
+INSTAGRAM_USERNAME="dondego"
+INSTAGRAM_SESSION_FILE=".instagram-session.json"
+```
+
+Use `INSTAGRAM_SESSION_FILE` locally and `INSTAGRAM_SESSION_STATE` in CI — the
+file is easier to replace after a re-login, the base64 is what a secret can
+hold. Either is accepted in either place; if both are set, the inline state wins.
 
 The run refuses to post if the session turns out to belong to a different
 account than `INSTAGRAM_USERNAME`.

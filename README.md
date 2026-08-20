@@ -207,12 +207,12 @@ the Actions tab (with an optional dry-run input) — no `CRON_SECRET` involved.
 
 The Instagram poster mirrors that channel: whatever the Telegram run last
 published is what goes to Instagram, as one square feed post and one story.
-Instagram has no posting API for a personal account, so it does it the only way
-that account can be posted to — a real browser, driven through the real UI, at a
-human pace. That makes it the most fragile job in the repo (Instagram's DOM
-changes without notice, and automated posting is against its terms of use, which
-is the account owner's call to make). Setup, operation and what to do when it
-breaks: **[docs/instagram-poster.md](docs/instagram-poster.md)**.
+Instagram has no posting API for a personal account, so it publishes the way
+the account owner would: their own browser, their own saved session, the real UI,
+at a human pace. That also makes it the most fragile job in the repo — Instagram's
+DOM changes without notice, and an account whose activity looks mechanical can be
+rate-limited or challenged. Setup, operation and what to do when it breaks:
+**[docs/instagram-poster.md](docs/instagram-poster.md)**.
 
 > **Schema changes ship separately from code.** This project uses `prisma db push`,
 > not migrations, so a new column in `schema.prisma` does not reach the deployed

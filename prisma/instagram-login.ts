@@ -3,6 +3,7 @@ import { writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 
 import { encodeSessionState, type StorageState } from '../src/lib/instagram/session';
+import { loadDotEnv } from './load-env';
 
 // Capturing the session the Instagram poster runs on.
 //
@@ -15,6 +16,8 @@ import { encodeSessionState, type StorageState } from '../src/lib/instagram/sess
 // The state is a credential: it is the account. It is written to files that
 // .gitignore already excludes and never printed, unless you ask for it with
 // --print because you are pasting it into a secret.
+
+loadDotEnv();
 
 const args = new Set(process.argv.slice(2));
 const shouldPrint = args.has('--print');

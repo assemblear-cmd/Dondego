@@ -3,6 +3,7 @@ import { PrismaClient } from '@prisma/client';
 import { landOnFeed, openInstagram } from '../src/lib/instagram/browser';
 import { runInstagramPoster, type InstagramSurface } from '../src/lib/instagram/poster';
 import { isSessionExpired, readInstagramSession } from '../src/lib/instagram/session';
+import { loadDotEnv } from './load-env';
 
 // Runner for the Instagram poster. This is what the schedule in
 // .github/workflows/instagram-poster.yml executes, so a dry run here is an
@@ -13,6 +14,8 @@ import { isSessionExpired, readInstagramSession } from '../src/lib/instagram/ses
 //   npm run instagram:post                   # publish the feed post and the story
 //   npm run instagram:post -- --feed-only    # or just one of them
 //   npm run instagram:post -- --check        # verify the saved session still signs in
+
+loadDotEnv();
 
 const args = process.argv.slice(2);
 const flags = new Set(args.filter((arg) => arg.startsWith('--')));
