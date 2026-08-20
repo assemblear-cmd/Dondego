@@ -16,12 +16,19 @@ import {
   parseClpAmount,
   stripTags,
 } from '@/lib/scrapers/html';
-import { fetchJson, fetchText, mapLimit } from '@/lib/scrapers/http';
+import { fetchJson, fetchText, mapLimit, probeStatus } from '@/lib/scrapers/http';
 import {
   auditScrapedPrice,
   emptyPriceAuditTally,
   type PriceAuditTally,
 } from '@/lib/scrapers/priceAudit';
+import {
+  MAX_RETIREMENT_PROBES,
+  canRetireShows,
+  isGoneStatus,
+  staleShowCutoff,
+  vanishedShowWhere,
+} from '@/lib/scrapers/staleShows';
 import { puntoTicketScraper } from '@/lib/scrapers/puntoticket';
 import { ticketmasterScraper } from '@/lib/scrapers/ticketmaster';
 import type { ScrapedShow, TheaterScraper } from '@/lib/scrapers/types';
@@ -241,7 +248,88 @@ function parseMunicipalDate(html: string): Date | null {
   return best == null ? null : new Date(best);
 }
 
-async function fetchShowPageMeta(url: string): Promise<{ imageUrl: string | null; startsAt: Date | null }> {
+// The headings municipal.cl files its ticket prices under, and the ones that
+// begin the next section. A show page prints either a full ladder ("Precios
+// Gold $80.000 … Precio 8 $ 5.500"), a single "Precio general $14.000", or a
+// "Valor"/"Precio" of "Gratuito".
+const MUNICIPAL_PRICE_HEADING = /\b(?:precios?|valor(?:es)?)\b/gi;
+const MUNICIPAL_PRICE_BLOCK_END =
+  /\b(?:edad\s+recomendada|duraci[óo]n|fechas|elenco|programa|patrocinador|auspiciador|abonos?|preventa|compra\s+tus\s+entradas)\b|#\w/i;
+// Deliberately narrower than money.ts's sourcePriceIsFree, which also reads a
+// bare "0" as free — inside a price block "De 0 a 6 años" would qualify.
+const MUNICIPAL_FREE = /\b(?:gratuit[oa]s?|gratis|liberad[oa]s?|sin\s+costo|entrada\s+libre)\b/i;
+
+/**
+ * Drops the second half of every "$9.000 / $7.200" pair.
+ *
+ * The bigger recitals print two columns — "PRECIO / BANCO DE CHILE" — where the
+ * right-hand figure needs a particular bank's card. Taking the block's lowest
+ * number would headline Trifonov at $7.200 when anyone without that card pays
+ * $9.000, which is the same lie as a wrong price. The general column is always
+ * the left one.
+ */
+function withoutCardholderPrices(block: string): string {
+  return block.replace(/(\$\s*[\d.]+)\s*\/\s*\$\s*[\d.]+/g, '$1');
+}
+
+/**
+ * The cheapest ticket a Teatro Municipal show page offers, as the page prints
+ * it. Until this existed the adapter stored no price at all, so all 53 of the
+ * venue's listings reached the site blank while every one of their pages
+ * published a price.
+ *
+ * Read from the page body, never from the head: Yoast copies the same ladder
+ * into og:description but truncates it mid-list ("…Precio 3 $" on Cascanueces),
+ * and a truncated ladder yields a cheapest price that is nothing of the sort.
+ *
+ * Each heading is tried in turn and the first block that actually carries a
+ * price wins, so a stray "precio" elsewhere in the copy costs nothing. Free
+ * wording only counts inside such a block — the site's own navigation carries
+ * "Actividades gratuitas" on every page, and read page-wide that one link would
+ * declare the entire repertoire free.
+ *
+ * Exported for the unit test.
+ */
+export function parseMunicipalPrice(html: string): {
+  priceCents: number | null;
+  priceText: string | null;
+} {
+  const bodyStart = html.search(/<body[\s>]/i);
+  const text = htmlText(bodyStart >= 0 ? html.slice(bodyStart) : html);
+
+  for (const heading of text.matchAll(MUNICIPAL_PRICE_HEADING)) {
+    let block = text.slice(heading.index, heading.index + 900);
+    // Skip the heading itself before looking for the next section, or "Precios"
+    // would end the block it opens.
+    const head = heading[0].length;
+    const stop = block.slice(head).search(MUNICIPAL_PRICE_BLOCK_END);
+    if (stop >= 0) block = block.slice(0, stop + head);
+
+    const amounts = [...withoutCardholderPrices(block).matchAll(
+      /\$\s*(\d{1,3}(?:\.\d{3})+|\d{4,6})(?:,\d+)?/g
+    )]
+      .map((m) => parseClpAmount(m[1]))
+      .filter((n): n is number => n != null && isFinite(n) && n > 0);
+
+    if (amounts.length > 0) {
+      const amount = Math.min(...amounts);
+      return {
+        priceCents: amountToMinorUnits(amount, 'CLP'),
+        priceText: `${new Intl.NumberFormat('es-CL').format(Math.round(amount))} CLP`,
+      };
+    }
+    if (MUNICIPAL_FREE.test(block)) return { priceCents: 0, priceText: '0 CLP' };
+  }
+
+  return { priceCents: null, priceText: null };
+}
+
+async function fetchShowPageMeta(url: string): Promise<{
+  imageUrl: string | null;
+  startsAt: Date | null;
+  priceCents: number | null;
+  priceText: string | null;
+}> {
   try {
     const html = await fetchText(url, { timeoutMs: 8000 });
     const ogImg =
@@ -254,9 +342,13 @@ async function fetchShowPageMeta(url: string): Promise<{ imageUrl: string | null
       html.match(
         /<img[^>]+src=["'](https?:\/\/[^"']*\/(?:wp-content|uploads|cms)\/[^"']+\.(?:jpe?g|png|webp)[^"']*)["']/i
       )?.[1] ?? null;
-    return { imageUrl: ogImg ?? contentImg, startsAt: parseMunicipalDate(html) };
+    return {
+      imageUrl: ogImg ?? contentImg,
+      startsAt: parseMunicipalDate(html),
+      ...parseMunicipalPrice(html),
+    };
   } catch {
-    return { imageUrl: null, startsAt: null };
+    return { imageUrl: null, startsAt: null, priceCents: null, priceText: null };
   }
 }
 
@@ -301,6 +393,13 @@ export const municipalScraper: TheaterScraper = {
       if (!s.imageUrl) s.imageUrl = meta.imageUrl;
       // The FECHAS-block date is more precise than the REST text guess.
       if (meta.startsAt) s.startsAt = meta.startsAt;
+      // The show page is the only place this site publishes a price; the REST
+      // item carries none. Assigned together so the number and the wording the
+      // price gate checks it against always come from the same reading.
+      if (meta.priceCents != null) {
+        s.priceCents = meta.priceCents;
+        s.priceText = meta.priceText;
+      }
     });
 
     return shows;
@@ -1170,6 +1269,11 @@ export interface ScrapeResult {
   created: number;
   /** Entries dropped because the source gave no direct link to the event. */
   skippedLinkless: number;
+  /**
+   * Shows taken off the site because the source has stopped listing them.
+   * See lib/scrapers/staleShows.ts — always 0 on a run that stored nothing.
+   */
+  delisted: number;
   /** How each price fared against the source's own wording before it was written. */
   prices: PriceAuditTally;
   /** One line per corrected or dropped price, for the scrape report. */
@@ -1185,6 +1289,39 @@ export interface ScrapeResult {
  */
 export function directEventUrl(show: Pick<ScrapedShow, 'sourceUrl'>): string | null {
   return hasDirectLink(show) ? show.sourceUrl!.trim() : null;
+}
+
+/**
+ * Takes off the site the shows this venue has stopped offering, and returns how
+ * many. A candidate is one no scan has re-confirmed in days; it is retired only
+ * if its own page then answers 404/410, so a gap in our discovery — a listing
+ * we only read the first page of — can never cancel a show that is still
+ * selling tickets. See lib/scrapers/staleShows.ts for why each condition is
+ * there.
+ */
+async function retireVanishedShows(theaterId: string, runStartedAt: Date): Promise<number> {
+  const candidates = await prisma.show.findMany({
+    where: vanishedShowWhere(theaterId, staleShowCutoff(runStartedAt)),
+    select: { id: true, sourceUrl: true },
+    // Oldest first: if the cap bites, the longest-unseen are settled first and
+    // the rest wait for tomorrow.
+    orderBy: { lastSeenAt: 'asc' },
+    take: MAX_RETIREMENT_PROBES,
+  });
+  if (candidates.length === 0) return 0;
+
+  const gone: string[] = [];
+  await mapLimit(candidates, 4, async (candidate) => {
+    if (!candidate.sourceUrl) return;
+    if (isGoneStatus(await probeStatus(candidate.sourceUrl))) gone.push(candidate.id);
+  });
+  if (gone.length === 0) return 0;
+
+  const { count } = await prisma.show.updateMany({
+    where: { id: { in: gone } },
+    data: { isActive: false },
+  });
+  return count;
 }
 
 /**
@@ -1329,6 +1466,16 @@ async function scrapeOne(
           created++;
         }
       }
+      // Everything the source still lists has just had its `lastSeenAt` set to
+      // `now`. What the venue has not re-confirmed in days is a candidate for
+      // retirement — but only a candidate: our own discovery is incomplete
+      // often enough that absence alone is not evidence, so each one's page is
+      // asked directly and only a 404/410 takes the show off the site.
+      // See lib/scrapers/staleShows.ts.
+      const delisted = canRetireShows(upserted)
+        ? await retireVanishedShows(theater.id, now)
+        : 0;
+
       await prisma.theater.update({
         where: { id: theater.id },
         data: { lastScrapedAt: now, lastScrapeOk: true, lastError: null },
@@ -1340,6 +1487,7 @@ async function scrapeOne(
         upserted,
         created,
         skippedLinkless,
+        delisted,
         prices,
         priceIssues,
       };
@@ -1356,6 +1504,9 @@ async function scrapeOne(
         upserted: 0,
         created: 0,
         skippedLinkless: 0,
+        // A source that threw has said nothing about its calendar, so nothing
+        // it used to list is retired on the strength of a failed run.
+        delisted: 0,
         prices: emptyPriceAuditTally(),
         priceIssues: [],
         error,

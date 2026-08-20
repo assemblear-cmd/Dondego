@@ -12,8 +12,9 @@ async function main() {
 
   for (const r of withShows) {
     const skipped = r.skippedLinkless > 0 ? `, ${r.skippedLinkless} skipped (no event link)` : '';
+    const delisted = r.delisted > 0 ? `, ${r.delisted} delisted (gone from source)` : '';
     console.log(
-      `  ${r.theater}: ${r.found} found, ${r.upserted} upserted, ${r.created} new${skipped}`
+      `  ${r.theater}: ${r.found} found, ${r.upserted} upserted, ${r.created} new${skipped}${delisted}`
     );
   }
   if (failed.length > 0) {
@@ -41,6 +42,7 @@ async function main() {
       upserted: acc.upserted + r.upserted,
       created: acc.created + r.created,
       skipped: acc.skipped + r.skippedLinkless,
+      delisted: acc.delisted + r.delisted,
       failed: acc.failed + (r.ok ? 0 : 1),
       priceOk: acc.priceOk + r.prices.ok,
       priceCorrected: acc.priceCorrected + r.prices.corrected,
@@ -52,6 +54,7 @@ async function main() {
       upserted: 0,
       created: 0,
       skipped: 0,
+      delisted: 0,
       failed: 0,
       priceOk: 0,
       priceCorrected: 0,
@@ -64,6 +67,7 @@ async function main() {
       `${results.length} sources, ${totals.found} events found, ` +
       `${totals.upserted} upserted (${totals.created} new), ` +
       `${totals.skipped} skipped without an event link, ` +
+      `${totals.delisted} delisted as gone from their source, ` +
       `${totals.failed} sources failed/empty-with-error.`
   );
   console.log(

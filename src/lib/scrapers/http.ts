@@ -37,6 +37,32 @@ export async function fetchJson<T>(url: string, options: FetchOptions = {}): Pro
   return (await res.json()) as T;
 }
 
+/**
+ * The status a page answers with, or null when the request never got an answer
+ * at all (DNS failure, refused connection, timeout).
+ *
+ * Unlike the fetchers above this never throws: the caller is asking *whether*
+ * the page is still there, so a 404 is an answer rather than a failure. Used by
+ * the retirement check in lib/scrapers/staleShows.ts, which has to tell "this
+ * event is gone" apart from "we could not reach the host".
+ */
+export async function probeStatus(url: string, options: FetchOptions = {}): Promise<number | null> {
+  try {
+    const res = await fetch(url, {
+      headers: { 'user-agent': SCRAPER_USER_AGENT, ...(options.headers ?? {}) },
+      redirect: 'follow',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS),
+    });
+    // The body is never read; releasing it keeps the connection from being held
+    // open until the socket times out.
+    await res.body?.cancel();
+    return res.status;
+  } catch {
+    return null;
+  }
+}
+
 /** Runs `fn` over every item, never more than `limit` at a time. */
 export async function mapLimit<T>(
   items: T[],

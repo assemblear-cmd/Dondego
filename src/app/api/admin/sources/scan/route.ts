@@ -27,9 +27,10 @@ function totalsOf(results: ScrapeResult[]) {
       upserted: acc.upserted + r.upserted,
       created: acc.created + r.created,
       skippedLinkless: acc.skippedLinkless + r.skippedLinkless,
+      delisted: acc.delisted + r.delisted,
       failed: acc.failed + (r.ok ? 0 : 1),
     }),
-    { sources: 0, found: 0, upserted: 0, created: 0, skippedLinkless: 0, failed: 0 }
+    { sources: 0, found: 0, upserted: 0, created: 0, skippedLinkless: 0, delisted: 0, failed: 0 }
   );
 }
 

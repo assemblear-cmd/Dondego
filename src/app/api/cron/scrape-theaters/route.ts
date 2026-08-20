@@ -29,6 +29,9 @@ export async function GET(req: NextRequest) {
       upserted: acc.upserted + r.upserted,
       created: acc.created + r.created,
       skippedLinkless: acc.skippedLinkless + r.skippedLinkless,
+      // Shows retired because their source stopped listing them. A sudden jump
+      // here is worth a look: it means a venue's calendar emptied out.
+      delisted: acc.delisted + r.delisted,
       failed: acc.failed + (r.ok ? 0 : 1),
       // Prices as checked against each source's own wording. A non-zero
       // `priceCorrected` or `priceRejected` on the daily run means a scraper
@@ -44,6 +47,7 @@ export async function GET(req: NextRequest) {
       upserted: 0,
       created: 0,
       skippedLinkless: 0,
+      delisted: 0,
       failed: 0,
       priceOk: 0,
       priceCorrected: 0,
