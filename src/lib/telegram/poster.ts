@@ -1,7 +1,12 @@
 import { prisma } from '@/lib/prisma';
 import { showsInRangeWhere } from '@/lib/data/showFilters';
 import { hasDirectLink } from '@/lib/data/showQuery';
-import { absoluteUrl } from '@/lib/seo';
+import {
+  EVENT_POSTER_SELECT,
+  SHOW_POSTER_SELECT,
+  eventToPosterEvent,
+  showToPosterEvent,
+} from '@/lib/poster/source';
 import { addDaysToKey, santiagoDateKey, santiagoMidnight } from '@/lib/weekend';
 import {
   publishPoster,
@@ -108,39 +113,11 @@ async function loadShowCandidates(now: Date, horizon: Date): Promise<PosterEvent
       imageUrl: { not: null },
       NOT: { imageUrl: '' },
     },
-    select: {
-      id: true,
-      title: true,
-      description: true,
-      startsAt: true,
-      venue: true,
-      imageUrl: true,
-      sourceUrl: true,
-      priceText: true,
-      categories: true,
-      theater: { select: { name: true, city: true } },
-    },
+    select: SHOW_POSTER_SELECT,
     orderBy: { startsAt: 'asc' },
   });
 
-  return rows.map((row) => ({
-    source: 'show' as const,
-    id: row.id,
-    title: row.title,
-    // `venue` is the room ("Sala de cine"); the theater is the place a reader
-    // recognises, so the room only qualifies it.
-    venue:
-      row.venue && row.venue !== row.theater.name
-        ? `${row.theater.name} — ${row.venue}`
-        : row.theater.name,
-    city: row.theater.city,
-    startsAt: row.startsAt,
-    description: row.description,
-    imageUrl: row.imageUrl,
-    ticketUrl: row.sourceUrl ?? '',
-    priceText: row.priceText,
-    categories: row.categories,
-  }));
+  return rows.map(showToPosterEvent);
 }
 
 async function loadEventCandidates(now: Date, horizon: Date): Promise<PosterEvent[]> {
@@ -151,34 +128,11 @@ async function loadEventCandidates(now: Date, horizon: Date): Promise<PosterEven
       startsAt: { gte: now, lt: horizon },
       NOT: { coverImage: '' },
     },
-    select: {
-      id: true,
-      title: true,
-      description: true,
-      shortDescription: true,
-      startsAt: true,
-      venue: true,
-      city: true,
-      coverImage: true,
-      category: true,
-    },
+    select: EVENT_POSTER_SELECT,
     orderBy: { startsAt: 'asc' },
   });
 
-  return rows.map((row) => ({
-    source: 'event' as const,
-    id: row.id,
-    title: row.title,
-    venue: row.venue,
-    city: row.city,
-    startsAt: row.startsAt,
-    description: row.shortDescription?.trim() || row.description,
-    imageUrl: row.coverImage,
-    // Native events sell on the site, so the direct ticket link is the event page.
-    ticketUrl: absoluteUrl(`/events/${row.id}`),
-    priceText: null,
-    categories: [row.category],
-  }));
+  return rows.map(eventToPosterEvent);
 }
 
 /**

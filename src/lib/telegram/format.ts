@@ -1,178 +1,50 @@
 import { PHOTO_CAPTION_LIMIT } from '@/lib/telegram/client';
-import { sourcePriceIsFree, sourcePriceIsUnknown } from '@/lib/money';
+import {
+  categoryHashtag,
+  cleanDescription,
+  formatPlace,
+  formatWhen,
+  leadEmoji,
+  priceLine,
+  ticketLabel,
+  truncate,
+  type PosterEvent,
+} from '@/lib/poster/event';
 
 // Composition of the channel post. The caption carries everything the post is
 // required to show — title, venue, short description and the ticket link — and
 // the poster image itself is the photo the caption hangs off.
+//
+// Only the Telegram-specific half lives here. What the event *says* — its
+// date, place, price wording and category emoji — is shared with the Instagram
+// poster and lives in lib/poster/event.
 
-const DISPLAY_TZ = 'America/Santiago';
-const LOCALE = 'es-CL';
+// Re-exported because this module was the original home of all of it, and both
+// the tests and the rest of the codebase still reach for it here.
+export {
+  cleanDescription,
+  formatPlace,
+  formatWhen,
+  truncate,
+  CATEGORY_EMOJI,
+  CATEGORY_HASHTAG,
+  type PosterEvent,
+} from '@/lib/poster/event';
 
 /** Room the description may take once the fixed lines are budgeted for. */
 const DESCRIPTION_MAX = 320;
 /** Below this a truncated description reads as noise, so it is dropped. */
 const DESCRIPTION_MIN = 60;
 
-/** A candidate normalized out of either `Show` or `Event`. */
-export type PosterEvent = {
-  source: 'show' | 'event';
-  id: string;
-  title: string;
-  venue: string | null;
-  city: string | null;
-  startsAt: Date | null;
-  description: string | null;
-  imageUrl: string | null;
-  /** Direct link to buy/reserve — never a venue homepage. */
-  ticketUrl: string;
-  priceText: string | null;
-  categories: string[];
-};
-
-// Aggregator taxonomy (EVENT_CATEGORIES in src/lib/taxonomy.ts), not the
-// homepage's Eventbrite categories — the two sets are different and must not
-// be mixed.
-const CATEGORY_EMOJI: Record<string, string> = {
-  concierto: '🎵',
-  festival: '🎪',
-  exposicion: '🖼',
-  charla: '🎙',
-  'obra-de-teatro': '🎭',
-  'evento-interactivo': '✨',
-  comedia: '😄',
-  'fiesta-y-vida-nocturna': '🌃',
-  networking: '🤝',
-  negocios: '💼',
-  tecnologia: '💻',
-  gastronomia: '🍽',
-  'curso-taller': '🛠',
-  'salud-y-bienestar': '🧘',
-  deportes: '⚽',
-  familia: '👨‍👩‍👧',
-  cine: '🎬',
-  beneficencia: '❤️',
-  'religion-espiritualidad': '🕊',
-  otros: '📌',
-};
-
-const CATEGORY_HASHTAG: Record<string, string> = {
-  concierto: '#Conciertos',
-  festival: '#Festivales',
-  exposicion: '#Exposiciones',
-  charla: '#Charlas',
-  'obra-de-teatro': '#Teatro',
-  'evento-interactivo': '#Experiencias',
-  comedia: '#Comedia',
-  'fiesta-y-vida-nocturna': '#VidaNocturna',
-  networking: '#Networking',
-  negocios: '#Negocios',
-  tecnologia: '#Tecnologia',
-  gastronomia: '#Gastronomia',
-  'curso-taller': '#Talleres',
-  'salud-y-bienestar': '#Bienestar',
-  deportes: '#Deportes',
-  familia: '#Familia',
-  cine: '#Cine',
-  beneficencia: '#Beneficencia',
-  'religion-espiritualidad': '#Espiritualidad',
-};
-
 /** Telegram's HTML mode only reserves these three. */
 export function escapeHtml(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-/**
- * Scraped descriptions arrive with markup, entities and hard-wrapped
- * whitespace from the venue's CMS. Flatten to one readable paragraph.
- */
-export function cleanDescription(raw: string | null | undefined): string {
-  if (!raw) return '';
-  return raw
-    .replace(/<br\s*\/?>/gi, ' ')
-    .replace(/<\/(p|div|li|h[1-6])>/gi, ' ')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;/gi, "'")
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-/** Trims to `limit`, preferring a sentence end and falling back to a word. */
-export function truncate(text: string, limit: number): string {
-  if (text.length <= limit) return text;
-
-  const window = text.slice(0, limit);
-  const sentenceEnd = Math.max(
-    window.lastIndexOf('. '),
-    window.lastIndexOf('! '),
-    window.lastIndexOf('? ')
-  );
-  // Only honour a sentence break that leaves a substantial paragraph; a break
-  // at character 12 of a 320-character budget is worse than a word cut.
-  if (sentenceEnd > limit * 0.5) return window.slice(0, sentenceEnd + 1);
-
-  const wordEnd = window.lastIndexOf(' ');
-  return `${(wordEnd > 0 ? window.slice(0, wordEnd) : window).replace(/[,;:—-]+$/, '')}…`;
-}
-
-export function formatWhen(startsAt: Date | null): string | null {
-  if (!startsAt) return null;
-  const day = new Intl.DateTimeFormat(LOCALE, {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    timeZone: DISPLAY_TZ,
-  }).format(startsAt);
-  const time = new Intl.DateTimeFormat(LOCALE, {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-    timeZone: DISPLAY_TZ,
-  }).format(startsAt);
-  return `${day.replace(/\./g, '')} · ${time}`;
-}
-
-/** "Venue, City", skipping either half when it is missing or duplicated. */
-export function formatPlace(event: PosterEvent): string | null {
-  const venue = event.venue?.trim();
-  const city = event.city?.trim();
-  if (!venue) return city || null;
-  if (!city || venue.toLowerCase().includes(city.toLowerCase())) return venue;
-  return `${venue}, ${city}`;
-}
-
-function priceLine(event: PosterEvent): string | null {
-  if (sourcePriceIsFree(event.priceText)) return 'Entrada liberada';
-  if (!event.priceText || sourcePriceIsUnknown(event.priceText)) return null;
-  return event.priceText.trim();
-}
-
-function ticketLabel(event: PosterEvent): string {
-  if (sourcePriceIsFree(event.priceText)) return 'Reservar entrada';
-  if (!event.priceText || sourcePriceIsUnknown(event.priceText)) return 'Entradas e información';
-  return 'Comprar entradas';
-}
-
-function leadEmoji(event: PosterEvent): string {
-  for (const category of event.categories) {
-    const emoji = CATEGORY_EMOJI[category];
-    if (emoji) return emoji;
-  }
-  return '📌';
-}
-
 function hashtags(event: PosterEvent): string {
   const tags = ['#DondeGO', '#Santiago'];
-  for (const category of event.categories) {
-    const tag = CATEGORY_HASHTAG[category];
-    if (tag && !tags.includes(tag)) {
-      tags.push(tag);
-      break;
-    }
-  }
+  const category = categoryHashtag(event);
+  if (category && !tags.includes(category)) tags.push(category);
   return tags.join(' ');
 }
 

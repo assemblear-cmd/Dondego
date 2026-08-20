@@ -1,0 +1,115 @@
+name: Instagram poster
+
+# Mirrors the Telegram channel's latest poster onto Instagram — one feed post
+# and one story — once a day.
+#
+# Why once a day and not every six hours like the channel: Instagram has no
+# posting API for a personal account, so this drives the real web UI in a real
+# browser, and an account that posts four times a day from a datacentre IP is
+# an account that gets challenged. The run mirrors only what the channel put
+# out in the last 30 hours, so a missed day is skipped rather than caught up.
+#
+# Needs four repository secrets:
+#   DATABASE_URL             production Neon connection string
+#   INSTAGRAM_USERNAME       the handle, without the "@"
+#   INSTAGRAM_SESSION_STATE  base64 storage state from `npm run instagram:login`
+
+on:
+  schedule:
+    # 22:40 UTC — 18:40 in Santiago, early evening, which is both when the
+    # audience is there and when a person would plausibly be posting.
+    - cron: '40 22 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Pick and render without opening a browser
+        type: boolean
+        default: false
+      surface:
+        description: Which surfaces to publish
+        type: choice
+        default: both
+        options: [both, feed, story]
+
+# Two overlapping runs would post twice; let the one in flight finish.
+concurrency:
+  group: instagram-poster
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Nothing generates the Prisma client on install -- only `npm run build`
+      # does, and this job never builds the site.
+      - name: Generate the Prisma client
+        run: npx prisma generate
+
+      - name: Install the browser
+        run: npx playwright install --with-deps chromium
+
+      # The cards are rendered as HTML and screenshotted, and the captions are
+      # full of emoji. Without a colour emoji font every 🎟 renders as a box.
+      - name: Install fonts
+        run: sudo apt-get install -y --no-install-recommends fonts-noto-color-emoji fonts-inter
+
+      - name: Check that the secrets are present
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          INSTAGRAM_USERNAME: ${{ secrets.INSTAGRAM_USERNAME }}
+          INSTAGRAM_SESSION_STATE: ${{ secrets.INSTAGRAM_SESSION_STATE }}
+        run: |
+          # Plain `if`, not `[ ... ] && ...`: the step runs under `bash -e`, so
+          # a test that returns false as the last command would fail the step.
+          missing=""
+          if [ -z "${DATABASE_URL}" ]; then missing="${missing} DATABASE_URL"; fi
+          if [ -z "${INSTAGRAM_USERNAME}" ]; then missing="${missing} INSTAGRAM_USERNAME"; fi
+          if [ -z "${INSTAGRAM_SESSION_STATE}" ]; then missing="${missing} INSTAGRAM_SESSION_STATE"; fi
+          if [ -n "${missing}" ]; then
+            echo "Missing repository secrets:${missing}" >&2
+            exit 1
+          fi
+
+      # A scheduled job that fires at the same second every day is itself a
+      # pattern. Start somewhere inside the following half hour instead.
+      - name: Wait a human amount of time
+        if: github.event_name == 'schedule'
+        run: sleep $((RANDOM % 1800))
+
+      # xvfb, not headless: a headless browser is the single easiest thing for
+      # Instagram to detect, and a real X display costs nothing here.
+      - name: Publish
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          INSTAGRAM_USERNAME: ${{ secrets.INSTAGRAM_USERNAME }}
+          INSTAGRAM_SESSION_STATE: ${{ secrets.INSTAGRAM_SESSION_STATE }}
+        run: |
+          surface="${{ inputs.surface || 'both' }}"
+          flags=""
+          if [ "${{ inputs.dry_run }}" = "true" ]; then flags="--dry-run"; fi
+          if [ "$surface" = "feed" ]; then flags="$flags --feed-only"; fi
+          if [ "$surface" = "story" ]; then flags="$flags --story-only"; fi
+          xvfb-run -a npm run instagram:post -- --out=artifacts $flags
+
+      # What was rendered, and — when a step could not find its control — what
+      # the page looked like at that moment. This is how a broken selector gets
+      # diagnosed without reproducing the run locally.
+      - name: Keep the rendered cards and any failure screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: instagram-poster-run
+          path: artifacts/
+          if-no-files-found: ignore
+          retention-days: 7

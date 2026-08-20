@@ -779,3 +779,31 @@ model TelegramPost {
   // "what went out recently" — the status listing.
   @@index([postedAt])
 }
+
+// One row per Instagram publication actually made. It is the mirror's memory:
+// the Instagram poster carries over what the Telegram channel published, and
+// this is how it knows what it has already carried. Same shape as TelegramPost
+// and, for the same reason, no foreign key — the Show/Event row is deleted once
+// the event is over and the log has to outlive it.
+model InstagramPost {
+  id       String    @id @default(cuid())
+  // Same identity pair as TelegramPost: which table the poster came from, and
+  // the id inside it.
+  source   String
+  sourceId String
+  // Handle posted from, without the "@". Recorded so a change of account shows
+  // up in the log instead of silently mixing two accounts' history.
+  account  String
+  // Which surfaces went out in this run: "feed", "story", or both. A run that
+  // manages one and fails the other records only the one that landed.
+  surfaces String[]  @default([])
+  // Copied rather than joined, for the same reason.
+  title    String
+  startsAt DateTime?
+  postedAt DateTime  @default(now())
+
+  // "has this event already been mirrored" — the mirror's only read.
+  @@index([source, sourceId, postedAt])
+  // "what went out recently" — the status listing.
+  @@index([postedAt])
+}
