@@ -1,5 +1,6 @@
 import { PHOTO_CAPTION_LIMIT } from '@/lib/telegram/client';
 import { sourcePriceIsFree, sourcePriceIsUnknown } from '@/lib/money';
+import { isSantiagoMidnight } from '@/lib/scrapers/dates';
 
 // Composition of the channel post. The caption carries everything the post is
 // required to show — title, venue, short description and the ticket link — and
@@ -118,7 +119,18 @@ export function truncate(text: string, limit: number): string {
   return `${(wordEnd > 0 ? window.slice(0, wordEnd) : window).replace(/[,;:—-]+$/, '')}…`;
 }
 
-export function formatWhen(startsAt: Date | null): string | null {
+/**
+ * The day, and the hour when there is one to give.
+ *
+ * A scraped listing whose source printed only a date sits on Santiago
+ * midnight; announcing "· 00:00" to the channel invents a showtime nobody
+ * published. Organizer events are exempt — their time came from a form, so a
+ * midnight one is deliberate.
+ */
+export function formatWhen(
+  startsAt: Date | null,
+  source: PosterEvent['source'] = 'event'
+): string | null {
   if (!startsAt) return null;
   const day = new Intl.DateTimeFormat(LOCALE, {
     weekday: 'long',
@@ -126,13 +138,15 @@ export function formatWhen(startsAt: Date | null): string | null {
     month: 'long',
     timeZone: DISPLAY_TZ,
   }).format(startsAt);
+  const dayLabel = day.replace(/\./g, '');
+  if (source === 'show' && isSantiagoMidnight(startsAt)) return dayLabel;
   const time = new Intl.DateTimeFormat(LOCALE, {
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
     timeZone: DISPLAY_TZ,
   }).format(startsAt);
-  return `${day.replace(/\./g, '')} · ${time}`;
+  return `${dayLabel} · ${time}`;
 }
 
 /** "Venue, City", skipping either half when it is missing or duplicated. */
@@ -202,7 +216,7 @@ export function buildCaption(event: PosterEvent, options: CaptionOptions = {}): 
   const facts: string[] = [];
   const place = formatPlace(event);
   if (place) facts.push(`📍 ${escapeHtml(place)}`);
-  const when = formatWhen(event.startsAt);
+  const when = formatWhen(event.startsAt, event.source);
   if (when) facts.push(`🗓 ${escapeHtml(when)}`);
   const price = priceLine(event);
   if (price) facts.push(`🎟 ${escapeHtml(price)}`);

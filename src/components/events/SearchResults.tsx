@@ -5,7 +5,7 @@ import { eventCategoryLabel } from '@/i18n/homeNav';
 import { isEventCategory, type ListedShow } from '@/lib/data/shows';
 import { EVENT_CATEGORY_EMOJI } from '@/lib/event-categories';
 import { listedShowHref } from '@/lib/event-href';
-import { formatDate, formatTime } from '@/lib/format';
+import { formatShowDateTime } from '@/lib/format';
 import { formatPriceLabel } from '@/lib/money';
 
 // Search results. Both kinds of listing — scraped and native — are cards of
@@ -79,7 +79,7 @@ export function SearchResults({
 
                 <p className="mt-1 text-sm font-semibold text-coral">
                   {show.startsAt
-                    ? `${formatDate(show.startsAt, locale)} · ${formatTime(show.startsAt, locale)}`
+                    ? formatShowDateTime(show.startsAt, locale)
                     : copy.tba}
                 </p>
 

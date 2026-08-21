@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { Container, Card, CoverPlaceholder } from '@/components/ui';
-import { formatDate, formatTime } from '@/lib/format';
+import { formatShowDateTime } from '@/lib/format';
 import { formatPriceLabel } from '@/lib/money';
 import { categoryEmoji } from '@/lib/categories';
 import { showDetailHref } from '@/lib/event-href';
@@ -82,7 +82,7 @@ export default async function TeatrosPage() {
                     <div className="flex flex-1 flex-col gap-1 p-4">
                       {s.startsAt ? (
                         <p className="mt-1 text-sm font-semibold text-coral">
-                          {formatDate(s.startsAt.toISOString(), locale)} · {formatTime(s.startsAt.toISOString(), locale)}
+                          {formatShowDateTime(s.startsAt.toISOString(), locale)}
                         </p>
                       ) : (
                         <p className="mt-1 text-sm font-medium text-muted">{t.tba}</p>

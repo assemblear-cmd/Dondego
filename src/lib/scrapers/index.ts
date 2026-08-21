@@ -450,11 +450,53 @@ function isCurrentOrUpcoming(show: ScrapedShow): boolean {
   return start != null && !isNaN(start) && start >= threshold;
 }
 
-function gamPrice(html: string): { priceCents: number | null; priceText: string | null } {
+// GAM prints one tariff per line, the amount first and what it buys after it:
+//
+//   $15.000 Gral.
+//   $10.500 Personas mayores, estudiantes, personas cuidadoras y personas con discapacidad.
+//   $9.750 Gral. cada jueves
+//
+// so the rest of the line is the label.
+const GAM_TARIFF = /\$\s*(\d{1,3}(?:\.\d{3})+|\d{4,6})(?:,\d+)?[^\S\n]*([^\n]*)/g;
+
+/**
+ * "Gral." and nothing after it — the fare anyone can walk up and pay.
+ *
+ * Every other label on that block is conditional: a concession ("Personas
+ * mayores, estudiantes…"), a weekday ("Gral. cada jueves"), a presale
+ * ("Preventa Gral."), or a seat class ("VIP (mejores ubicaciones)",
+ * "Vista parcial").
+ */
+const GAM_GENERAL_TARIFF = /^gral\.?$/i;
+
+/**
+ * The cheapest GAM ticket a reader can buy without qualifying for something.
+ *
+ * Taking the block's lowest number headlined Sirenas at $10.500 — the
+ * concession fare, against $15.000 general — and Tres Marías y una Rosa at
+ * $9.750, which is the general price *on Thursdays* while every other
+ * performance costs $15.000. Both are the same lie as a wrong price: the reader
+ * budgets for one number and the box office asks for another.
+ *
+ * A condition we cannot check on the reader's behalf is one we must not quote,
+ * so only an unqualified "Gral." counts. Several of those on one page means
+ * several runs (a festival week and the venue's own), and the cheapest of them
+ * is an honest "from". A page that labels nothing — a single flat charge —
+ * keeps the lowest-of reading, which is all there is to go on.
+ *
+ * Exported for the unit test: which of a page's tariffs is the public one is
+ * the whole of this adapter that can be checked without a network.
+ */
+export function gamPrice(html: string): { priceCents: number | null; priceText: string | null } {
   const text = htmlText(html);
-  const amounts = [...text.matchAll(/\$\s*(\d{1,3}(?:\.\d{3})+|\d{4,6})(?:,\d+)?/g)]
-    .map((m) => parseClpAmount(m[1]))
-    .filter((n): n is number => n != null && isFinite(n) && n >= 0);
+  const tariffs = [...text.matchAll(GAM_TARIFF)]
+    .map((m) => ({ amount: parseClpAmount(m[1]), label: m[2].trim() }))
+    .filter((t): t is { amount: number; label: string } =>
+      t.amount != null && isFinite(t.amount) && t.amount >= 0
+    );
+
+  const general = tariffs.filter((t) => GAM_GENERAL_TARIFF.test(t.label));
+  const amounts = (general.length > 0 ? general : tariffs).map((t) => t.amount);
 
   if (amounts.length > 0) {
     const amount = Math.min(...amounts);

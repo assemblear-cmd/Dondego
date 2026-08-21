@@ -1,3 +1,5 @@
+import { isSantiagoMidnight } from '@/lib/scrapers/dates';
+
 // Prices are not formatted here: `formatPriceLabel` in src/lib/money.ts is the
 // single formatter for every amount a visitor reads.
 
@@ -47,6 +49,29 @@ export function formatTime(d: Date | string, locale = 'en'): string {
 
 export function formatDateTime(d: Date | string, locale = 'en'): string {
   return `${formatDate(d, locale)} · ${formatTime(d, locale)}`;
+}
+
+/**
+ * The clock time a scraped listing carries, or null when it carries none.
+ *
+ * A source that printed only a date leaves its show on Santiago midnight, and
+ * nothing in the catalogue really begins at 00:00 — so rendering that as a
+ * showtime states something the source never said. A reader planning an evening
+ * around "· 00:00" is misled by a storage default, which is why every surface
+ * that draws a scraped show asks this instead of formatting the instant.
+ *
+ * Organizer events keep their time either way: someone chose it in a form that
+ * does not land on midnight by accident.
+ */
+export function formatShowTime(d: Date | string, locale = 'en'): string | null {
+  const date = d instanceof Date ? d : new Date(d);
+  return isSantiagoMidnight(date) ? null : formatTime(date, locale);
+}
+
+/** Date, plus the time only when the source actually printed one. */
+export function formatShowDateTime(d: Date | string, locale = 'en'): string {
+  const time = formatShowTime(d, locale);
+  return time ? `${formatDate(d, locale)} · ${time}` : formatDate(d, locale);
 }
 
 /**
