@@ -3,7 +3,7 @@ import { isEventCategory } from '@/lib/data/shows';
 import { hasDirectLink } from '@/lib/data/showQuery';
 import { isNativeListedShow } from '@/lib/mobile/events';
 import { listedShowHref } from '@/lib/event-href';
-import { formatTime } from '@/lib/format';
+import { formatShowTime } from '@/lib/format';
 import { formatPriceLabel } from '@/lib/money';
 import type { EventCategory } from '@/lib/taxonomy';
 import { Tile } from './Tile';
@@ -95,7 +95,7 @@ export function ShowTileGrid({ activeCategory, freeLabel, locale, shows, tbaLabe
           freeLabel,
           fallbackText: show.priceText,
         });
-        const timeLabel = show.startsAt ? formatTime(show.startsAt.toISOString(), locale) : null;
+        const timeLabel = show.startsAt ? formatShowTime(show.startsAt.toISOString(), locale) : null;
         const dayLabel = show.startsAt ? dayLabelFromDate(show.startsAt, locale) : tbaLabel;
 
         return (

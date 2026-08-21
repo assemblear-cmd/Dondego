@@ -189,6 +189,33 @@ describe('buildCaption', () => {
     expect(caption).toContain('Comprar entradas');
   });
 
+  it('announces no hour for a listing whose source printed none', () => {
+    // Santiago midnight means the source gave a date and nothing else; the
+    // channel must not turn that into a showtime. −03 here, summer time.
+    const caption = buildCaption(
+      ev({ id: 'mid', source: 'show', startsAt: new Date('2026-12-18T03:00:00.000Z') })
+    );
+
+    expect(caption).toContain('viernes, 18 de diciembre');
+    expect(caption).not.toContain('00:00');
+  });
+
+  it('keeps the hour an organizer chose, midnight included', () => {
+    const caption = buildCaption(
+      ev({ id: 'own', source: 'event', startsAt: new Date('2026-12-18T03:00:00.000Z') })
+    );
+
+    expect(caption).toContain('viernes, 18 de diciembre · 00:00');
+  });
+
+  it('keeps a real showtime', () => {
+    const caption = buildCaption(
+      ev({ id: 'eve', source: 'show', startsAt: new Date('2026-08-22T23:30:00.000Z') })
+    );
+
+    expect(caption).toContain('sábado, 22 de agosto · 19:30');
+  });
+
   it('stays inside the Telegram caption limit however long the description is', () => {
     const caption = buildCaption(ev({ id: 'y', description: 'Palabra '.repeat(600) }));
 

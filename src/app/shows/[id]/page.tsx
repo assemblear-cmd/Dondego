@@ -9,7 +9,7 @@ import { fill } from '@/i18n/fill';
 import { getShowDetail, isEventCategory, type ShowDetail } from '@/lib/data/shows';
 import { EVENT_CATEGORY_EMOJI } from '@/lib/event-categories';
 import { sourceSiteName } from '@/lib/event-href';
-import { formatDate, formatDateTime } from '@/lib/format';
+import { formatDate, formatShowDateTime } from '@/lib/format';
 import { formatPriceLabel } from '@/lib/money';
 
 // The DondeGO page for a listing we aggregate.
@@ -53,7 +53,7 @@ export async function generateMetadata({ params }: ShowPageProps): Promise<Metad
 /** When it runs: a single instant, or a run with an end date worth printing. */
 function dateLine(show: ShowDetail, locale: string, tba: string): string {
   if (!show.startsAt) return tba;
-  const start = formatDateTime(show.startsAt, locale);
+  const start = formatShowDateTime(show.startsAt, locale);
   if (!show.endsAt || show.endsAt.getTime() <= show.startsAt.getTime()) return start;
   // A same-evening end time says nothing a reader needs; a run over several
   // days does, so only the closing date is added.

@@ -7,7 +7,7 @@ import { eventCategoryLabel } from '@/i18n/homeNav';
 import { countListedShowCategories } from '@/lib/data/categoryCounts';
 import { getCalendarShows, isEventCategory, type CalendarShow } from '@/lib/data/shows';
 import { listedShowHref } from '@/lib/event-href';
-import { formatTime } from '@/lib/format';
+import { formatShowTime } from '@/lib/format';
 import { formatPriceLabel } from '@/lib/money';
 import { EVENT_CATEGORIES, type EventCategory } from '@/lib/taxonomy';
 
@@ -205,7 +205,7 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
                             className="grid gap-3 px-4 py-3 md:grid-cols-[5.5rem_1fr_auto] md:items-center"
                           >
                             <p className="text-sm font-bold text-coral">
-                              {show.startsAt ? formatTime(show.startsAt.toISOString(), locale) : t.tba}
+                              {(show.startsAt && formatShowTime(show.startsAt.toISOString(), locale)) || t.tba}
                             </p>
                             {/* The row opens the event's page on DondeGO, which
                                 is where the link out to the source lives. */}

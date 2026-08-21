@@ -14,7 +14,7 @@ import {
   type WeekendShow,
 } from '@/lib/data/shows';
 import { listedShowHref } from '@/lib/event-href';
-import { formatTime } from '@/lib/format';
+import { formatShowTime } from '@/lib/format';
 import { selectMosaicEvents } from '@/lib/mosaic';
 import { formatPriceLabel } from '@/lib/money';
 import { isNativeListedShow } from '@/lib/mobile/events';
@@ -53,7 +53,7 @@ function WeekendSideTile({
     freeLabel,
     fallbackText: show.priceText,
   });
-  const timeLabel = show.startsAt ? formatTime(show.startsAt.toISOString(), locale) : null;
+  const timeLabel = show.startsAt ? formatShowTime(show.startsAt.toISOString(), locale) : null;
 
   return (
     <Tile
