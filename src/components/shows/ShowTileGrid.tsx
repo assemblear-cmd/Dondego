@@ -5,6 +5,7 @@ import { isNativeListedShow } from '@/lib/mobile/events';
 import { listedShowHref } from '@/lib/event-href';
 import { formatShowTime } from '@/lib/format';
 import { formatPriceLabel } from '@/lib/money';
+import { creditParts } from '@/lib/event-organizer';
 import type { EventCategory } from '@/lib/taxonomy';
 import { Tile } from './Tile';
 import { TILE_GRID_CLASS, planTiles } from './tileLayout';
@@ -46,6 +47,12 @@ type TileShow = {
   currency: string;
   sourceUrl: string | null;
   imageUrl: string | null;
+  /**
+   * Who is putting the event on, already resolved by
+   * `lib/event-organizer.ts` — the credit the tile prints under the title,
+   * the same one the homepage mosaic shows.
+   */
+  organizer?: { name: string } | null;
   theater: {
     name: string;
     website: string | null;
@@ -97,6 +104,10 @@ export function ShowTileGrid({ activeCategory, freeLabel, locale, shows, tbaLabe
         });
         const timeLabel = show.startsAt ? formatShowTime(show.startsAt.toISOString(), locale) : null;
         const dayLabel = show.startsAt ? dayLabelFromDate(show.startsAt, locale) : tbaLabel;
+        // Where the event comes from, credited the same way the homepage
+        // mosaic credits it: the organisation running the night, never the
+        // ticketing platform the listing was scraped through.
+        const organizer = show.organizer?.name ?? null;
 
         return (
           <Tile
@@ -108,7 +119,8 @@ export function ShowTileGrid({ activeCategory, freeLabel, locale, shows, tbaLabe
             // One short muted token after the title, where the reference puts
             // its age rating: the price when we know it, otherwise the time.
             meta={priceLabel || timeLabel}
-            tooltip={[dayLabel, timeLabel, show.theater.name, show.venue].filter(Boolean).join(' · ')}
+            organizer={organizer}
+            tooltip={[dayLabel, timeLabel, ...creditParts(show)].filter(Boolean).join(' · ')}
             imageUrl={show.imageUrl}
             blackPoster={isNativeListedShow(show)}
             seed={show.id}

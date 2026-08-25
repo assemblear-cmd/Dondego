@@ -4,6 +4,7 @@ import type { Locale } from '@/i18n/config';
 import { eventCategoryLabel } from '@/i18n/homeNav';
 import { isEventCategory, type ListedShow } from '@/lib/data/shows';
 import { EVENT_CATEGORY_EMOJI } from '@/lib/event-categories';
+import { creditParts } from '@/lib/event-organizer';
 import { listedShowHref } from '@/lib/event-href';
 import { formatShowDateTime } from '@/lib/format';
 import { formatPriceLabel } from '@/lib/money';
@@ -46,10 +47,9 @@ export function SearchResults({
           freeLabel: copy.free,
           fallbackText: show.priceText,
         });
-        const place = [show.venue, show.theater.name]
-          .map((part) => part?.trim())
-          .filter((part, index, parts): part is string => !!part && parts.indexOf(part) === index)
-          .join(' · ');
+        // Who is putting it on, then the room — never the ticketing platform
+        // the row was scraped through. See lib/event-organizer.ts.
+        const place = creditParts(show).join(' · ');
 
         return (
           <Link
