@@ -290,6 +290,11 @@ export async function runInstagramPoster(
         if (landed) {
           posted.push(surface);
         } else {
+          // No exception was thrown, so nothing else would leave a trace of
+          // what the page looked like when it quietly did nothing.
+          artifacts.push(
+            ...(await captureFailure(browserSession.page, outDir, `${surface}-unconfirmed`))
+          );
           warnings.push(
             `${surface}: nothing new appeared on the account, so this is not being recorded as ` +
               'posted. Check the profile — if it did go out, the next run will repeat it.'
