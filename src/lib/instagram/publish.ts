@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import type { Locator, Page } from '@playwright/test';
 
-import type { BrowserSession } from '@/lib/instagram/browser';
+import { INSTAGRAM_ORIGIN, type BrowserSession } from '@/lib/instagram/browser';
 import { idle, jitter, readingDelay } from '@/lib/instagram/human';
 
 // Driving Instagram's own create flow.
@@ -182,14 +182,60 @@ async function clickNext(session: BrowserSession, times: number): Promise<void> 
   }
 }
 
+/**
+ * Waits for Instagram to say, in words, that the post went out.
+ *
+ * A closed dialog used to count as confirmation here. It cannot: the dialog is
+ * equally absent when the flow failed, when it was dismissed, and when the
+ * composer never opened, and on 2026-08-25 that read a run in which nothing
+ * was published as a success. Only the toast counts now, and for a feed post
+ * even that is a fallback -- `confirmOnProfile` is the real check.
+ */
 async function confirmPosted(page: Page, timeoutMs = 45_000): Promise<boolean> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const body = await page.locator('body').innerText().catch(() => '');
     if (POSTED_MARKERS.some((marker) => body.includes(marker))) return true;
-    // The dialog closing on its own is the other, quieter confirmation.
-    if ((await page.locator('div[role="dialog"]').count()) === 0) return true;
     await page.waitForTimeout(500);
+  }
+  return false;
+}
+
+/**
+ * The newest post on the account's own grid, by its shortcode.
+ *
+ * The grid is the one piece of evidence that outlives the flow. A toast is
+ * gone in seconds and can be missed; a post either is on the profile or it is
+ * not. Null means the grid is empty, which is a real answer, not a failure.
+ */
+export async function newestPostId(page: Page, username: string): Promise<string | null> {
+  await page.goto(`${INSTAGRAM_ORIGIN}/${username}/`, { waitUntil: 'domcontentloaded' });
+  const href = await page
+    .locator('a[href*="/p/"]')
+    .first()
+    .getAttribute('href', { timeout: 15_000 })
+    .catch(() => null);
+  return href?.match(/\/p\/([^/]+)/)?.[1] ?? null;
+}
+
+/**
+ * Whether a post that was not on the grid before this run is on it now.
+ *
+ * Polled rather than read once, because Instagram takes a moment to put a
+ * fresh post on the profile. A false answer means the run must not record the
+ * surface -- the next run has to be free to try again.
+ */
+export async function confirmOnProfile(
+  page: Page,
+  username: string,
+  before: string | null,
+  timeoutMs = 90_000
+): Promise<boolean> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const newest = await newestPostId(page, username).catch(() => before);
+    if (newest && newest !== before) return true;
+    await page.waitForTimeout(6_000);
   }
   return false;
 }
