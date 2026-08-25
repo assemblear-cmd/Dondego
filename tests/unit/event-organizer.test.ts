@@ -1,4 +1,4 @@
-import { eventOrganizer, isTicketPlatform, organizationName } from '@/lib/event-organizer';
+import { creditParts, eventOrganizer, isTicketPlatform, organizationName } from '@/lib/event-organizer';
 
 describe('isTicketPlatform', () => {
   it('treats ticketing and listing sources as conduits', () => {
@@ -81,5 +81,26 @@ describe('eventOrganizer', () => {
 
   it('returns null rather than an empty credit', () => {
     expect(eventOrganizer({ theater: { name: '  ', categories: ['teatro'] }, venue: '  ' })).toBeNull();
+  });
+});
+
+describe('creditParts', () => {
+  it('reads organisation first, then the room', () => {
+    expect(
+      creditParts({ organizer: { name: 'Teatro Municipal de Santiago' }, venue: 'Sala Arrau' })
+    ).toEqual(['Teatro Municipal de Santiago', 'Sala Arrau']);
+  });
+
+  it('names a platform listing\'s venue once, not twice', () => {
+    // Scraped through Ticketplus, so the credit *is* the venue it names.
+    expect(
+      creditParts({ organizer: { name: 'Club Subterráneo' }, venue: 'Club Subterráneo' })
+    ).toEqual(['Club Subterráneo']);
+  });
+
+  it('drops what a listing does not have rather than printing a separator', () => {
+    expect(creditParts({ organizer: null, venue: 'Blondie' })).toEqual(['Blondie']);
+    expect(creditParts({ organizer: { name: 'MATUCANA 100' }, venue: '  ' })).toEqual(['MATUCANA 100']);
+    expect(creditParts({ organizer: null, venue: null })).toEqual([]);
   });
 });

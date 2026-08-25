@@ -60,3 +60,23 @@ export function eventOrganizer({ theater, venue }: OrganizerSource): string | nu
   if (isTicketPlatform(theater.categories)) return fromListing || fromSource || null;
   return fromSource || fromListing || null;
 }
+
+/**
+ * The credit a listing prints, in the order a reader reads it: the
+ * organisation running the event, then the room the listing names when that
+ * adds something the credit does not already say.
+ *
+ * Every surface that lists events uses this — tiles, day index, search
+ * results — so a reader is told the same thing about the same event wherever
+ * they meet it, and no page falls back to naming the ticketing platform we
+ * scraped the row from. The dedupe is what a platform listing needs: its
+ * credit *is* the venue it names, so printing both would say it twice.
+ */
+export function creditParts(show: {
+  organizer?: { name: string } | null;
+  venue?: string | null;
+}): string[] {
+  return [show.organizer?.name, show.venue]
+    .map((part) => part?.trim())
+    .filter((part, index, parts): part is string => !!part && parts.indexOf(part) === index);
+}

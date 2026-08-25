@@ -6,6 +6,7 @@ import { getLocale } from '@/i18n/getLocale';
 import { eventCategoryLabel } from '@/i18n/homeNav';
 import { countListedShowCategories } from '@/lib/data/categoryCounts';
 import { getCalendarShows, isEventCategory, type CalendarShow } from '@/lib/data/shows';
+import { creditParts } from '@/lib/event-organizer';
 import { listedShowHref } from '@/lib/event-href';
 import { formatShowTime } from '@/lib/format';
 import { formatPriceLabel } from '@/lib/money';
@@ -234,9 +235,11 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
                                 <h4 className="font-semibold leading-snug text-ink group-hover:text-coral group-hover:underline">
                                   {show.title}
                                 </h4>
+                                {/* The same credit the tiles print: the
+                                    organisation running the event, then the
+                                    room. See lib/event-organizer.ts. */}
                                 <p className="mt-0.5 text-sm text-muted">
-                                  {show.theater.name}
-                                  {show.venue ? ` · ${show.venue}` : ''}
+                                  {creditParts(show).join(' · ')}
                                 </p>
                               </div>
                             </Link>

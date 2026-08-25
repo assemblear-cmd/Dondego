@@ -5,6 +5,7 @@ import { isNativeListedShow } from '@/lib/mobile/events';
 import { listedShowHref } from '@/lib/event-href';
 import { formatShowTime } from '@/lib/format';
 import { formatPriceLabel } from '@/lib/money';
+import { creditParts } from '@/lib/event-organizer';
 import type { EventCategory } from '@/lib/taxonomy';
 import { Tile } from './Tile';
 import { TILE_GRID_CLASS, planTiles } from './tileLayout';
@@ -85,10 +86,6 @@ function primaryCategory(show: TileShow): EventCategory {
   return show.categories.find(isEventCategory) ?? 'otros';
 }
 
-function dedupe(parts: (string | null | undefined)[]): string[] {
-  return parts.filter((part): part is string => !!part).filter((part, i, all) => all.indexOf(part) === i);
-}
-
 export function ShowTileGrid({ activeCategory, freeLabel, locale, shows, tbaLabel }: ShowTileGridProps) {
   // A tile opens the event's page on DondeGO, which is in turn what links out
   // to the source. A listing with no link back to a source has nothing for
@@ -123,9 +120,7 @@ export function ShowTileGrid({ activeCategory, freeLabel, locale, shows, tbaLabe
             // its age rating: the price when we know it, otherwise the time.
             meta={priceLabel || timeLabel}
             organizer={organizer}
-            // The venue repeats the credit whenever the listing came through a
-            // platform (the credit is that venue), so the tooltip keeps one.
-            tooltip={dedupe([dayLabel, timeLabel, organizer, show.venue]).join(' · ')}
+            tooltip={[dayLabel, timeLabel, ...creditParts(show)].filter(Boolean).join(' · ')}
             imageUrl={show.imageUrl}
             blackPoster={isNativeListedShow(show)}
             seed={show.id}
