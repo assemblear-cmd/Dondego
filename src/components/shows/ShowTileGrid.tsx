@@ -46,6 +46,12 @@ type TileShow = {
   currency: string;
   sourceUrl: string | null;
   imageUrl: string | null;
+  /**
+   * Who is putting the event on, already resolved by
+   * `lib/event-organizer.ts` — the credit the tile prints under the title,
+   * the same one the homepage mosaic shows.
+   */
+  organizer?: { name: string } | null;
   theater: {
     name: string;
     website: string | null;
@@ -79,6 +85,10 @@ function primaryCategory(show: TileShow): EventCategory {
   return show.categories.find(isEventCategory) ?? 'otros';
 }
 
+function dedupe(parts: (string | null | undefined)[]): string[] {
+  return parts.filter((part): part is string => !!part).filter((part, i, all) => all.indexOf(part) === i);
+}
+
 export function ShowTileGrid({ activeCategory, freeLabel, locale, shows, tbaLabel }: ShowTileGridProps) {
   // A tile opens the event's page on DondeGO, which is in turn what links out
   // to the source. A listing with no link back to a source has nothing for
@@ -97,6 +107,10 @@ export function ShowTileGrid({ activeCategory, freeLabel, locale, shows, tbaLabe
         });
         const timeLabel = show.startsAt ? formatShowTime(show.startsAt.toISOString(), locale) : null;
         const dayLabel = show.startsAt ? dayLabelFromDate(show.startsAt, locale) : tbaLabel;
+        // Where the event comes from, credited the same way the homepage
+        // mosaic credits it: the organisation running the night, never the
+        // ticketing platform the listing was scraped through.
+        const organizer = show.organizer?.name ?? null;
 
         return (
           <Tile
@@ -108,7 +122,10 @@ export function ShowTileGrid({ activeCategory, freeLabel, locale, shows, tbaLabe
             // One short muted token after the title, where the reference puts
             // its age rating: the price when we know it, otherwise the time.
             meta={priceLabel || timeLabel}
-            tooltip={[dayLabel, timeLabel, show.theater.name, show.venue].filter(Boolean).join(' · ')}
+            organizer={organizer}
+            // The venue repeats the credit whenever the listing came through a
+            // platform (the credit is that venue), so the tooltip keeps one.
+            tooltip={dedupe([dayLabel, timeLabel, organizer, show.venue]).join(' · ')}
             imageUrl={show.imageUrl}
             blackPoster={isNativeListedShow(show)}
             seed={show.id}
