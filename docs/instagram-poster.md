@@ -131,9 +131,14 @@ control in the flow. The poster is shown whole (`object-fit: contain`) over a
 blurred copy of itself, because a poster is mostly type and cropping it cuts the
 name off the event.
 
-**Only what landed is recorded.** A story that fails after the feed post went
-out records the feed post, warns, and exits non-zero. The next run will not
-repeat the feed post.
+**Only what landed is recorded, and landing is checked against the profile.**
+After a feed post the run reloads the account's grid and looks for a post that
+was not there before; the toast is a fallback, not the proof. A surface that
+cannot be confirmed is deliberately *not* recorded, so the next run is free to
+try it again — repeating a post that did go out is a nuisance, silently never
+posting is the failure that hides. This is not hypothetical: on 2026-08-25 a
+run reported `posted: feed` and wrote its row while the account gained nothing,
+because a closed dialog was being read as confirmation.
 
 ## Pacing
 
@@ -177,4 +182,4 @@ step gave up. Start there.
 | `raised a login challenge` | Instagram wants the account holder | clear it in a normal browser, then re-capture |
 | `not as @handle` | the secret holds another account's session | re-capture from the right account |
 | `Could not find the "…" control` | the UI changed | add the new selector to the list in `publish.ts` |
-| `never showed a confirmation` | the post probably went out; the toast was missed | check the account before re-running |
+| `nothing new appeared on the account` | the flow finished but the grid did not change | look at the profile; if it really did post, the next run will repeat it once |

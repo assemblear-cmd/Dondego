@@ -26,7 +26,13 @@ import {
 import { idle, jitter } from '@/lib/instagram/human';
 import { downloadPoster } from '@/lib/instagram/media';
 import { renderCard } from '@/lib/instagram/render';
-import { captureFailure, publishFeedPost, publishStory } from '@/lib/instagram/publish';
+import {
+  captureFailure,
+  confirmOnProfile,
+  newestPostId,
+  publishFeedPost,
+  publishStory,
+} from '@/lib/instagram/publish';
 import { readInstagramSession, type InstagramSession } from '@/lib/instagram/session';
 
 // The Instagram half of the poster agent.
@@ -261,15 +267,32 @@ export async function runInstagramPoster(
       }
 
       try {
+        // Read the grid before touching the composer, so "did a post appear"
+        // is a question with a before and an after. Stories never reach the
+        // grid, so they have only the toast to go on.
+        const before =
+          surface === 'feed' ? await newestPostId(browserSession.page, session.username) : null;
+        if (surface === 'feed') await landOnFeed(browserSession, session.username);
+
         const result =
           surface === 'feed'
             ? await publishFeedPost(browserSession, { imagePath, caption })
             : await publishStory(browserSession, { imagePath });
-        posted.push(surface);
-        if (!result.confirmed) {
+
+        const landed =
+          surface === 'feed'
+            ? await confirmOnProfile(browserSession.page, session.username, before)
+            : result.confirmed;
+
+        // Recorded only against evidence. An unconfirmed surface is left
+        // unrecorded on purpose: repeating a post that did go out is a
+        // nuisance, but silently never posting is the failure that hides.
+        if (landed) {
+          posted.push(surface);
+        } else {
           warnings.push(
-            `${surface}: Instagram never showed a confirmation. It probably went out — check the ` +
-              'account before re-running, or the next run will not repeat it.'
+            `${surface}: nothing new appeared on the account, so this is not being recorded as ` +
+              'posted. Check the profile — if it did go out, the next run will repeat it.'
           );
         }
       } catch (error) {
