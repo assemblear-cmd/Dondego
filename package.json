@@ -25,6 +25,8 @@
     "db:recategorize": "tsx prisma/recategorize-shows.ts",
     "db:audit-weekend": "tsx prisma/audit-weekend.ts",
     "telegram:post": "tsx prisma/telegram-post.ts",
+    "instagram:post": "tsx prisma/instagram-post.ts",
+    "instagram:login": "tsx prisma/instagram-login.ts",
     "db:reset": "prisma db push --force-reset && tsx prisma/seed.ts",
     "setup": "prisma db push && tsx prisma/seed.ts"
   },
