@@ -1,0 +1,1 @@
+cd ~/Documents/GitHub/Afisha-Website && git show claude/instagram-story-autopost:.github/workflows/instagram-poster.yml | pbcopy
