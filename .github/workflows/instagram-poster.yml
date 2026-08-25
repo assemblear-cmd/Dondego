@@ -1,1 +1,142 @@
-cd ~/Documents/GitHub/Afisha-Website && git show claude/instagram-story-autopost:.github/workflows/instagram-poster.yml | pbcopy
+name: Instagram poster
+
+# Mirrors the Telegram channel's latest poster onto Instagram — one feed post
+# and one story — as soon as the channel publishes.
+#
+# The trigger is the Telegram poster finishing, not a clock, because the two
+# channels are supposed to carry the same event on the same day and a separate
+# schedule drifts. The mirror never repeats an event it has already carried
+# (`InstagramPost` is its memory), so a run with nothing new exits clean — and
+# the nightly cron below is only a catch-up for a chained run that failed.
+#
+# Following the channel does not mean matching its rate. The channel posts four
+# times a day; Instagram gets one. The ceiling is enforced in the run itself
+# (`alreadyPostedToday` in src/lib/instagram/mirror.ts), not here, so it holds
+# however the job is triggered — including a manual dispatch. The three runs
+# after the day's post exit clean without opening a browser.
+#
+# The rate matters because Instagram has no posting API for a personal account,
+# so this drives the real web UI in a real browser, and a datacentre IP posting
+# on a machine's schedule is what gets challenged. The randomised delay and
+# src/lib/instagram/human.ts soften that; they do not make it invisible.
+#
+# Needs four repository secrets:
+#   DATABASE_URL             production Neon connection string
+#   INSTAGRAM_USERNAME       the handle, without the "@"
+#   INSTAGRAM_SESSION_STATE  base64 storage state from `npm run instagram:login`
+
+on:
+  # Right after the channel posts. Only workflows on the default branch fire
+  # this, and a failed Telegram run is filtered out on the job below.
+  workflow_run:
+    workflows: ['Telegram poster']
+    types: [completed]
+
+  schedule:
+    # 22:40 UTC — 18:40 in Santiago. Only a safety net now: it catches an
+    # event whose chained run died before it published.
+    - cron: '40 22 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Pick and render without opening a browser
+        type: boolean
+        default: false
+      surface:
+        description: Which surfaces to publish
+        type: choice
+        default: both
+        options: [both, feed, story]
+
+# Two overlapping runs would post twice; let the one in flight finish.
+concurrency:
+  group: instagram-poster
+  cancel-in-progress: false
+
+jobs:
+  post:
+    # A Telegram run that failed published nothing, so there is nothing to
+    # mirror; every other trigger always runs.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Nothing generates the Prisma client on install -- only `npm run build`
+      # does, and this job never builds the site.
+      - name: Generate the Prisma client
+        run: npx prisma generate
+
+      - name: Install the browser
+        run: npx playwright install --with-deps chromium
+
+      # The cards are rendered as HTML and screenshotted, and the captions are
+      # full of emoji. Without a colour emoji font every 🎟 renders as a box.
+      - name: Install fonts
+        run: sudo apt-get install -y --no-install-recommends fonts-noto-color-emoji fonts-inter
+
+      - name: Check that the secrets are present
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          INSTAGRAM_USERNAME: ${{ secrets.INSTAGRAM_USERNAME }}
+          INSTAGRAM_SESSION_STATE: ${{ secrets.INSTAGRAM_SESSION_STATE }}
+        run: |
+          # Plain `if`, not `[ ... ] && ...`: the step runs under `bash -e`, so
+          # a test that returns false as the last command would fail the step.
+          missing=""
+          if [ -z "${DATABASE_URL}" ]; then missing="${missing} DATABASE_URL"; fi
+          if [ -z "${INSTAGRAM_USERNAME}" ]; then missing="${missing} INSTAGRAM_USERNAME"; fi
+          if [ -z "${INSTAGRAM_SESSION_STATE}" ]; then missing="${missing} INSTAGRAM_SESSION_STATE"; fi
+          if [ -n "${missing}" ]; then
+            echo "Missing repository secrets:${missing}" >&2
+            exit 1
+          fi
+
+      # Posting the same number of seconds after the channel bot, every time,
+      # is itself a pattern. Follow the channel within a few minutes rather
+      # than on its heels.
+      - name: Wait a human amount of time
+        if: github.event_name == 'workflow_run'
+        run: sleep $((120 + RANDOM % 600))
+
+      # A scheduled job that fires at the same second every day is a pattern
+      # too, and this one has a whole spare half hour to hide in.
+      - name: Wait a human amount of time (nightly catch-up)
+        if: github.event_name == 'schedule'
+        run: sleep $((RANDOM % 1800))
+
+      # xvfb, not headless: a headless browser is the single easiest thing for
+      # Instagram to detect, and a real X display costs nothing here.
+      - name: Publish
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          INSTAGRAM_USERNAME: ${{ secrets.INSTAGRAM_USERNAME }}
+          INSTAGRAM_SESSION_STATE: ${{ secrets.INSTAGRAM_SESSION_STATE }}
+        run: |
+          surface="${{ inputs.surface || 'both' }}"
+          flags=""
+          if [ "${{ inputs.dry_run }}" = "true" ]; then flags="--dry-run"; fi
+          if [ "$surface" = "feed" ]; then flags="$flags --feed-only"; fi
+          if [ "$surface" = "story" ]; then flags="$flags --story-only"; fi
+          xvfb-run -a npm run instagram:post -- --out=artifacts $flags
+
+      # What was rendered, and — when a step could not find its control — what
+      # the page looked like at that moment. This is how a broken selector gets
+      # diagnosed without reproducing the run locally.
+      - name: Keep the rendered cards and any failure screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: instagram-poster-run
+          path: artifacts/
+          if-no-files-found: ignore
+          retention-days: 7
