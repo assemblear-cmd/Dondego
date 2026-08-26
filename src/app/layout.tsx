@@ -35,6 +35,16 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
 })(window,document,'script','dataLayer','GTM-M4CBH7X5');`;
 
+// The published GTM container carries no GA4 tag, so routing analytics through
+// it delivers nothing to the property. gtag.js talks to Analytics directly, the
+// way Google hands the snippet out — keep the measurement ID out of the
+// container so a hit is never counted twice.
+const googleAnalyticsId = 'G-1VYM3971Z0';
+const googleAnalyticsInit = `window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', '${googleAnalyticsId}');`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   // Content is served in the visitor's locale (Spanish by default), so the
   // document language has to follow it — otherwise Google offers to translate
@@ -49,6 +59,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {googleTagManagerInit}
         </Script>
         {/* End Google Tag Manager */}
+        {/* Google tag (gtag.js) */}
+        <Script
+          id="google-analytics-src"
+          src={`https://www.googletagmanager.com/gtag/js?id=${googleAnalyticsId}`}
+          strategy="afterInteractive"
+        />
+        <Script id="google-analytics" strategy="afterInteractive">
+          {googleAnalyticsInit}
+        </Script>
+        {/* End Google tag (gtag.js) */}
         <script dangerouslySetInnerHTML={{ __html: themeInit }} />
       </head>
       <body className="min-h-screen flex flex-col">
