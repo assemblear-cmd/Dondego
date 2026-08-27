@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidateTag } from 'next/cache';
 import { runScrape } from '@/lib/scrapers';
 import { raiseScrapeAlert } from '@/lib/scrapeAlert';
 import { isCronAuthorized } from '@/lib/cron-auth';
+import { LISTINGS_TAG } from '@/lib/data/cache';
 
 // Daily Vercel Cron target. Protected by CRON_SECRET: Vercel Cron sends
 // `Authorization: Bearer ${CRON_SECRET}`. A `?secret=` query param is accepted
@@ -19,6 +21,10 @@ export async function GET(req: NextRequest) {
 
   const startedAt = new Date().toISOString();
   const results = await runScrape();
+  // The listings are cached for everyone (see lib/data/cache.ts), so a scrape
+  // that just rewrote the catalogue publishes it now instead of leaving the
+  // site on yesterday's rows until the window expires.
+  revalidateTag(LISTINGS_TAG);
   // Health is reported from the database rather than from `results` alone, so
   // a source that returns 200 with an empty page is caught too.
   const alert = await raiseScrapeAlert();

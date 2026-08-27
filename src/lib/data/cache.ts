@@ -1,0 +1,90 @@
+import * as React from 'react';
+import { unstable_cache } from 'next/cache';
+
+// `React.cache` exists only under the `react-server` export condition, which is
+// the Server Components runtime these loaders actually run in. A unit test
+// importing this module gets plain React, where it is undefined — so it is
+// looked up at runtime and falls back to calling straight through. The fallback
+// costs only the per-render deduplication, never correctness.
+const perRequest: <Fn extends (...args: never[]) => unknown>(fn: Fn) => Fn =
+  (React as { cache?: <Fn extends (...args: never[]) => unknown>(fn: Fn) => Fn }).cache ??
+  ((fn) => fn);
+
+// Cross-request caching for the public listing queries.
+//
+// Every public page is `force-dynamic` (the header personalizes for a signed-in
+// reader), so Next caches none of them and each view ran the listing queries
+// again: one homepage render alone made about ten, and `getUpcomingShows` was
+// asked twice — once by the page, once by the weekend block. With a few
+// readers that is a database kept permanently awake, which is what exhausted
+// the Neon compute quota and took the site down on 2026-08-27.
+//
+// The fix caches the *data*, not the page, so personalization keeps working
+// while the catalogue is read once per window and shared by every visitor.
+// These listings are a scraped events catalogue refreshed by a daily cron —
+// minutes of staleness are invisible to a reader.
+
+/**
+ * How long a cached listing may be served before it is loaded again. Five
+ * minutes turns a busy hour into ~12 reads per query instead of one per view.
+ */
+export const LISTING_REVALIDATE_SECONDS = 300;
+
+/**
+ * Tag on every listing cache entry, so a scrape can publish its results at
+ * once with `revalidateTag(LISTINGS_TAG)` instead of waiting out the window.
+ */
+export const LISTINGS_TAG = 'listings';
+
+// A full ISO-8601 instant, and nothing else. Next's data cache serializes what
+// it stores, so a `Date` comes back as a string and `startsAt.getTime()` would
+// throw on a cache hit. The anchors matter: only a string that is *entirely* a
+// timestamp is revived, so a title or a description that merely contains a date
+// is left exactly as it was written.
+const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
+
+/** Turns serialized timestamps back into `Date`s, in place of the strings. */
+export function reviveDates<T>(value: T): T {
+  if (typeof value === 'string') {
+    return (ISO_INSTANT.test(value) ? new Date(value) : value) as T;
+  }
+  if (Array.isArray(value)) {
+    return value.map(reviveDates) as T;
+  }
+  // Plain objects only: a Date that survived intact must not be walked into.
+  if (value !== null && typeof value === 'object' && !(value instanceof Date)) {
+    const revived: Record<string, unknown> = {};
+    for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+      revived[key] = reviveDates(entry);
+    }
+    return revived as T;
+  }
+  return value;
+}
+
+/**
+ * Wraps a listing loader so its result is shared across requests for
+ * `revalidate` seconds, and deduplicated within a single render.
+ *
+ * The loader must not read cookies or headers — `unstable_cache` forbids it,
+ * and a per-visitor value has no business in a cache every visitor reads.
+ * Ordering by a reader's own preferences happens after this, on the result.
+ *
+ * Arguments are part of the cache key, so a per-day or per-category loader
+ * caches each variant separately.
+ */
+export function cachedListing<Args extends unknown[], Result>(
+  key: string,
+  loader: (...args: Args) => Promise<Result>,
+  options: { revalidate?: number } = {}
+): (...args: Args) => Promise<Result> {
+  const shared = unstable_cache(loader, [key], {
+    revalidate: options.revalidate ?? LISTING_REVALIDATE_SECONDS,
+    tags: [LISTINGS_TAG],
+  });
+
+  // `perRequest` collapses the repeat calls inside one render (the homepage
+  // asks for the upcoming shows twice); the cache above covers everything
+  // between renders.
+  return perRequest(async (...args: Args) => reviveDates(await shared(...args)));
+}

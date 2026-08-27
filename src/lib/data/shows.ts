@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { cachedListing } from '@/lib/data/cache';
 import { showsInRangeWhere, upcomingShowWhere } from '@/lib/data/showFilters';
 import { searchEventIds, searchShowIds } from '@/lib/data/searchSql';
 import { hasDirectLink } from '@/lib/data/showQuery';
@@ -280,7 +281,7 @@ async function getPublishedOrganizerEvents(options: {
 
 // Eventbrite-style flat feed: upcoming Santiago theater shows from the scraped
 // aggregator, date-sorted. Shows with no known date sort first (TBA).
-export async function getUpcomingShows() {
+async function loadUpcomingShows() {
   const now = new Date();
 
   const [shows, organizerEvents] = await Promise.all([
@@ -319,6 +320,8 @@ export async function getUpcomingShows() {
   return [...shows.map(scrapedShowToListedShow), ...organizerEvents].sort(sortListedShows).slice(0, 200);
 }
 
+export const getUpcomingShows = cachedListing('upcoming-shows', loadUpcomingShows);
+
 export function isEventCategory(value: string | undefined | null): value is EventCategory {
   return !!value && (EVENT_CATEGORIES as readonly string[]).includes(value);
 }
@@ -331,7 +334,7 @@ function filterListedShows<T extends ListedShow>(shows: T[], category?: EventCat
   return category ? shows.filter((show) => show.categories.includes(category)) : shows;
 }
 
-export async function getCalendarShows(category?: EventCategory) {
+async function loadCalendarShows(category?: EventCategory) {
   const now = new Date();
   const horizon = addDays(now, CALENDAR_LOOKAHEAD_DAYS);
 
@@ -371,9 +374,11 @@ export async function getCalendarShows(category?: EventCategory) {
   return filterListedShows([...shows.map(scrapedShowToListedShow), ...organizerEvents].sort(sortListedShows), category).slice(0, 300);
 }
 
+export const getCalendarShows = cachedListing('calendar-shows', loadCalendarShows);
+
 export type CalendarShow = ListedShow;
 
-export async function getWeekendShows(category?: EventCategory) {
+async function loadWeekendShows(category?: EventCategory) {
   const now = new Date();
   const weekend = weekendDateRange();
   // Mid-weekend the window starts at "now" so finished shows drop off, but the
@@ -424,9 +429,11 @@ export async function getWeekendShows(category?: EventCategory) {
   return filterListedShows([...shows.map(scrapedShowToListedShow), ...organizerEvents].sort(sortListedShows), category).slice(0, 120);
 }
 
+export const getWeekendShows = cachedListing('weekend-shows', loadWeekendShows);
+
 export type WeekendShow = ListedShow;
 
-export async function getShowsForDate(dateKey: string, category?: EventCategory) {
+async function loadShowsForDate(dateKey: string, category?: EventCategory) {
   const range = dateKeyRange(dateKey);
 
   const [shows, organizerEvents] = await Promise.all([
@@ -484,6 +491,8 @@ export async function getShowsForDate(dateKey: string, category?: EventCategory)
     category
   ).slice(0, 160);
 }
+
+export const getShowsForDate = cachedListing('shows-for-date', loadShowsForDate);
 
 export type DateShow = ListedShow;
 
@@ -607,7 +616,7 @@ export type ShowDetail = ListedShow & {
   city: string | null;
 };
 
-export async function getShowDetail(id: string): Promise<ShowDetail | null> {
+async function loadShowDetail(id: string): Promise<ShowDetail | null> {
   const show = await prisma.show.findUnique({
     where: { id },
     select: {
@@ -643,10 +652,12 @@ export async function getShowDetail(id: string): Promise<ShowDetail | null> {
   };
 }
 
+export const getShowDetail = cachedListing('show-detail', loadShowDetail);
+
 // Theater-first view for the /teatros page: every active theater, each with its
 // own upcoming shows (date-sorted). Theaters with no shows yet are still
 // returned so the page can list them with a "coming soon" placeholder.
-export async function getTheatersWithShows() {
+async function loadTheatersWithShows() {
   const now = new Date();
 
   return prisma.theater.findMany({
@@ -681,3 +692,5 @@ export async function getTheatersWithShows() {
     orderBy: [{ name: 'asc' }],
   });
 }
+
+export const getTheatersWithShows = cachedListing('theaters-with-shows', loadTheatersWithShows);

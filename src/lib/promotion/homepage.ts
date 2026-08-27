@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { cachedListing } from '@/lib/data/cache';
 
 export type PromotedTile = {
   position: number;
@@ -16,7 +17,7 @@ export type PromotedTile = {
  * without an active placement keep their normal aggregator content. The event
  * must still be published — an unpublished event never advertises.
  */
-export async function getActivePromotedTiles(): Promise<Map<number, PromotedTile>> {
+async function loadActivePromotedTiles(): Promise<PromotedTile[]> {
   const now = new Date();
   const placements = await prisma.homepageTilePlacement.findMany({
     where: {
@@ -41,10 +42,14 @@ export async function getActivePromotedTiles(): Promise<Map<number, PromotedTile
     orderBy: { createdAt: 'asc' },
   });
 
-  const byPosition = new Map<number, PromotedTile>();
+  // `createdAt` order is what decides a contested position, so the first tile
+  // for a position wins and later ones are dropped here rather than in the Map.
+  const seen = new Set<number>();
+  const tiles: PromotedTile[] = [];
   for (const placement of placements) {
-    if (byPosition.has(placement.tile.position)) continue;
-    byPosition.set(placement.tile.position, {
+    if (seen.has(placement.tile.position)) continue;
+    seen.add(placement.tile.position);
+    tiles.push({
       position: placement.tile.position,
       eventId: placement.event.id,
       title: placement.event.title,
@@ -54,5 +59,17 @@ export async function getActivePromotedTiles(): Promise<Map<number, PromotedTile
         placement.event.organization?.name?.trim() || placement.event.organizer?.name?.trim() || null,
     });
   }
-  return byPosition;
+  return tiles;
+}
+
+// Paid inventory, so it is cached on a shorter window than the catalogue: a
+// placement goes live within a minute of its start, not five.
+const cachedPromotedTiles = cachedListing('promoted-tiles', loadActivePromotedTiles, {
+  revalidate: 60,
+});
+
+export async function getActivePromotedTiles(): Promise<Map<number, PromotedTile>> {
+  // The Map is rebuilt on this side of the cache: a Map does not survive the
+  // data cache's serialization, and it would come back as `{}`.
+  return new Map((await cachedPromotedTiles()).map((tile) => [tile.position, tile]));
 }
