@@ -1,6 +1,5 @@
 import './globals.css';
 import type { Metadata } from 'next';
-import Script from 'next/script';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { siteUrl } from '@/lib/seo';
@@ -33,6 +32,13 @@ const themeInit = `(function(){try{var t=localStorage.getItem('theme');var d=t?t
 // GA4 tag for the property and fires it on every page, so Analytics is measured
 // through here and nowhere else — a gtag.js snippet next to it would count each
 // page view twice. New tags belong in the container, not in this file.
+//
+// The snippet ships as a plain inline script, the way Google hands it out.
+// next/script's beforeInteractive does not put it in the document: it queues the
+// code in __next_s for the framework runtime to replay after hydration, so the
+// served HTML holds no tag at all. Crawlers and Google's own tag detection read
+// that HTML and conclude the site is untagged, and a visitor who leaves before
+// the app chunks finish is never counted.
 const googleTagManagerId = 'GTM-TWN2JRT5';
 const googleTagManagerInit = `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
 new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
@@ -50,9 +56,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang={locale} suppressHydrationWarning>
       <head>
         {/* Google Tag Manager */}
-        <Script id="google-tag-manager" strategy="beforeInteractive">
-          {googleTagManagerInit}
-        </Script>
+        <script dangerouslySetInnerHTML={{ __html: googleTagManagerInit }} />
         {/* End Google Tag Manager */}
         <script dangerouslySetInnerHTML={{ __html: themeInit }} />
       </head>
