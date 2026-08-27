@@ -70,6 +70,28 @@ it; `db push` would desynchronize the migration history on a fresh database.
 If you take Path B, still take the dump once the compute returns — it is the
 only copy of the accounts.
 
+#### Rehearsed on a fresh database, 2026-08-27
+
+Path B was run end to end against an empty local Postgres before being used in
+anger, so the numbers below are measured rather than expected:
+
+| Step | Result |
+| --- | --- |
+| `prisma migrate deploy` | both migrations applied to an empty database; `0_init` is a real baseline (738 lines, 25 tables) and the schema has no drift — 26 models, 26 tables |
+| `db:sync-theaters` | 200 venues created |
+| `db:sync-commerce` | 7 homepage tiles, 4 promo services, admin account |
+| `db:scrape` | **839 events** from 200 sources in 263 s; 17 sources failed (403s and timeouts from the ticketeras that have no JSON-LD — the known ones) |
+
+The site then served a homepage with real events, and `/api/v1/events`,
+`/api/v1/feed` and `/api/v1/categories` all answered 200. For scale: the Neon
+database held 453 shows, so a fresh scrape does not come back thinner than what
+was lost.
+
+Twenty homepage requests against that database committed **2 transactions**
+in `pg_stat_database`, where the uncached code made about ten queries per view.
+That ratio is the whole reason the quota burned, and the reason it should not
+burn again.
+
 ## Switching the app over
 
 The schema expects two URLs, and the split is not optional: runtime queries go
