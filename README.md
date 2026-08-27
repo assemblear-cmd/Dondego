@@ -187,6 +187,19 @@ npm run dev               # http://localhost:3000
 | `npm test` | Vitest unit tests |
 | `npm run test:e2e` | Playwright E2E (auto‑starts a server on :3100) |
 
+### Function region
+
+`vercel.json` pins `"regions": ["gru1"]` — São Paulo. Vercel puts functions in
+`iad1` (Washington) by default, which is the wrong side of the planet from a
+database in `sa-east-1`: every Prisma call was a ~110–130 ms round trip, and a
+single homepage render makes ten of them. The Hobby plan allows one region and
+lets it be any of them, so this costs nothing.
+
+**The region has to follow the database.** These two are one decision: if the
+database ever moves to a US or EU provider, this key moves with it, or the
+latency comes straight back. `gru1` is also the closest compute region to the
+audience in Santiago.
+
 ### Scheduled jobs
 
 | Job | Runs on | Schedule | Entry point |
