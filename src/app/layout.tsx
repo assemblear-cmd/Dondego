@@ -29,21 +29,16 @@ export function generateMetadata(): Metadata {
 // otherwise mobile starts dark while desktop continues to respect the OS.
 const themeInit = `(function(){try{var t=localStorage.getItem('theme');var d=t?t==='dark':matchMedia('(max-width: 767px)').matches||matchMedia('(prefers-color-scheme: dark)').matches;if(d)document.documentElement.classList.add('dark');}catch(e){}})();`;
 
+// The container that belongs to dondego.cl. Its published version carries the
+// GA4 tag for the property and fires it on every page, so Analytics is measured
+// through here and nowhere else — a gtag.js snippet next to it would count each
+// page view twice. New tags belong in the container, not in this file.
+const googleTagManagerId = 'GTM-TWN2JRT5';
 const googleTagManagerInit = `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
 new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
 j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-})(window,document,'script','dataLayer','GTM-M4CBH7X5');`;
-
-// The published GTM container carries no GA4 tag, so routing analytics through
-// it delivers nothing to the property. gtag.js talks to Analytics directly, the
-// way Google hands the snippet out — keep the measurement ID out of the
-// container so a hit is never counted twice.
-const googleAnalyticsId = 'G-1VYM3971Z0';
-const googleAnalyticsInit = `window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());
-gtag('config', '${googleAnalyticsId}');`;
+})(window,document,'script','dataLayer','${googleTagManagerId}');`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   // Content is served in the visitor's locale (Spanish by default), so the
@@ -59,23 +54,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {googleTagManagerInit}
         </Script>
         {/* End Google Tag Manager */}
-        {/* Google tag (gtag.js) */}
-        <Script
-          id="google-analytics-src"
-          src={`https://www.googletagmanager.com/gtag/js?id=${googleAnalyticsId}`}
-          strategy="afterInteractive"
-        />
-        <Script id="google-analytics" strategy="afterInteractive">
-          {googleAnalyticsInit}
-        </Script>
-        {/* End Google tag (gtag.js) */}
         <script dangerouslySetInnerHTML={{ __html: themeInit }} />
       </head>
       <body className="min-h-screen flex flex-col">
         {/* Google Tag Manager (noscript) */}
         <noscript>
           <iframe
-            src="https://www.googletagmanager.com/ns.html?id=GTM-M4CBH7X5"
+            src={`https://www.googletagmanager.com/ns.html?id=${googleTagManagerId}`}
             height="0"
             width="0"
             style={{ display: 'none', visibility: 'hidden' }}
