@@ -3,14 +3,21 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
-import type { Locale } from '@/i18n/config';
+import type { Dictionary, Locale } from '@/i18n/config';
 import { HeaderCalendarPicker } from './HeaderCalendarPicker';
 import { LanguageMenu } from './LanguageMenu';
+import { ThemeToggle } from './ThemeToggle';
 
 type MenuItem = { label: string; href: string; count?: number };
 
 /** A labelled block of catalogue links: the ideas list, then the categories. */
 export type MenuSection = { title: string; items: MenuItem[] };
+
+// The three settings at the top are icons only — a flag, a calendar, a moon —
+// so the whole strip costs one row instead of three, and the ideas start above
+// the fold.
+const ICON_BUTTON =
+  'grid h-10 w-10 shrink-0 place-items-center rounded-full border border-ink/15 bg-ink/5 text-ink transition hover:border-coral hover:text-coral';
 
 function MenuIcon() {
   return (
@@ -24,35 +31,36 @@ function MenuIcon() {
 
 function SectionHeading({ children }: { children: React.ReactNode }) {
   return (
-    <h2 className="pb-2 pt-6 text-xs font-bold uppercase tracking-widest text-muted">{children}</h2>
+    <h2 className="pb-2 pt-4 text-xs font-bold uppercase tracking-widest text-muted">{children}</h2>
   );
 }
 
-// The drawer is split in two: what the reader controls (language, the calendar,
-// their account) and what the catalogue offers. Before this it was one
-// undifferentiated column, where "Iniciar sesión" and "Teatro" read as the same
-// kind of thing.
+// The drawer is split in two: a compact strip of the reader's own controls, and
+// the catalogue, which is what the drawer is mostly for. Before this the strip
+// was a column of full-height rows — language, calendar, log in, my events,
+// create event, contact us — and it pushed the ideas off a phone screen.
 export function MobileMenu({
   label,
+  primaryAction,
   items,
   browseSections = [],
-  accountTitle,
   user,
   logoutLabel,
   locale,
   calendarLabel,
-  languageLabel,
+  themeCopy,
   showCalendar = true,
 }: {
   label: string;
+  /** The one account door: "log in" for a visitor, "my events" once signed in. */
+  primaryAction: MenuItem;
   items: MenuItem[];
   browseSections?: MenuSection[];
-  accountTitle: string;
   user: { name: string; email: string } | null;
   logoutLabel: string;
   locale: Locale;
   calendarLabel: string;
-  languageLabel: string;
+  themeCopy: Dictionary['theme'];
   showCalendar?: boolean;
 }) {
   const detailsRef = useRef<HTMLDetailsElement>(null);
@@ -72,48 +80,56 @@ export function MobileMenu({
         <MenuIcon />
       </summary>
       <div className="fixed left-0 right-0 top-16 z-50 max-h-[calc(100dvh-4rem)] min-h-[calc(100dvh-4rem)] overflow-y-auto bg-card text-ink shadow-2xl">
-        <nav aria-label="Mobile menu" className="px-6 pb-12 pt-2">
-          <SectionHeading>{accountTitle}</SectionHeading>
-          {user && (
-            <div className="border-b border-ink/15 pb-5">
-              <p className="font-semibold text-ink">{user.name}</p>
-              <p className="mt-1 break-all text-sm text-muted">{user.email}</p>
-            </div>
-          )}
-          <LanguageMenu
-            current={locale}
-            label={languageLabel}
-            buttonClassName="flex w-full items-center gap-3 border-b border-ink/15 py-5 text-left text-lg font-medium lowercase tracking-tight text-ink transition hover:bg-ink hover:px-4 hover:text-card"
-          />
-          {showCalendar && (
-            <HeaderCalendarPicker
-              label={calendarLabel}
-              locale={locale}
-              showLabel
-              buttonClassName="flex w-full items-center gap-3 border-b border-ink/15 py-5 text-left text-lg font-medium lowercase tracking-tight text-ink transition hover:bg-ink hover:px-4 hover:text-card"
-            />
-          )}
-          {items.map((item) => (
+        <nav aria-label="Mobile menu" className="px-6 pb-12 pt-3">
+          <div className="flex items-center gap-2 border-b border-ink/15 pb-3">
+            <LanguageMenu current={locale} buttonClassName={ICON_BUTTON} align="start" />
+            {showCalendar && (
+              <HeaderCalendarPicker
+                label={calendarLabel}
+                locale={locale}
+                buttonClassName={ICON_BUTTON}
+              />
+            )}
+            <ThemeToggle copy={themeCopy} className={ICON_BUTTON} />
             <Link
-              key={item.href}
-              href={item.href}
+              href={primaryAction.href}
               onClick={close}
-              className="block border-b border-ink/15 py-5 text-lg font-medium lowercase tracking-tight text-ink no-underline transition hover:bg-ink hover:px-4 hover:text-card"
+              className="ml-auto rounded-full bg-coral px-4 py-2.5 text-sm font-semibold lowercase tracking-tight text-white no-underline transition hover:bg-coral-dark"
             >
-              {item.label}
+              {primaryAction.label}
             </Link>
-          ))}
-          {user && (
-            <form action="/api/auth/logout" method="post">
-              <button type="submit" className="w-full border-b border-ink/15 py-5 text-left text-lg font-medium lowercase tracking-tight text-ink transition hover:bg-ink hover:px-4 hover:text-card">
-                {logoutLabel}
-              </button>
-            </form>
-          )}
+          </div>
+
+          {/* Everything else an account can do is a footnote beside the
+              catalogue, so it rides in one small wrapped row. */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-ink/15 py-2.5 text-sm font-medium lowercase tracking-tight text-muted">
+            {items.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={close}
+                className="text-muted no-underline transition hover:text-coral"
+              >
+                {item.label}
+              </Link>
+            ))}
+            {user && (
+              <form action="/api/auth/logout" method="post" className="contents">
+                <button type="submit" className="text-muted transition hover:text-coral">
+                  {logoutLabel}
+                </button>
+              </form>
+            )}
+            {user && (
+              <span className="ml-auto min-w-0 truncate text-xs normal-case text-muted/80">
+                {user.name} · {user.email}
+              </span>
+            )}
+          </div>
 
           {/* Two columns and a smaller row: the catalogue block is thirty-odd
-              links, and at the size of the rows above it the account block
-              would be pushed off the top of a phone screen. */}
+              links, and at the size of a settings row it would run off the
+              bottom of a phone screen. */}
           {browseSections
             .filter((section) => section.items.length > 0)
             .map((section) => (

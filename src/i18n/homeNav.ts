@@ -187,11 +187,11 @@ export function eventVibeLabel(locale: Locale, slug: string): string {
   return EVENT_VIBE_LABELS[locale]?.[slug] ?? EVENT_VIBE_LABELS.es[slug] ?? slug;
 }
 
-// Headings for the two blocks the menus are split into: the reader's own
-// controls, and the catalogue.
-const NAV_SECTION_TITLES: Record<Locale, { account: string; browse: string; ideas: string }> = {
-  es: { account: 'Tu cuenta', browse: 'Categorías', ideas: 'Ideas para salir' },
-  en: { account: 'Your account', browse: 'Categories', ideas: 'Ideas for going out' },
+// Headings for the two catalogue blocks the menus are split into. The reader's
+// own controls need no heading: in the drawer they are a single icon strip.
+const NAV_SECTION_TITLES: Record<Locale, { browse: string; ideas: string }> = {
+  es: { browse: 'Categorías', ideas: 'Ideas para salir' },
+  en: { browse: 'Categories', ideas: 'Ideas for going out' },
 };
 
 export function navSectionTitles(locale: Locale) {

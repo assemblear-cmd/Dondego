@@ -25,7 +25,13 @@ function MoonIcon() {
 // it on <html> and persists the choice to localStorage. Until mounted it renders
 // a stable icon so SSR and the first client render agree (suppressHydrationWarning
 // covers the icon swap after mount).
-export function ThemeToggle({ copy }: { copy: Dictionary['theme'] }) {
+export function ThemeToggle({
+  copy,
+  className = 'grid h-8 w-8 shrink-0 place-items-center rounded-full text-[#39364F] transition hover:bg-surface hover:text-coral dark:text-[#F4F2F8]',
+}: {
+  copy: Dictionary['theme'];
+  className?: string;
+}) {
   const [isDark, setIsDark] = useState(false);
   const [mounted, setMounted] = useState(false);
 
@@ -53,7 +59,7 @@ export function ThemeToggle({ copy }: { copy: Dictionary['theme'] }) {
       aria-pressed={isDark}
       title={isDark ? copy.light : copy.dark}
       data-header-theme-toggle
-      className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[#39364F] transition hover:bg-surface hover:text-coral dark:text-[#F4F2F8]"
+      className={className}
     >
       <span suppressHydrationWarning>{mounted && isDark ? <SunIcon /> : <MoonIcon />}</span>
     </button>

@@ -16,10 +16,14 @@ export function LanguageMenu({
   current,
   label,
   buttonClassName = 'flex items-center gap-1 text-sm font-medium text-[#39364F] no-underline transition hover:text-coral dark:text-[#F4F2F8]',
+  align = 'end',
 }: {
   current: Locale;
   label?: string;
   buttonClassName?: string;
+  /** Which edge the list hangs from. In the drawer the button is the leftmost
+      control, so a right-aligned list would fall off the screen. */
+  align?: 'start' | 'end';
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -56,7 +60,9 @@ export function LanguageMenu({
         <ul
           role="listbox"
           aria-label="Idioma / Language"
-          className="absolute right-0 z-50 mt-2 min-w-[8rem] rounded-lg border border-ink/10 bg-card py-1 shadow-card"
+          className={`absolute z-50 mt-2 min-w-[8rem] rounded-lg border border-ink/10 bg-card py-1 shadow-card ${
+            align === 'start' ? 'left-0' : 'right-0'
+          }`}
         >
           {locales.map((loc) => (
             <li key={loc}>

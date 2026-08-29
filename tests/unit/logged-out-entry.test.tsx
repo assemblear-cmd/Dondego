@@ -102,11 +102,24 @@ describe('header for a logged-out visitor', () => {
 
     expect(mobileMenu).toBeDefined();
     expect(mobileMenu).toContain('href="/login"');
-    expect(mobileMenu).toContain('href="/organizer/events"');
     expect(mobileMenu).toContain('href="/organizer/events/new"');
     expect(mobileMenu).toContain('href="mailto:admin@dondego.cl"');
     expect(mobileMenu).toContain('Idioma / Language');
     expect(mobileMenu).toContain('Calendar');
+    // Language, calendar and theme are icons only, so none of them spends a
+    // row on a caption.
+    expect(mobileMenu).toContain('data-header-theme-toggle="true"');
+    expect(mobileMenu).not.toContain('>Language<');
+  });
+
+  // One account door, not two: a visitor is offered Log in and no console
+  // link they cannot open yet.
+  it('offers a logged-out visitor a single account button', async () => {
+    const html = renderToStaticMarkup(await Header());
+    const mobileMenu = html.match(/<nav aria-label="Mobile menu"[^>]*>(.*?)<\/nav>/)?.[1] ?? '';
+
+    expect(mobileMenu).not.toContain('href="/organizer/events"');
+    expect(mobileMenu).toContain('href="/login"');
   });
 
   // The drawer used to be one column in which "Log in" and "Theater" read as
@@ -115,14 +128,18 @@ describe('header for a logged-out visitor', () => {
     const html = renderToStaticMarkup(await Header());
     const mobileMenu = html.match(/<nav aria-label="Mobile menu"[^>]*>(.*?)<\/nav>/)?.[1] ?? '';
 
-    expect(mobileMenu).toContain('Your account');
     expect(mobileMenu).toContain('Ideas for going out');
     expect(mobileMenu).toContain('Categories');
     expect(mobileMenu).toContain('href="/calendario?vibe=hoy"');
     expect(mobileMenu).toContain('href="/calendario?category=concierto"');
-    // The account block comes first: a reader opening the burger is far more
-    // often after their own account than after a genre.
-    expect(mobileMenu.indexOf('Your account')).toBeLessThan(mobileMenu.indexOf('Categories'));
+    // The settings strip is a single compact row above the catalogue, so the
+    // ideas — what the drawer is mostly for — start straight after it.
+    expect(mobileMenu.indexOf('href="/login"')).toBeLessThan(
+      mobileMenu.indexOf('Ideas for going out')
+    );
+    expect(mobileMenu.indexOf('Ideas for going out')).toBeLessThan(
+      mobileMenu.indexOf('Categories')
+    );
   });
 });
 
@@ -143,6 +160,9 @@ describe('mobile menu for a logged-in visitor', () => {
     expect(mobileMenu).toContain('action="/api/auth/logout"');
     expect(mobileMenu).toContain('Log out');
     expect(mobileMenu).not.toContain('href="/login"');
+    // The single account button now leads to the console instead.
+    expect(mobileMenu).toContain('href="/organizer/events"');
+    expect(mobileMenu).toContain('My events');
   });
 });
 
@@ -175,19 +195,19 @@ describe('mobile menu navigation', () => {
     render(
       <MobileMenu
         label="Menu"
-        items={[{ label: 'Calendar', href: '/calendario' }]}
-        accountTitle="Your account"
+        primaryAction={{ label: 'Log in', href: '/login' }}
+        items={[{ label: 'Contact us', href: '/contact' }]}
         user={null}
         logoutLabel="Log out"
         locale="en"
         calendarLabel="Calendar"
-        languageLabel="Language"
+        themeCopy={getDictionary('en').theme}
       />
     );
 
     const details = screen.getByLabelText('Menu').closest('details');
     details?.setAttribute('open', '');
-    const link = screen.getByRole('link', { name: 'Calendar' });
+    const link = screen.getByRole('link', { name: 'Contact us' });
     link.addEventListener('click', (event) => event.preventDefault());
     fireEvent.click(link);
 

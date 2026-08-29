@@ -37,9 +37,12 @@ export async function Header() {
   const locale = getLocale();
   const t = getDictionary(locale).nav;
   const sections = navSectionTitles(locale);
+  // One account door in the drawer, not two: a visitor gets "log in", and a
+  // signed-in reader gets the console that "log in" would have led to anyway.
+  const mobilePrimary = user
+    ? { label: admin ? t.dashboard : t.myEvents, href: admin ? '/admin' : '/organizer/events' }
+    : { label: t.login, href: '/login' };
   const mobileMenuItems = [
-    ...(!user ? [{ label: t.login, href: '/login' }] : []),
-    { label: t.myEvents, href: '/organizer/events' },
     { label: t.createEvent, href: '/organizer/events/new' },
     { label: t.contactUs, href: 'mailto:admin@dondego.cl' },
   ];
@@ -114,14 +117,14 @@ export async function Header() {
             </form>
             <MobileMenu
               label={t.menu}
+              primaryAction={mobilePrimary}
               items={mobileMenuItems}
               browseSections={browseSections}
-              accountTitle={sections.account}
               user={user ? { name: user.name, email: user.email } : null}
               logoutLabel={t.logout}
               locale={locale}
               calendarLabel={t.calendar}
-              languageLabel={t.language}
+              themeCopy={getDictionary(locale).theme}
               showCalendar={!admin}
             />
           </div>
