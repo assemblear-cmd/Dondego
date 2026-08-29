@@ -7,6 +7,14 @@ const { getCurrentUser } = vi.hoisted(() => ({ getCurrentUser: vi.fn() }));
 
 vi.mock('@/lib/auth', () => ({ getCurrentUser }));
 vi.mock('@/i18n/getLocale', () => ({ getLocale: () => 'en' }));
+// The drawer's second block is built from the live catalogue; the header test
+// is about the doors, not the listings, so it gets a fixed pair of them.
+vi.mock('@/lib/data/navSections', () => ({
+  getBrowseNav: async () => ({
+    vibes: [{ href: '/calendario?vibe=hoy', label: 'Today', count: 7 }],
+    categories: [{ href: '/calendario?category=concierto', label: 'Concert', count: 12 }],
+  }),
+}));
 // The header and the auth form both mount client components that reach for the
 // router and the query string, neither of which exists outside a real render.
 vi.mock('next/navigation', () => ({
@@ -93,13 +101,28 @@ describe('header for a logged-out visitor', () => {
     const mobileMenu = html.match(/<nav aria-label="Mobile menu"[^>]*>(.*?)<\/nav>/)?.[1];
 
     expect(mobileMenu).toBeDefined();
-    expect(mobileMenu?.match(/<a /g)).toHaveLength(4);
     expect(mobileMenu).toContain('href="/login"');
     expect(mobileMenu).toContain('href="/organizer/events"');
     expect(mobileMenu).toContain('href="/organizer/events/new"');
     expect(mobileMenu).toContain('href="mailto:admin@dondego.cl"');
     expect(mobileMenu).toContain('Idioma / Language');
     expect(mobileMenu).toContain('Calendar');
+  });
+
+  // The drawer used to be one column in which "Log in" and "Theater" read as
+  // the same kind of thing.
+  it('splits the drawer into the reader\'s own controls and the catalogue', async () => {
+    const html = renderToStaticMarkup(await Header());
+    const mobileMenu = html.match(/<nav aria-label="Mobile menu"[^>]*>(.*?)<\/nav>/)?.[1] ?? '';
+
+    expect(mobileMenu).toContain('Your account');
+    expect(mobileMenu).toContain('Ideas for going out');
+    expect(mobileMenu).toContain('Categories');
+    expect(mobileMenu).toContain('href="/calendario?vibe=hoy"');
+    expect(mobileMenu).toContain('href="/calendario?category=concierto"');
+    // The account block comes first: a reader opening the burger is far more
+    // often after their own account than after a genre.
+    expect(mobileMenu.indexOf('Your account')).toBeLessThan(mobileMenu.indexOf('Categories'));
   });
 });
 
@@ -153,6 +176,7 @@ describe('mobile menu navigation', () => {
       <MobileMenu
         label="Menu"
         items={[{ label: 'Calendar', href: '/calendario' }]}
+        accountTitle="Your account"
         user={null}
         logoutLabel="Log out"
         locale="en"

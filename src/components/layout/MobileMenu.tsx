@@ -7,7 +7,10 @@ import type { Locale } from '@/i18n/config';
 import { HeaderCalendarPicker } from './HeaderCalendarPicker';
 import { LanguageMenu } from './LanguageMenu';
 
-type MenuItem = { label: string; href: string };
+type MenuItem = { label: string; href: string; count?: number };
+
+/** A labelled block of catalogue links: the ideas list, then the categories. */
+export type MenuSection = { title: string; items: MenuItem[] };
 
 function MenuIcon() {
   return (
@@ -19,9 +22,21 @@ function MenuIcon() {
   );
 }
 
+function SectionHeading({ children }: { children: React.ReactNode }) {
+  return (
+    <h2 className="pb-2 pt-6 text-xs font-bold uppercase tracking-widest text-muted">{children}</h2>
+  );
+}
+
+// The drawer is split in two: what the reader controls (language, the calendar,
+// their account) and what the catalogue offers. Before this it was one
+// undifferentiated column, where "Iniciar sesión" and "Teatro" read as the same
+// kind of thing.
 export function MobileMenu({
   label,
   items,
+  browseSections = [],
+  accountTitle,
   user,
   logoutLabel,
   locale,
@@ -31,6 +46,8 @@ export function MobileMenu({
 }: {
   label: string;
   items: MenuItem[];
+  browseSections?: MenuSection[];
+  accountTitle: string;
   user: { name: string; email: string } | null;
   logoutLabel: string;
   locale: Locale;
@@ -54,8 +71,9 @@ export function MobileMenu({
       >
         <MenuIcon />
       </summary>
-      <div className="fixed left-0 right-0 top-16 z-50 min-h-[calc(100dvh-4rem)] bg-card text-ink shadow-2xl">
-        <nav aria-label="Mobile menu" className="px-6 py-8">
+      <div className="fixed left-0 right-0 top-16 z-50 max-h-[calc(100dvh-4rem)] min-h-[calc(100dvh-4rem)] overflow-y-auto bg-card text-ink shadow-2xl">
+        <nav aria-label="Mobile menu" className="px-6 pb-12 pt-2">
+          <SectionHeading>{accountTitle}</SectionHeading>
           {user && (
             <div className="border-b border-ink/15 pb-5">
               <p className="font-semibold text-ink">{user.name}</p>
@@ -92,6 +110,33 @@ export function MobileMenu({
               </button>
             </form>
           )}
+
+          {/* Two columns and a smaller row: the catalogue block is thirty-odd
+              links, and at the size of the rows above it the account block
+              would be pushed off the top of a phone screen. */}
+          {browseSections
+            .filter((section) => section.items.length > 0)
+            .map((section) => (
+              <div key={section.title}>
+                <SectionHeading>{section.title}</SectionHeading>
+                <ul className="m-0 grid list-none grid-cols-2 gap-x-3 p-0">
+                  {section.items.map((item) => (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        onClick={close}
+                        className="flex items-baseline justify-between gap-1 border-b border-ink/10 py-3 text-base font-medium lowercase tracking-tight text-ink no-underline transition hover:text-coral"
+                      >
+                        <span className="truncate">{item.label}</span>
+                        {item.count !== undefined && (
+                          <span className="text-sm text-muted">{item.count}</span>
+                        )}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
         </nav>
       </div>
     </details>

@@ -4,6 +4,8 @@ import { isAdmin } from '@/lib/authz';
 import { Container, LinkButton } from '@/components/ui';
 import { getLocale } from '@/i18n/getLocale';
 import { getDictionary } from '@/i18n/config';
+import { navSectionTitles } from '@/i18n/homeNav';
+import { getBrowseNav } from '@/lib/data/navSections';
 import { LanguageMenu } from './LanguageMenu';
 import { HeaderCalendarPicker } from './HeaderCalendarPicker';
 import { ThemeToggle } from './ThemeToggle';
@@ -34,12 +36,23 @@ export async function Header() {
   const admin = isAdmin(user);
   const locale = getLocale();
   const t = getDictionary(locale).nav;
+  const sections = navSectionTitles(locale);
   const mobileMenuItems = [
     ...(!user ? [{ label: t.login, href: '/login' }] : []),
     { label: t.myEvents, href: '/organizer/events' },
     { label: t.createEvent, href: '/organizer/events/new' },
     { label: t.contactUs, href: 'mailto:admin@dondego.cl' },
   ];
+  // The second block of the mobile drawer. An admin's header carries no
+  // calendar controls at all, so it gets no catalogue block either — and skips
+  // the listing read that builds one.
+  const browse = admin ? null : await getBrowseNav(locale);
+  const browseSections = browse
+    ? [
+        { title: sections.ideas, items: browse.vibes },
+        { title: sections.browse, items: browse.categories },
+      ]
+    : [];
 
   return (
     <header id="top" className="sticky top-0 z-40 border-b border-ink/15 bg-card text-ink">
@@ -102,6 +115,8 @@ export async function Header() {
             <MobileMenu
               label={t.menu}
               items={mobileMenuItems}
+              browseSections={browseSections}
+              accountTitle={sections.account}
               user={user ? { name: user.name, email: user.email } : null}
               logoutLabel={t.logout}
               locale={locale}

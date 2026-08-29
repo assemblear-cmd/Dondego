@@ -145,3 +145,55 @@ const EVENT_CATEGORY_LABELS: Record<Locale, Record<string, string>> = {
 export function eventCategoryLabel(locale: Locale, slug: string): string {
   return EVENT_CATEGORY_LABELS[locale]?.[slug] ?? EVENT_CATEGORY_LABELS.es[slug] ?? slug;
 }
+
+// Localized labels for the collections in src/lib/event-vibes.ts — the "what
+// can I do tonight" menu that sits above the category list. Kept here with the
+// rest of the navigation wording rather than in the shared dictionaries, for
+// the same reason as the strings above.
+const EVENT_VIBE_LABELS: Record<Locale, Record<string, string>> = {
+  es: {
+    'para-ti': 'Para ti',
+    hoy: 'Hoy',
+    'esta-noche': 'Esta noche',
+    'este-finde': 'Este finde',
+    'cerca-de-ti': 'Cerca de ti',
+    gratis: 'Gratis',
+    'menos-de-10000': 'Menos de $10.000',
+    'con-amigos': 'Con amigos',
+    'para-una-cita': 'Para una cita',
+    'con-ninos': 'Con niños',
+    'algo-diferente': 'Algo diferente',
+    'ultima-oportunidad': 'Última oportunidad',
+    'popular-esta-semana': 'Popular esta semana',
+  },
+  en: {
+    'para-ti': 'For you',
+    hoy: 'Today',
+    'esta-noche': 'Tonight',
+    'este-finde': 'This weekend',
+    'cerca-de-ti': 'Near you',
+    gratis: 'Free',
+    'menos-de-10000': 'Under $10,000',
+    'con-amigos': 'With friends',
+    'para-una-cita': 'Date night',
+    'con-ninos': 'With kids',
+    'algo-diferente': 'Something different',
+    'ultima-oportunidad': 'Last chance',
+    'popular-esta-semana': 'Popular this week',
+  },
+};
+
+export function eventVibeLabel(locale: Locale, slug: string): string {
+  return EVENT_VIBE_LABELS[locale]?.[slug] ?? EVENT_VIBE_LABELS.es[slug] ?? slug;
+}
+
+// Headings for the two blocks the menus are split into: the reader's own
+// controls, and the catalogue.
+const NAV_SECTION_TITLES: Record<Locale, { account: string; browse: string; ideas: string }> = {
+  es: { account: 'Tu cuenta', browse: 'Categorías', ideas: 'Ideas para salir' },
+  en: { account: 'Your account', browse: 'Categories', ideas: 'Ideas for going out' },
+};
+
+export function navSectionTitles(locale: Locale) {
+  return NAV_SECTION_TITLES[locale] ?? NAV_SECTION_TITLES.es;
+}

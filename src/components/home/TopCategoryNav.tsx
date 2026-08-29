@@ -3,8 +3,9 @@ import clsx from 'clsx';
 import { Container } from '@/components/ui';
 import { CategoryMoreMenu } from '@/components/home/CategoryMoreMenu';
 import { getLocale } from '@/i18n/getLocale';
-import { eventCategoryLabel, getHomeNav } from '@/i18n/homeNav';
+import { eventCategoryLabel, getHomeNav, navSectionTitles } from '@/i18n/homeNav';
 import { getEventCategoryCounts } from '@/lib/data/categoryCounts';
+import { getVibeNavLinks } from '@/lib/data/navSections';
 
 // The navigation strip at the very top of the homepage (afisha-style),
 // data-driven: only aggregator categories that actually have upcoming events,
@@ -13,7 +14,11 @@ import { getEventCategoryCounts } from '@/lib/data/categoryCounts';
 export async function TopCategoryNav() {
   const locale = getLocale();
   const nav = getHomeNav(locale);
-  const categories = await getEventCategoryCounts();
+  const sections = navSectionTitles(locale);
+  const [categories, vibes] = await Promise.all([
+    getEventCategoryCounts(),
+    getVibeNavLinks(locale),
+  ]);
 
   return (
     <div className="border-b border-[#E7E2EF] text-base font-bold uppercase tracking-wide sm:text-xs">
@@ -45,13 +50,24 @@ export async function TopCategoryNav() {
                 </Link>
               ))}
 
+              {/* More opens both ways into the catalogue at once: the ideas
+                  ("Esta noche", "Gratis", "Con niños" — see lib/event-vibes.ts)
+                  above the categories the strip itself is made of. They lead
+                  because a reader deciding what to do tonight is not looking
+                  for a genre. */}
               <CategoryMoreMenu
                 locale={locale}
-                items={categories.map(({ category, count }) => ({
-                  href: `/calendario?category=${category}`,
-                  label: eventCategoryLabel(locale, category),
-                  count,
-                }))}
+                groups={[
+                  { title: sections.ideas, items: vibes },
+                  {
+                    title: sections.browse,
+                    items: categories.map(({ category, count }) => ({
+                      href: `/calendario?category=${category}`,
+                      label: eventCategoryLabel(locale, category),
+                      count,
+                    })),
+                  },
+                ]}
               />
             </nav>
           </Container>

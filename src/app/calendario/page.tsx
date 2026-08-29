@@ -3,9 +3,18 @@ import type { Metadata } from 'next';
 import { Badge, Container, TitlePoster } from '@/components/ui';
 import { getDictionary } from '@/i18n/config';
 import { getLocale } from '@/i18n/getLocale';
-import { eventCategoryLabel } from '@/i18n/homeNav';
+import { eventCategoryLabel, eventVibeLabel, navSectionTitles } from '@/i18n/homeNav';
+import { getCurrentUser } from '@/lib/auth';
 import { countListedShowCategories } from '@/lib/data/categoryCounts';
 import { getCalendarShows, isEventCategory, type CalendarShow } from '@/lib/data/shows';
+import {
+  buildVibeContext,
+  countVibes,
+  isEventVibe,
+  showMatchesVibe,
+  type EventVibe,
+} from '@/lib/event-vibes';
+import { getUserPreferences } from '@/lib/personalization';
 import { creditParts } from '@/lib/event-organizer';
 import { listedShowHref } from '@/lib/event-href';
 import { formatShowTime } from '@/lib/format';
@@ -20,8 +29,19 @@ const LOCALE_TAGS: Record<string, string> = { es: 'es-CL', en: 'en-US' };
 type CalendarPageProps = {
   searchParams: {
     category?: string;
+    /** One of the collections in lib/event-vibes.ts — "hoy", "gratis"… */
+    vibe?: string;
   };
 };
+
+/** A chip's link: it switches its own filter and leaves the other one alone. */
+function filterHref(filters: { category?: EventCategory; vibe?: EventVibe }): string {
+  const params = new URLSearchParams();
+  if (filters.vibe) params.set('vibe', filters.vibe);
+  if (filters.category) params.set('category', filters.category);
+  const query = params.toString();
+  return query ? `/calendario?${query}` : '/calendario';
+}
 
 type CategoryBucket = {
   category: EventCategory;
@@ -100,14 +120,26 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function CalendarPage({ searchParams }: CalendarPageProps) {
   const locale = getLocale();
   const t = getDictionary(locale).calendar;
+  const sections = navSectionTitles(locale);
   const activeCategory = isEventCategory(searchParams.category) ? searchParams.category : undefined;
+  const activeVibe = isEventVibe(searchParams.vibe) ? searchParams.vibe : undefined;
   const allShows = await getCalendarShows();
-  const shows = activeCategory
-    ? allShows.filter((show) => show.categories.includes(activeCategory))
-    : allShows;
+  // "Para ti" is the reader's own collection, so this page — unlike the menus,
+  // which are the same for everybody — resolves the collections against their
+  // saved picks. The counts on the chips come from the same context, so what a
+  // chip says and what the page then shows cannot disagree.
+  const user = await getCurrentUser();
+  const preferences = user ? await getUserPreferences(user.id) : null;
+  const vibeContext = buildVibeContext(allShows, { preferences });
+  const shows = allShows.filter(
+    (show) =>
+      (!activeCategory || show.categories.includes(activeCategory)) &&
+      (!activeVibe || showMatchesVibe(show, activeVibe, vibeContext))
+  );
   // The same counting the homepage strip does, over the same listing, so a
   // chip never advertises a number this page cannot show.
   const counts = countListedShowCategories(allShows);
+  const vibeCounts = countVibes(allShows, vibeContext);
   const days = groupByDayAndCategory(shows, activeCategory);
   const firstDate = days[0]?.date;
   const lastDate = days[days.length - 1]?.date;
@@ -123,6 +155,7 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
             <div>
               <h1 className="text-2xl font-bold text-ink">{t.title}</h1>
               <p className="mt-1 text-sm text-muted">
+                {activeVibe ? `${eventVibeLabel(locale, activeVibe)} · ` : ''}
                 {shows.length} {t.eventsCount}
                 {firstDate && lastDate ? ` · ${formatDayHeading(firstDate, locale)} - ${formatDayHeading(lastDate, locale)}` : ''}
               </p>
@@ -132,12 +165,39 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
             </Link>
           </div>
 
-          <nav aria-label={t.categoriesAria} className="mt-5 flex gap-2 overflow-x-auto pb-1">
+          {/* Two ways in, one above the other: the collections a reader browses
+              by mood, then the taxonomy they browse by kind. Picking one leaves
+              the other in place, so "Gratis" and "Teatro" can be asked
+              together. */}
+          <nav aria-label={sections.ideas} className="mt-5 flex gap-2 overflow-x-auto pb-1">
+            {vibeCounts.map(({ vibe, count }) => {
+              const active = activeVibe === vibe;
+              return (
+                <Link
+                  key={vibe}
+                  href={filterHref({
+                    category: activeCategory,
+                    vibe: active ? undefined : vibe,
+                  })}
+                  aria-current={active ? 'page' : undefined}
+                  className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold no-underline ${
+                    active
+                      ? 'bg-ink text-card'
+                      : 'bg-surface text-ink hover:text-coral dark:bg-white/10'
+                  }`}
+                >
+                  {eventVibeLabel(locale, vibe)} <span className="opacity-70">{count}</span>
+                </Link>
+              );
+            })}
+          </nav>
+
+          <nav aria-label={t.categoriesAria} className="mt-2 flex gap-2 overflow-x-auto pb-1">
             <Link
               href="/calendario"
-              aria-current={!activeCategory ? 'page' : undefined}
+              aria-current={!activeCategory && !activeVibe ? 'page' : undefined}
               className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold no-underline ${
-                !activeCategory
+                !activeCategory && !activeVibe
                   ? 'bg-coral text-white'
                   : 'bg-surface text-ink hover:text-coral dark:bg-white/10'
               }`}
@@ -152,7 +212,10 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
               return (
                 <Link
                   key={category}
-                  href={`/calendario?category=${category}`}
+                  href={filterHref({
+                    category: active ? undefined : category,
+                    vibe: activeVibe,
+                  })}
                   aria-current={active ? 'page' : undefined}
                   className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold no-underline ${
                     active
