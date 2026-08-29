@@ -16,8 +16,7 @@
     "locationPlaceholder": "Location",
     "searchAria": "Search",
     "mobileSearchPlaceholder": "where to go",
-    "menu": "Menu",
-    "contactUs": "Contact us"
+    "menu": "Menu"
   },
   "auth": {
     "loginTitle": "Log in to DondeGO",

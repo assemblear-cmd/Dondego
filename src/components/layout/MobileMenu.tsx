@@ -8,7 +8,7 @@ import { HeaderCalendarPicker } from './HeaderCalendarPicker';
 import { LanguageMenu } from './LanguageMenu';
 import { ThemeToggle } from './ThemeToggle';
 
-type MenuItem = { label: string; href: string; count?: number };
+type MenuItem = { label: string; href: string };
 
 /** A labelled block of catalogue links: the ideas list, then the categories. */
 export type MenuSection = { title: string; items: MenuItem[] };
@@ -36,13 +36,14 @@ function SectionHeading({ children }: { children: React.ReactNode }) {
 }
 
 // The drawer is split in two: a compact strip of the reader's own controls, and
-// the catalogue, which is what the drawer is mostly for. Before this the strip
-// was a column of full-height rows — language, calendar, log in, my events,
-// create event, contact us — and it pushed the ideas off a phone screen.
+// the catalogue, which is what the drawer is mostly for. Everything that is not
+// a way into the catalogue or into the reader's own account has been taken out
+// of it — the strip used to carry create-event and contact-us rows that pushed
+// the ideas off a phone screen.
 export function MobileMenu({
   label,
   primaryAction,
-  items,
+  secondaryAction = null,
   browseSections = [],
   user,
   logoutLabel,
@@ -54,7 +55,8 @@ export function MobileMenu({
   label: string;
   /** The one account door: "log in" for a visitor, "my events" once signed in. */
   primaryAction: MenuItem;
-  items: MenuItem[];
+  /** The organizer's own door, shown beside the primary one when it is not it. */
+  secondaryAction?: MenuItem | null;
   browseSections?: MenuSection[];
   user: { name: string; email: string } | null;
   logoutLabel: string;
@@ -81,7 +83,7 @@ export function MobileMenu({
       </summary>
       <div className="fixed left-0 right-0 top-16 z-50 max-h-[calc(100dvh-4rem)] min-h-[calc(100dvh-4rem)] overflow-y-auto bg-card text-ink shadow-2xl">
         <nav aria-label="Mobile menu" className="px-6 pb-12 pt-3">
-          <div className="flex items-center gap-2 border-b border-ink/15 pb-3">
+          <div className="flex flex-wrap items-center gap-2 border-b border-ink/15 pb-3">
             <LanguageMenu current={locale} buttonClassName={ICON_BUTTON} align="start" />
             {showCalendar && (
               <HeaderCalendarPicker
@@ -91,45 +93,45 @@ export function MobileMenu({
               />
             )}
             <ThemeToggle copy={themeCopy} className={ICON_BUTTON} />
-            <Link
-              href={primaryAction.href}
-              onClick={close}
-              className="ml-auto rounded-full bg-coral px-4 py-2.5 text-sm font-semibold lowercase tracking-tight text-white no-underline transition hover:bg-coral-dark"
-            >
-              {primaryAction.label}
-            </Link>
+            <div className="ml-auto flex items-center gap-2">
+              {secondaryAction && (
+                <Link
+                  href={secondaryAction.href}
+                  onClick={close}
+                  className="rounded-full border border-ink/40 px-3.5 py-2 text-sm font-semibold lowercase tracking-tight text-ink no-underline transition hover:border-coral hover:text-coral"
+                >
+                  {secondaryAction.label}
+                </Link>
+              )}
+              <Link
+                href={primaryAction.href}
+                onClick={close}
+                className="rounded-full bg-coral px-3.5 py-2 text-sm font-semibold lowercase tracking-tight text-white no-underline transition hover:bg-coral-dark"
+              >
+                {primaryAction.label}
+              </Link>
+            </div>
           </div>
 
-          {/* Everything else an account can do is a footnote beside the
-              catalogue, so it rides in one small wrapped row. */}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-ink/15 py-2.5 text-sm font-medium lowercase tracking-tight text-muted">
-            {items.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={close}
-                className="text-muted no-underline transition hover:text-coral"
-              >
-                {item.label}
-              </Link>
-            ))}
-            {user && (
+          {/* Signing out is the one account chore left in the drawer, so it
+              rides in a thin row of its own beside the reader's name. */}
+          {user && (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-ink/15 py-2.5 text-sm font-medium lowercase tracking-tight text-muted">
               <form action="/api/auth/logout" method="post" className="contents">
                 <button type="submit" className="text-muted transition hover:text-coral">
                   {logoutLabel}
                 </button>
               </form>
-            )}
-            {user && (
               <span className="ml-auto min-w-0 truncate text-xs normal-case text-muted/80">
                 {user.name} · {user.email}
               </span>
-            )}
-          </div>
+            </div>
+          )}
 
           {/* Two columns and a smaller row: the catalogue block is thirty-odd
               links, and at the size of a settings row it would run off the
-              bottom of a phone screen. */}
+              bottom of a phone screen. The tallies are gone — they made every
+              row a two-part line to read where a name is enough. */}
           {browseSections
             .filter((section) => section.items.length > 0)
             .map((section) => (
@@ -141,12 +143,9 @@ export function MobileMenu({
                       <Link
                         href={item.href}
                         onClick={close}
-                        className="flex items-baseline justify-between gap-1 border-b border-ink/10 py-3 text-base font-medium lowercase tracking-tight text-ink no-underline transition hover:text-coral"
+                        className="block truncate border-b border-ink/10 py-3 text-sm font-light uppercase tracking-wide text-ink no-underline transition hover:text-coral"
                       >
-                        <span className="truncate">{item.label}</span>
-                        {item.count !== undefined && (
-                          <span className="text-sm text-muted">{item.count}</span>
-                        )}
+                        {item.label}
                       </Link>
                     </li>
                   ))}

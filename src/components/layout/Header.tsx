@@ -42,10 +42,9 @@ export async function Header() {
   const mobilePrimary = user
     ? { label: admin ? t.dashboard : t.myEvents, href: admin ? '/admin' : '/organizer/events' }
     : { label: t.login, href: '/login' };
-  const mobileMenuItems = [
-    { label: t.createEvent, href: '/organizer/events/new' },
-    { label: t.contactUs, href: 'mailto:admin@dondego.cl' },
-  ];
+  // A visitor gets the organizer's door as a second, quieter button: the
+  // primary one is "log in", and once signed in the primary one is this.
+  const mobileSecondary = user ? null : { label: t.myEvents, href: '/organizer/events' };
   // The second block of the mobile drawer. An admin's header carries no
   // calendar controls at all, so it gets no catalogue block either — and skips
   // the listing read that builds one.
@@ -118,7 +117,7 @@ export async function Header() {
             <MobileMenu
               label={t.menu}
               primaryAction={mobilePrimary}
-              items={mobileMenuItems}
+              secondaryAction={mobileSecondary}
               browseSections={browseSections}
               user={user ? { name: user.name, email: user.email } : null}
               logoutLabel={t.logout}

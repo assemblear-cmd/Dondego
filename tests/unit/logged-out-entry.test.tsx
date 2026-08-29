@@ -102,8 +102,10 @@ describe('header for a logged-out visitor', () => {
 
     expect(mobileMenu).toBeDefined();
     expect(mobileMenu).toContain('href="/login"');
-    expect(mobileMenu).toContain('href="/organizer/events/new"');
-    expect(mobileMenu).toContain('href="mailto:admin@dondego.cl"');
+    // Creating an event and writing to us are errands, not ways into the
+    // catalogue, so the drawer no longer carries either.
+    expect(mobileMenu).not.toContain('href="/organizer/events/new"');
+    expect(mobileMenu).not.toContain('mailto:admin@dondego.cl');
     expect(mobileMenu).toContain('Idioma / Language');
     expect(mobileMenu).toContain('Calendar');
     // Language, calendar and theme are icons only, so none of them spends a
@@ -112,14 +114,19 @@ describe('header for a logged-out visitor', () => {
     expect(mobileMenu).not.toContain('>Language<');
   });
 
-  // One account door, not two: a visitor is offered Log in and no console
-  // link they cannot open yet.
-  it('offers a logged-out visitor a single account button', async () => {
+  // Two account doors and no more: the coral one logs the visitor in, and the
+  // outlined one beside it leads to the events they organize.
+  it('offers a logged-out visitor Log in and My events, side by side', async () => {
     const html = renderToStaticMarkup(await Header());
     const mobileMenu = html.match(/<nav aria-label="Mobile menu"[^>]*>(.*?)<\/nav>/)?.[1] ?? '';
 
-    expect(mobileMenu).not.toContain('href="/organizer/events"');
+    expect(mobileMenu).toContain('href="/organizer/events"');
     expect(mobileMenu).toContain('href="/login"');
+    expect(mobileMenu.indexOf('href="/organizer/events"')).toBeLessThan(
+      mobileMenu.indexOf('href="/login"')
+    );
+    // The second door is an outline, not a second coral slab.
+    expect(mobileMenu).toContain('rounded-full border border-ink/40');
   });
 
   // The drawer used to be one column in which "Log in" and "Theater" read as
@@ -196,7 +203,7 @@ describe('mobile menu navigation', () => {
       <MobileMenu
         label="Menu"
         primaryAction={{ label: 'Log in', href: '/login' }}
-        items={[{ label: 'Contact us', href: '/contact' }]}
+        browseSections={[{ title: 'Ideas', items: [{ label: 'Tonight', href: '/calendario' }] }]}
         user={null}
         logoutLabel="Log out"
         locale="en"
@@ -207,7 +214,7 @@ describe('mobile menu navigation', () => {
 
     const details = screen.getByLabelText('Menu').closest('details');
     details?.setAttribute('open', '');
-    const link = screen.getByRole('link', { name: 'Contact us' });
+    const link = screen.getByRole('link', { name: 'Tonight' });
     link.addEventListener('click', (event) => event.preventDefault());
     fireEvent.click(link);
 
