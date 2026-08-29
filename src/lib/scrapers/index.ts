@@ -18,6 +18,10 @@ import {
 } from '@/lib/scrapers/html';
 import { fetchJson, fetchText, mapLimit, probeStatus } from '@/lib/scrapers/http';
 import {
+  extractJsonLdEvents,
+  extractJsonLdEventsFromHtml,
+} from '@/lib/scrapers/jsonld';
+import {
   auditScrapedPrice,
   emptyPriceAuditTally,
   type PriceAuditTally,
@@ -29,6 +33,11 @@ import {
   staleShowCutoff,
   vanishedShowWhere,
 } from '@/lib/scrapers/staleShows';
+import { cclmScraper } from '@/lib/scrapers/cclm';
+import { culturalLasCondesScraper } from '@/lib/scrapers/culturalLasCondes';
+import { eventbriteScraper } from '@/lib/scrapers/eventbrite';
+import { feverScraper } from '@/lib/scrapers/fever';
+import { icalScraper } from '@/lib/scrapers/ical';
 import { puntoTicketScraper } from '@/lib/scrapers/puntoticket';
 import { ticketmasterScraper } from '@/lib/scrapers/ticketmaster';
 import type { ScrapedShow, TheaterScraper } from '@/lib/scrapers/types';
@@ -37,77 +46,15 @@ import { eventCategoriesFrom, normalizeEventCategories } from '@/lib/taxonomy';
 export type { ScrapedShow, TheaterScraper } from '@/lib/scrapers/types';
 
 // ---- Generic JSON-LD Event extractor --------------------------------------
-// Many theater / ticketing sites embed schema.org Event data in
-// <script type="application/ld+json">. This pulls those out and is the default
-// strategy a per-theater adapter reuses by pointing it at a cartelera URL.
-// Sites without JSON-LD yield [] until a bespoke parser is added.
-
-function parsePrice(offers: any): { priceCents: number | null; priceText: string | null; currency: string } {
-  const offer = asArray(offers)[0];
-  if (!offer) return { priceCents: null, priceText: null, currency: 'CLP' };
-  const raw = offer.price ?? offer.lowPrice;
-  const currency = offer.priceCurrency ?? 'CLP';
-  if (raw == null) return { priceCents: null, priceText: null, currency };
-  const num = typeof raw === 'number' ? raw : parseFloat(String(raw).replace(/[^\d.]/g, ''));
-  if (!isFinite(num)) return { priceCents: null, priceText: String(raw), currency };
-  // Stored in the currency's minor units — whole pesos for CLP, cents for USD.
-  return { priceCents: amountToMinorUnits(num, currency), priceText: `${num} ${currency}`, currency };
-}
-
-function nodeToShow(node: any, pageUrl: string): ScrapedShow | null {
-  const types = asArray(node['@type']).map((t) => String(t).toLowerCase());
-  if (!types.some((t) => t.includes('event')) || !node.name) return null;
-
-  const url = node.url ?? node['@id'] ?? pageUrl;
-  const start = node.startDate ? isoToInstant(String(node.startDate)) : null;
-  const end = node.endDate ? isoToInstant(String(node.endDate)) : null;
-  const location = asArray(node.location)[0];
-  const image = asArray(node.image)[0];
-  const { priceCents, priceText, currency } = parsePrice(node.offers);
-
-  return {
-    externalId: String(url),
-    title: String(node.name).trim(),
-    description: node.description ? String(node.description).slice(0, 2000) : null,
-    startsAt: start && !isNaN(start.getTime()) ? start : null,
-    endsAt: end && !isNaN(end.getTime()) ? end : null,
-    venue: location?.name ? String(location.name) : null,
-    category: 'teatro',
-    schemaTypes: types,
-    priceText,
-    priceCents,
-    currency,
-    sourceUrl: typeof url === 'string' ? url : null,
-    imageUrl: typeof image === 'string' ? image : (image?.url ?? null),
-  };
-}
-
-export function extractJsonLdEventsFromHtml(html: string, pageUrl: string): ScrapedShow[] {
-  const blocks = [
-    ...html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi),
-  ];
-  const shows: ScrapedShow[] = [];
-  for (const m of blocks) {
-    let data: any;
-    try {
-      data = JSON.parse(m[1].trim());
-    } catch {
-      continue; // skip malformed blocks
-    }
-    // JSON-LD may be a single node, an array, or a @graph container.
-    const nodes = asArray(data).flatMap((d: any) => (d['@graph'] ? asArray(d['@graph']) : [d]));
-    for (const node of nodes) {
-      const show = nodeToShow(node, pageUrl);
-      if (show) shows.push(show);
-    }
-  }
-  // Dedup by externalId.
-  return [...new Map(shows.map((s) => [s.externalId, s])).values()];
-}
-
-export async function extractJsonLdEvents(pageUrl: string): Promise<ScrapedShow[]> {
-  return extractJsonLdEventsFromHtml(await fetchText(pageUrl), pageUrl);
-}
+// Lives in scrapers/jsonld.ts so bespoke adapters can reuse it without
+// importing this module back; re-exported here because `@/lib/scrapers` is the
+// entry point the admin scan route and the unit tests already read it from.
+export {
+  extractJsonLdEvents,
+  extractJsonLdEventsFromHtml,
+  jsonLdNodes,
+  nodeToShow,
+} from '@/lib/scrapers/jsonld';
 
 // ---- Generic JSON-LD fallback adapter ---------------------------------------
 // Default for every venue without a bespoke adapter: harvests schema.org Event
@@ -1297,6 +1244,14 @@ export const SCRAPERS: Record<string, TheaterScraper> = {
   puntoticket: puntoTicketScraper,
   ticketmaster: ticketmasterScraper,
   ticketplus: ticketplusScraper,
+  // Aggregators and venue sites without schema.org markup. See each file for
+  // what the source publishes instead and why the generic adapter read zero.
+  cclm: cclmScraper,
+  culturallascondes: culturalLasCondesScraper,
+  eventbrite: eventbriteScraper,
+  fever: feverScraper,
+  // Not a site but a format: any venue whose calendar plugin exposes .ics.
+  ical: icalScraper,
   jsonld: genericJsonLdScraper,
 };
 
