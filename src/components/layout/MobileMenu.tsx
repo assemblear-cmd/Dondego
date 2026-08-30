@@ -15,9 +15,16 @@ export type MenuSection = { title: string; items: MenuItem[] };
 
 // The three settings at the top are icons only — a flag, a calendar, a moon —
 // so the whole strip costs one row instead of three, and the ideas start above
-// the fold.
+// the fold. They are 36px rather than the usual 40 because the row also has to
+// hold the two account doors: on a 360px phone the five controls have 312px
+// between the drawer's margins, and at 40px they would not fit.
 const ICON_BUTTON =
-  'grid h-10 w-10 shrink-0 place-items-center rounded-full border border-ink/15 bg-ink/5 text-ink transition hover:border-coral hover:text-coral';
+  'grid h-9 w-9 shrink-0 place-items-center rounded-full border border-ink/15 bg-ink/5 text-ink transition hover:border-coral hover:text-coral';
+
+// The doors carry a smaller label and thinner padding than a button elsewhere
+// on the site, for the same reason: they share their row with three icons.
+const DOOR =
+  'min-w-0 truncate rounded-full px-2 py-2 text-xs font-semibold lowercase tracking-tight no-underline transition';
 
 function MenuIcon() {
   return (
@@ -83,29 +90,27 @@ export function MobileMenu({
       </summary>
       <div className="fixed left-0 right-0 top-16 z-50 max-h-[calc(100dvh-4rem)] min-h-[calc(100dvh-4rem)] overflow-y-auto bg-card text-ink shadow-2xl">
         <nav aria-label="Mobile menu" className="px-6 pb-12 pt-3">
-          {/* Two rows, not one wrapped one: the icons and the account doors
-              never fit on a phone line together, and wrapping them left the
-              buttons hanging off the right edge under the icons. Each row
-              starts at the drawer's left margin, and the doors share the row
-              evenly so their edges line up with the catalogue below. */}
-          <div className="flex flex-col gap-3 border-b border-ink/15 pb-3">
-            <div className="flex items-center gap-2">
-              <LanguageMenu current={locale} buttonClassName={ICON_BUTTON} align="start" />
-              {showCalendar && (
-                <HeaderCalendarPicker
-                  label={calendarLabel}
-                  locale={locale}
-                  buttonClassName={ICON_BUTTON}
-                />
-              )}
-              <ThemeToggle copy={themeCopy} className={ICON_BUTTON} />
-            </div>
-            <div className="flex items-center gap-2">
+          {/* One row for all five controls: the three settings on the left, the
+              account doors flush right, so the strip spans the same margins as
+              the catalogue below it. Nothing wraps — the row is sized to the
+              narrowest phone, and a label that still would not fit is cut with
+              an ellipsis rather than pushed past the margin. */}
+          <div className="flex items-center gap-1.5 border-b border-ink/15 pb-3">
+            <LanguageMenu current={locale} buttonClassName={ICON_BUTTON} align="start" />
+            {showCalendar && (
+              <HeaderCalendarPicker
+                label={calendarLabel}
+                locale={locale}
+                buttonClassName={ICON_BUTTON}
+              />
+            )}
+            <ThemeToggle copy={themeCopy} className={ICON_BUTTON} />
+            <div className="ml-auto flex min-w-0 items-center gap-1.5">
               {secondaryAction && (
                 <Link
                   href={secondaryAction.href}
                   onClick={close}
-                  className="flex-1 basis-0 rounded-full border border-ink/40 px-3.5 py-2 text-center text-sm font-semibold lowercase tracking-tight text-ink no-underline transition hover:border-coral hover:text-coral"
+                  className={`${DOOR} border border-ink/40 text-ink hover:border-coral hover:text-coral`}
                 >
                   {secondaryAction.label}
                 </Link>
@@ -113,7 +118,7 @@ export function MobileMenu({
               <Link
                 href={primaryAction.href}
                 onClick={close}
-                className="flex-1 basis-0 rounded-full bg-coral px-3.5 py-2 text-center text-sm font-semibold lowercase tracking-tight text-white no-underline transition hover:bg-coral-dark"
+                className={`${DOOR} bg-coral text-white hover:bg-coral-dark`}
               >
                 {primaryAction.label}
               </Link>

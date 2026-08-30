@@ -126,7 +126,7 @@ describe('header for a logged-out visitor', () => {
       mobileMenu.indexOf('href="/login"')
     );
     // The second door is an outline, not a second coral slab.
-    expect(mobileMenu).toContain('rounded-full border border-ink/40');
+    expect(mobileMenu).toContain('border border-ink/40');
   });
 
   // The drawer used to be one column in which "Log in" and "Theater" read as
