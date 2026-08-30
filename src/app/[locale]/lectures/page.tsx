@@ -59,7 +59,7 @@ export default async function LecturesPage({ params }: LecturesPageProps) {
       <Container className="py-8">
         {error && (
           <Card className="p-4 text-sm text-muted">
-            Couldn&rsquo;t load lectures ({error}). Start the Afisha backend and point{' '}
+            Couldn&rsquo;t load lectures ({error}). Start the lectures backend and point{' '}
             <code>AFISHA_API_URL</code> at it (<code>{AFISHA_API_URL}</code>), endpoint{' '}
             <code>GET /api/lectures</code>.
           </Card>

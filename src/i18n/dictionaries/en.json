@@ -162,7 +162,7 @@
     "blockFilms": "Films"
   },
   "teatros": {
-    "metaTitle": "Theater in Santiago — Afisha",
+    "metaTitle": "Theater in Santiago",
     "title": "Theater in Santiago",
     "subtitlePrefix": "Santiago theater listings",
     "functions": "shows",
@@ -175,7 +175,7 @@
     "tba": "Date TBA"
   },
   "calendar": {
-    "metaTitle": "Santiago Events Calendar — Afisha",
+    "metaTitle": "Santiago Events Calendar",
     "title": "Santiago Events Calendar",
     "eventsCount": "events",
     "byVenue": "View by venue",
@@ -187,7 +187,7 @@
     "tba": "Time TBA"
   },
   "weekend": {
-    "metaTitle": "This Weekend in Santiago — Afisha",
+    "metaTitle": "This Weekend in Santiago",
     "title": "This Weekend in Santiago",
     "eventSingular": "event",
     "eventsCount": "events",
@@ -200,7 +200,7 @@
     "tba": "Time TBA"
   },
   "datePage": {
-    "metaTitle": "Events by Date — Afisha",
+    "metaTitle": "Events by Date",
     "eyebrow": "Events by date",
     "eventSingular": "event",
     "eventsCount": "events",
