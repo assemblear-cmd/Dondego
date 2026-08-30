@@ -11,12 +11,24 @@ import { getDictionary, locales, type Locale } from '@/i18n/config';
 // default, which is what the canonical pages are indexed as.
 type LocaleParams = { params: { locale: Locale } };
 
-// The two language variants are built ahead of time, which is the whole point
-// of the segment: with the locale in the path instead of in a cookie, nothing
-// in the render reads per-visitor state, so the HTML can be generated once and
-// served from the edge. Middleware puts the prefix there — readers keep seeing
-// dondego.cl/events, not dondego.cl/es/events.
+// Which language variants to build ahead of time — and whether to build any.
+//
+// Prerendering both is the point of the segment: with the locale in the path
+// instead of in a cookie, nothing in the render reads per-visitor state, so the
+// HTML is generated once and served from the edge. Middleware puts the prefix
+// there, and readers keep seeing dondego.cl/events.
+//
+// But rendering these pages reads the catalogue, and this repository is built
+// by a Vercel project that has no DATABASE_URL — the same reason the sitemap is
+// generated per request rather than at build time. Enumerating the locales
+// unconditionally made that build fail on every page under this layout, the
+// redirect stubs included, because the header below reads the catalogue too.
+//
+// So the list is empty exactly when there is no database to read. Next then
+// prerenders nothing and the build touches no rows; `dynamicParams` still
+// serves both locales on demand, and `revalidate` still caches what it renders.
 export function generateStaticParams() {
+  if (!process.env.DATABASE_URL) return [];
   return locales.map((locale) => ({ locale }));
 }
 
