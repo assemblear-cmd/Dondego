@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { PATHNAME_HEADER } from '@/lib/request-path';
+import { COOKIE_NAME } from '@/lib/auth';
 import { LOCALE_COOKIE, defaultLocale, isLocale, locales } from '@/i18n/config';
 
 // Two jobs, both of which have to happen before a page renders.
@@ -11,10 +12,21 @@ import { LOCALE_COOKIE, defaultLocale, isLocale, locales } from '@/i18n/config';
 // stays invisible: this rewrites internally, so the address bar, every link and
 // every indexed URL still read dondego.cl/events.
 //
+// The homepage also exists twice, and this picks which edition a reader gets.
+// The public one is generated per language and cached; the one under /para-ti
+// is the same page ordered by the venues and categories a signed-in reader
+// follows, and is rendered per request because that order is theirs alone.
+// Deciding here, on the session cookie, is what keeps the common case on the
+// cached edition instead of making every visit dynamic for the sake of the few
+// that are personal.
+//
 // Server Components cannot read the current URL either, so the authenticated
 // areas get it through a header. That is what lets a login redirect return the
 // visitor to the page they actually asked for — "Create event" while logged out
 // has to come back to the create form, not to a dashboard.
+
+/** Where a signed-in reader's homepage actually lives. */
+const PERSONAL_HOME = '/para-ti';
 
 function localeFrom(req: NextRequest) {
   const saved = req.cookies.get(LOCALE_COOKIE)?.value;
@@ -27,14 +39,22 @@ export function middleware(req: NextRequest) {
   const headers = new Headers(req.headers);
   headers.set(PATHNAME_HEADER, `${pathname}${search}`);
 
-  // A path that already names its locale is either an internal rewrite coming
-  // back around or someone typing the prefix by hand; either way it is already
-  // pointing at the right segment.
-  const prefixed = locales.some((l) => pathname === `/${l}` || pathname.startsWith(`/${l}/`));
-  if (prefixed) return NextResponse.next({ request: { headers } });
+  // A path may already name its locale — an internal rewrite coming back
+  // around, or someone typing the prefix by hand. Read it off and work with the
+  // bare path either way, so both arrivals take the same decisions below.
+  const prefix = locales.find((l) => pathname === `/${l}` || pathname.startsWith(`/${l}/`));
+  const locale = prefix ?? localeFrom(req);
+  const path = prefix ? pathname.slice(prefix.length + 1) || '/' : pathname;
+
+  // Only the homepage has a personal edition, and only a reader carrying a
+  // session gets it. An expired cookie still lands there and simply gets the
+  // public order back, which costs a render and nothing else.
+  const target = path === '/' && req.cookies.has(COOKIE_NAME) ? PERSONAL_HOME : path;
+
+  if (prefix && target === path) return NextResponse.next({ request: { headers } });
 
   const url = req.nextUrl.clone();
-  url.pathname = `/${localeFrom(req)}${pathname}`;
+  url.pathname = target === '/' ? `/${locale}` : `/${locale}${target}`;
   return NextResponse.rewrite(url, { request: { headers } });
 }
 
