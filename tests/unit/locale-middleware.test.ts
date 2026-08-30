@@ -1,0 +1,85 @@
+import { NextRequest } from 'next/server';
+import { middleware } from '@/middleware';
+import { PATHNAME_HEADER } from '@/lib/request-path';
+
+// The middleware decides two things before anything renders: which language a
+// page is drawn in, and whether the reader gets the cached homepage or the
+// personalized one. Both are invisible in the URL, so they are only ever
+// checked here.
+
+function request(path: string, cookies: Record<string, string> = {}) {
+  const req = new NextRequest(new URL(`https://dondego.cl${path}`));
+  for (const [name, value] of Object.entries(cookies)) req.cookies.set(name, value);
+  return req;
+}
+
+/** Where the request was actually sent, as opposed to what the reader typed. */
+function rewrittenTo(res: Response): string | null {
+  const destination = res.headers.get('x-middleware-rewrite');
+  return destination ? new URL(destination).pathname : null;
+}
+
+describe('the locale prefix', () => {
+  it('sends a reader with no language cookie to the Spanish edition', () => {
+    expect(rewrittenTo(middleware(request('/events')))).toBe('/es/events');
+  });
+
+  it('follows the language cookie', () => {
+    expect(rewrittenTo(middleware(request('/events', { NEXT_LOCALE: 'en' })))).toBe('/en/events');
+  });
+
+  it('ignores a cookie naming a language the site does not have', () => {
+    expect(rewrittenTo(middleware(request('/events', { NEXT_LOCALE: 'fr' })))).toBe('/es/events');
+  });
+
+  it('leaves a path that already names its locale alone', () => {
+    // No rewrite header at all: the request is already pointing at the segment
+    // it should render, so it passes straight through.
+    expect(rewrittenTo(middleware(request('/en/events')))).toBeNull();
+  });
+
+  it('keeps the reader on the address they typed', () => {
+    // A rewrite, never a redirect — the browser is not told to go anywhere, so
+    // dondego.cl/events stays dondego.cl/events and stays indexed as itself.
+    const res = middleware(request('/events'));
+    expect(res.headers.get('location')).toBeNull();
+    expect(res.status).toBe(200);
+  });
+
+  it('tells the authenticated areas which URL was asked for', () => {
+    // Server Components cannot read the URL, and the login redirect needs it.
+    const res = middleware(request('/organizer/events?tab=past'));
+    expect(res.headers.get('x-middleware-request-' + PATHNAME_HEADER)).toBe(
+      '/organizer/events?tab=past'
+    );
+  });
+});
+
+describe('the two editions of the homepage', () => {
+  it('gives a reader with no session the cacheable one', () => {
+    expect(rewrittenTo(middleware(request('/')))).toBe('/es');
+  });
+
+  it('gives a reader carrying a session the personalized one', () => {
+    expect(rewrittenTo(middleware(request('/', { afisha_token: 'anything' })))).toBe('/es/para-ti');
+  });
+
+  it('personalizes in the reader\'s own language', () => {
+    const res = middleware(request('/', { afisha_token: 'anything', NEXT_LOCALE: 'en' }));
+    expect(rewrittenTo(res)).toBe('/en/para-ti');
+  });
+
+  it('personalizes for someone who typed the locale themselves', () => {
+    expect(rewrittenTo(middleware(request('/es', { afisha_token: 'anything' })))).toBe(
+      '/es/para-ti'
+    );
+  });
+
+  it('splits only the homepage, not every page a signed-in reader opens', () => {
+    // The rest of the site is the same for everyone, and making it dynamic for
+    // anyone holding a cookie would give back the caching this exists for.
+    expect(rewrittenTo(middleware(request('/events', { afisha_token: 'anything' })))).toBe(
+      '/es/events'
+    );
+  });
+});
