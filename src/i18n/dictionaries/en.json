@@ -184,7 +184,8 @@
     "empty": "No events in this category yet.",
     "free": "Free",
     "tickets": "Tickets",
-    "tba": "Time TBA"
+    "tba": "Time TBA",
+    "ongoing": "Ongoing"
   },
   "weekend": {
     "metaTitle": "This Weekend in Santiago",

@@ -4,7 +4,8 @@ import { Badge, Container, TitlePoster } from '@/components/ui';
 import { getDictionary, type Locale } from '@/i18n/config';
 import { eventCategoryLabel, eventVibeLabel, navSectionTitles } from '@/i18n/homeNav';
 import { countListedShowCategories } from '@/lib/data/categoryCounts';
-import { getCalendarShows, isEventCategory, type CalendarShow } from '@/lib/data/shows';
+import { groupCalendarDays } from '@/lib/calendar-days';
+import { getCalendarShows, isEventCategory } from '@/lib/data/shows';
 import { countVibes, isEventVibe, showMatchesVibe, type EventVibe } from '@/lib/event-vibes';
 import { creditParts } from '@/lib/event-organizer';
 import { listedShowHref } from '@/lib/event-href';
@@ -38,34 +39,8 @@ function filterHref(filters: { category?: EventCategory; vibe?: EventVibe }): st
   return query ? `/calendario?${query}` : '/calendario';
 }
 
-type CategoryBucket = {
-  category: EventCategory;
-  shows: CalendarShow[];
-};
-
-type DayBucket = {
-  key: string;
-  date: Date;
-  categories: CategoryBucket[];
-};
-
 function localeTag(locale: string): string {
   return LOCALE_TAGS[locale] ?? LOCALE_TAGS.es;
-}
-
-function chileDateKey(date: Date): string {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    timeZone: DISPLAY_TZ,
-  }).formatToParts(date);
-
-  const year = parts.find((p) => p.type === 'year')?.value ?? '0000';
-  const month = parts.find((p) => p.type === 'month')?.value ?? '01';
-  const day = parts.find((p) => p.type === 'day')?.value ?? '01';
-
-  return `${year}-${month}-${day}`;
 }
 
 function formatDayHeading(date: Date, locale: string): string {
@@ -76,36 +51,6 @@ function formatDayHeading(date: Date, locale: string): string {
     year: 'numeric',
     timeZone: DISPLAY_TZ,
   }).format(date);
-}
-
-function primaryCategory(show: CalendarShow): EventCategory {
-  const category = show.categories.find(isEventCategory);
-  return category ?? 'otros';
-}
-
-function groupByDayAndCategory(shows: CalendarShow[], forcedCategory?: EventCategory): DayBucket[] {
-  const dayMap = new Map<string, { date: Date; categoryMap: Map<EventCategory, CalendarShow[]> }>();
-
-  for (const show of shows) {
-    if (!show.startsAt) continue;
-
-    const key = chileDateKey(show.startsAt);
-    const dayBucket = dayMap.get(key) ?? { date: show.startsAt, categoryMap: new Map() };
-    const category = forcedCategory ?? primaryCategory(show);
-    const categoryShows = dayBucket.categoryMap.get(category) ?? [];
-
-    categoryShows.push(show);
-    dayBucket.categoryMap.set(category, categoryShows);
-    dayMap.set(key, dayBucket);
-  }
-
-  return [...dayMap.entries()].map(([key, bucket]) => ({
-    key,
-    date: bucket.date,
-    categories: [...bucket.categoryMap.entries()]
-      .sort(([a], [b]) => EVENT_CATEGORIES.indexOf(a) - EVENT_CATEGORIES.indexOf(b))
-      .map(([category, categoryShows]) => ({ category, shows: categoryShows })),
-  }));
 }
 
 export async function generateMetadata({ params }: CalendarPageProps): Promise<Metadata> {
@@ -128,7 +73,9 @@ export default async function CalendarPage({ params, searchParams }: CalendarPag
   // chip never advertises a number this page cannot show.
   const counts = countListedShowCategories(allShows);
   const vibeCounts = countVibes(allShows);
-  const days = groupByDayAndCategory(shows, activeCategory);
+  // Runs that opened before today are folded into today rather than filed
+  // under a date that has already passed — see lib/calendar-days.ts.
+  const days = groupCalendarDays(shows, { now: new Date(), forcedCategory: activeCategory });
   const firstDate = days[0]?.date;
   const lastDate = days[days.length - 1]?.date;
 
@@ -252,17 +199,22 @@ export default async function CalendarPage({ params, searchParams }: CalendarPag
                         <h3 className="text-sm font-bold uppercase tracking-wide text-ink">
                           {eventCategoryLabel(locale, bucket.category)}
                         </h3>
-                        <Badge>{bucket.shows.length}</Badge>
+                        <Badge>{bucket.entries.length}</Badge>
                       </div>
 
                       <ol className="divide-y divide-ink/5 dark:divide-white/10">
-                        {bucket.shows.map((show) => (
+                        {bucket.entries.map(({ show, ongoing }) => (
                           <li
                             key={show.id}
                             className="grid gap-3 px-4 py-3 md:grid-cols-[5.5rem_1fr_auto] md:items-center"
                           >
                             <p className="text-sm font-bold text-coral">
-                              {(show.startsAt && formatShowTime(show.startsAt.toISOString(), locale)) || t.tba}
+                              {/* A run that opened earlier has no start time
+                                  today — printing its opening hour would read
+                                  as "starts at 11:00 tonight". */}
+                              {ongoing
+                                ? t.ongoing
+                                : (show.startsAt && formatShowTime(show.startsAt.toISOString(), locale)) || t.tba}
                             </p>
                             {/* The row opens the event's page on DondeGO, which
                                 is where the link out to the source lives. */}
