@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { ApiError, errorHandler } from '@/lib/api-error';
 import { requireOrganizer, requireEventOwnership } from '@/lib/authz';
+import { revalidateListings } from '@/lib/data/cache';
 import { organizerEventSchema } from '@/lib/organizer/validation';
 import { eventHasHistory } from '@/lib/organizer/event-deletion';
 import { isEventEditable } from '@/lib/event-status';
@@ -89,6 +90,12 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
       }
       throw error;
     }
+
+    // Deletion is not gated on status the way editing is, so the row that just
+    // went may well have been a published one the listings are still serving
+    // from cache. PATCH needs no such call: `isEventEditable` keeps it to
+    // drafts and rejects, which never reach a listing.
+    revalidateListings();
 
     return NextResponse.json({ ok: true });
   } catch (error) {

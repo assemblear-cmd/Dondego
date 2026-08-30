@@ -3,6 +3,7 @@ import type { EventStatus } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { ApiError, errorHandler } from '@/lib/api-error';
 import { requireAdmin } from '@/lib/authz';
+import { revalidateListings } from '@/lib/data/cache';
 import { moderationActionSchema } from '@/lib/organizer/validation';
 
 // Admin event moderation. Each action validates the source status, keeps the
@@ -73,6 +74,11 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         },
       }),
     ]);
+
+    // Approving or pulling an event changes what the listings show, and those
+    // are cached for everyone. Without this the admin approves an event and it
+    // stays off the site for up to five minutes.
+    revalidateListings();
 
     return NextResponse.json({ ok: true, status: transition.to });
   } catch (error) {

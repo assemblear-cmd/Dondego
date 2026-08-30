@@ -2,7 +2,10 @@ import Link from 'next/link';
 import type { TicketType } from '@prisma/client';
 import type { Event } from '@/types';
 import { Card, Badge, CoverPlaceholder } from '@/components/ui';
-import { categoryLabel, categoryEmoji } from '@/lib/categories';
+// Same story as EventPublicView: the column holds taxonomy slugs, so it is
+// read with the taxonomy's dictionary rather than the Eventbrite one.
+import { eventCategoryEmoji, toEventCategory } from '@/lib/event-categories';
+import { eventCategoryLabel } from '@/i18n/homeNav';
 import { formatDate, formatTime } from '@/lib/format';
 import { formatPriceLabel } from '@/lib/money';
 import { getLocale } from '@/i18n/getLocale';
@@ -30,7 +33,7 @@ export function EventCard({ event }: EventCardProps) {
       <Card className="h-full min-w-0 flex flex-col transition-transform duration-200 group-hover:-translate-y-1">
         {/* Cover image */}
         <div className="aspect-[16/9] w-full overflow-hidden relative">
-          <CoverPlaceholder seed={id} glyph={categoryEmoji(category)} />
+          <CoverPlaceholder seed={id} glyph={eventCategoryEmoji(category)} />
           {coverImage && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -43,7 +46,9 @@ export function EventCard({ event }: EventCardProps) {
 
         {/* Body */}
         <div className="min-w-0 p-4 flex flex-col flex-1 gap-1">
-          <Badge tone="coral">{categoryLabel(category, locale)}</Badge>
+          <Badge tone="coral">
+            {eventCategoryLabel(locale, toEventCategory(category) ?? 'otros')}
+          </Badge>
 
           <p className="text-coral text-sm font-semibold mt-1">
             {formatDate(startsAt, locale)} · {formatTime(startsAt, locale)}

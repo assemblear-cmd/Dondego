@@ -49,6 +49,9 @@ export function Mosaic({
                   href={eventDetailHref(promo.eventId)}
                   className={span}
                   prominent={prominent}
+                  // The opening tile is the homepage's LCP whether it carries a
+                  // paid placement or an ordinary listing.
+                  priority={i === 0}
                   title={promo.title}
                   organizer={promo.organizer}
                   tooltip={[promo.organizer, promo.venue].filter(Boolean).join(' · ')}
@@ -73,6 +76,7 @@ export function Mosaic({
                 href={listedShowHref(show)}
                 className={span}
                 prominent={prominent}
+                priority={i === 0}
                 title={show.title}
                 // Who runs the event, not the ticketing platform we scraped it
                 // through: a reader recognises Movistar Arena, not Songkick.

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { parseRetentionDays, runEventCleanup } from '@/lib/event-cleanup';
 import { isCronAuthorized } from '@/lib/cron-auth';
+import { revalidateListings } from '@/lib/data/cache';
 
 // Protected cron target for DB hygiene. Use ?dryRun=1 locally to inspect the
 // cleanup set without deleting rows.
@@ -21,10 +22,12 @@ export async function GET(req: NextRequest) {
     const startedAt = new Date().toISOString();
     const retentionParam = req.nextUrl.searchParams.get('retentionDays');
     const retentionDays = retentionParam == null ? undefined : parseRetentionDays(retentionParam);
-    const result = await runEventCleanup({
-      dryRun: isDryRun(req),
-      retentionDays,
-    });
+    const dryRun = isDryRun(req);
+    const result = await runEventCleanup({ dryRun, retentionDays });
+
+    // A dry run changed nothing, so it must not drop everyone's cached
+    // listings; a real pass just deleted rows the listings are still serving.
+    if (!dryRun) revalidateListings();
 
     return NextResponse.json({
       startedAt,

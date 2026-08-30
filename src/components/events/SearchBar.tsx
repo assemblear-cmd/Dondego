@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { Card, Input, Select, Button } from '@/components/ui';
-import type { Category } from '@/lib/categories';
+import type { DisplayCategory } from '@/lib/event-categories';
 import type { Dictionary } from '@/i18n/config';
 
 interface SearchBarProps {
@@ -15,7 +15,7 @@ interface SearchBarProps {
   /** Resolved server-side so the bar renders in the visitor's language. */
   copy: Dictionary['search'];
   /** Category options already labelled in the active language. */
-  categories: Category[];
+  categories: DisplayCategory[];
 }
 
 export function SearchBar({ defaultValues = {}, copy, categories }: SearchBarProps) {

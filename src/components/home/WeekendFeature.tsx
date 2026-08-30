@@ -123,19 +123,26 @@ export async function WeekendFeature({ taken = [] }: { taken?: ListedShow[] } = 
             href={weekendEventHref()}
             className="group relative order-1 col-span-2 block min-h-[13rem] overflow-hidden rounded-lg bg-white no-underline ring-coral transition focus:outline-none focus-visible:ring-2 dark:bg-neutral-950 sm:min-h-[17rem] lg:order-none lg:col-span-1"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/images/this-weekend.jpg"
-              alt=""
-              loading="lazy"
-              className="absolute inset-0 h-full w-full object-cover object-right-bottom dark:hidden"
+            {/* The artwork is decorative, and the two variants are mutually
+                exclusive. As CSS backgrounds on elements that are `display:none`
+                in the other theme they are never fetched, so a reader downloads
+                one of them instead of both — a pair of `<img>` tags downloaded
+                the hidden one too, because `display:none` does not stop an
+                `<img src>` from loading.
+
+                The switch is the `dark` class, not a `prefers-color-scheme`
+                media query: that class is what actually decides the theme here
+                (see the init script in layout.tsx), where a saved choice wins
+                and a phone starts dark whatever the OS reports. A media query
+                would put the light artwork on a dark card for every phone with
+                a light system theme. */}
+            <div
+              aria-hidden
+              className="absolute inset-0 bg-[url('/images/this-weekend.webp')] bg-cover bg-right-bottom dark:hidden"
             />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/images/this-weekend-dark.png"
-              alt=""
-              loading="lazy"
-              className="absolute inset-0 hidden h-full w-full object-cover object-right dark:block"
+            <div
+              aria-hidden
+              className="absolute inset-0 hidden bg-[url('/images/this-weekend-dark.webp')] bg-cover bg-right dark:block"
             />
             <div className="absolute inset-0 bg-gradient-to-r from-white/95 via-white/70 to-white/10 dark:from-black/80 dark:via-black/45 dark:to-black/5" />
             <div className="absolute left-0 top-12 flex max-w-[12rem] flex-col items-start px-5 sm:inset-y-0 sm:top-auto sm:max-w-xl sm:justify-center sm:p-8">

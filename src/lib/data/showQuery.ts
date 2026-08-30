@@ -25,29 +25,13 @@ export function hasDirectLink(show: { sourceUrl?: string | null }): boolean {
   }
 }
 
-/** Rows that may appear in a listing: active and reachable by a direct link. */
-export function listableShowWhere(): Prisma.ShowWhereInput {
-  return {
-    isActive: true,
-    sourceUrl: { not: null },
-    NOT: { sourceUrl: '' },
-  };
-}
-
-/**
- * Shows available inside `[start, endExclusive)`. Besides shows that start in
- * the window this matches multi-day runs (an exhibition, a season) that opened
- * earlier and are still running — they are on that day just as much as a
- * one-night concert, and the old start-only filter hid every one of them.
- */
-export function showWindowWhere(start: Date, endExclusive: Date): Prisma.ShowWhereInput {
-  return {
-    OR: [
-      { startsAt: { gte: start, lt: endExclusive } },
-      { startsAt: { lt: start }, endsAt: { gte: start } },
-    ],
-  };
-}
+// The SQL-side rules that used to live here — `listableShowWhere` and
+// `showWindowWhere` — belong to src/lib/data/showFilters.ts, which is where
+// every listing already read them from. The copies here were called by nothing
+// but their own tests: the window rule in particular sat fully written while
+// the listings ran a start-only filter that hid multi-day runs after opening
+// night. What remains below is the in-memory half, which has no counterpart
+// there.
 
 /** Same window rule, applied to already-loaded rows (used by the audit script). */
 export function isShowInWindow(

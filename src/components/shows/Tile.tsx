@@ -32,6 +32,13 @@ export type TileProps = {
   organizer?: string | null;
   /** Larger title — for the hero footprint of the mosaic. */
   prominent?: boolean;
+  /**
+   * Load this poster ahead of the others. Set on the tile that opens the
+   * mosaic: it is the largest thing on the homepage and so almost always the
+   * Largest Contentful Paint, and the lazy default every other tile wants told
+   * the browser to deprioritise the one image the score is measured on.
+   */
+  priority?: boolean;
   /** Full details (date, venue) as a tooltip, since the tile itself is bare. */
   tooltip?: string;
   external?: boolean;
@@ -54,6 +61,7 @@ export function Tile({
   eyebrow,
   organizer,
   prominent = false,
+  priority = false,
   tooltip,
   external = false,
   className,
@@ -74,7 +82,8 @@ export function Tile({
         <img
           src={imageUrl}
           alt=""
-          loading="lazy"
+          loading={priority ? 'eager' : 'lazy'}
+          fetchPriority={priority ? 'high' : undefined}
           className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
         />
       ) : blackPoster ? (

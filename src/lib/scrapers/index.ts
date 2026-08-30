@@ -1376,14 +1376,35 @@ async function retireVanishedShows(theaterId: string, runStartedAt: Date): Promi
  */
 const SCRAPE_CONCURRENCY = 8;
 
-export async function runScrape(): Promise<ScrapeResult[]> {
+export async function runScrape(
+  options: {
+    /**
+     * Stop starting new batches once this instant has passed. A full pass takes
+     * around 263 s of the cron's 300 s ceiling, so one slow upstream site is
+     * enough for the platform to kill the function mid-batch — which loses the
+     * whole run's report, not just the part that had not finished. Sources
+     * already scraped have written their rows either way.
+     */
+    deadline?: Date;
+  } = {}
+): Promise<ScrapeResult[]> {
   const theaters = await prisma.theater.findMany({
     where: { isActive: true },
   });
 
   const results: ScrapeResult[] = [];
+  const deadline = options.deadline?.getTime();
 
   for (let i = 0; i < theaters.length; i += SCRAPE_CONCURRENCY) {
+    if (deadline !== undefined && Date.now() >= deadline) {
+      // Never drop sources quietly: a short pass that reads as a complete one
+      // is worse than a pass that says what it left out.
+      console.warn(
+        `runScrape: out of time after ${results.length}/${theaters.length} sources; ` +
+          `${theaters.length - results.length} skipped this pass.`
+      );
+      break;
+    }
     const batch = theaters.slice(i, i + SCRAPE_CONCURRENCY);
     const batchResults = await Promise.all(batch.map((theater) => scrapeOne(theater)));
     results.push(...batchResults);

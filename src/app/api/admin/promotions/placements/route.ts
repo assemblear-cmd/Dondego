@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { ApiError, errorHandler } from '@/lib/api-error';
 import { requireAdmin } from '@/lib/authz';
+import { revalidateListings } from '@/lib/data/cache';
 import { adminTilePlacementSchema } from '@/lib/organizer/validation';
 import { tileConflictExists } from '@/lib/promotion/availability';
 import { parseEventRef } from '@/lib/promotion/eventRef';
@@ -82,6 +83,11 @@ export async function POST(req: NextRequest) {
         select: { id: true, status: true },
       });
     });
+
+    // The mosaic reads its promoted tiles from a cache of its own, so a
+    // placement scheduled to start now would otherwise take up to a minute to
+    // appear on the homepage.
+    revalidateListings();
 
     return NextResponse.json({ ok: true, placement }, { status: 201 });
   } catch (error) {

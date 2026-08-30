@@ -70,7 +70,9 @@ describe('an event card', () => {
     expect(html).not.toContain('Free');
     // The clock follows the language too: Chile reads 24h, English AM/PM.
     expect(html).toContain('20:30');
-    expect(html).toContain('Música');
+    // The fixture stores the legacy "music" slug; the card now reads it through
+    // the taxonomy, where it names a concierto.
+    expect(html).toContain('Concierto');
   });
 
   it('speaks English to a visitor who chose English', () => {
@@ -80,7 +82,7 @@ describe('an event card', () => {
     expect(html).toContain('Free');
     expect(html).not.toContain('Gratis');
     expect(html).toContain('8:30');
-    expect(html).toContain('Music');
+    expect(html).toContain('Concert');
   });
 
   it('prices the cheapest ticket in the chosen language', () => {

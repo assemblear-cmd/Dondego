@@ -10,8 +10,16 @@ import {
   VerifiedBadge,
 } from '@/components/ui';
 import { TicketPurchase } from '@/components/events/TicketPurchase';
-import { OrganizerTicketGenerator } from '@/components/events/OrganizerTicketGenerator';
-import { categoryLabel, categoryEmoji } from '@/lib/categories';
+// Deferred behind a client boundary so the `qrcode` library it pulls in stays
+// out of this page's bundle — see the file for why the boundary is needed.
+import { OrganizerTicketGenerator } from '@/components/events/OrganizerTicketGeneratorLazy';
+// `Event.category` is written by the organizer form from the taxonomy in
+// lib/taxonomy.ts, so it has to be read back with the taxonomy's own
+// dictionary. It used to be read with the unrelated Eventbrite set in
+// lib/categories.ts, whose slugs do not overlap with it at all — so every
+// native event printed a raw "obra-de-teatro" under a generic ticket glyph.
+import { eventCategoryEmoji, toEventCategory } from '@/lib/event-categories';
+import { eventCategoryLabel } from '@/i18n/homeNav';
 import { eventLocationLine } from '@/lib/event-display';
 import { formatDateTime } from '@/lib/format';
 import { getDictionary, type Locale } from '@/i18n/config';
@@ -87,7 +95,7 @@ export function EventPublicView({
       {/* Cover banner */}
       <div className="relative w-full aspect-[21/9] overflow-hidden">
         {coverImage ? (
-          <CoverPlaceholder seed={id} glyph={categoryEmoji(category)} />
+          <CoverPlaceholder seed={id} glyph={eventCategoryEmoji(category)} />
         ) : (
           // Published without artwork: the black title poster stands in.
           <TitlePoster title={title} />
@@ -109,7 +117,7 @@ export function EventPublicView({
           <div className="lg:col-span-2 flex flex-col gap-6">
             <div>
               <Badge tone="coral" className="mb-3">
-                {categoryLabel(category, locale)}
+                {eventCategoryLabel(locale, toEventCategory(category) ?? 'otros')}
               </Badge>
               <h1 className="text-3xl font-extrabold text-ink leading-tight">{title}</h1>
             </div>

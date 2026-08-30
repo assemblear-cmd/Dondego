@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { ApiError, errorHandler } from '@/lib/api-error';
 import { requireAdmin } from '@/lib/authz';
+import { revalidateListings } from '@/lib/data/cache';
 import { promoItemActionSchema } from '@/lib/organizer/validation';
 
 // Admin moderation of paid promotion items (tile placements and promo
@@ -92,6 +93,11 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
         });
       }
     });
+
+    // This is where a paid tile actually reaches the homepage: payment only
+    // moves it to PENDING_REVIEW, and the mosaic shows APPROVED and LIVE. The
+    // customer has paid, so the tile should not wait out a cache window.
+    revalidateListings();
 
     return NextResponse.json({ ok: true });
   } catch (error) {

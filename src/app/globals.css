@@ -1,6 +1,9 @@
 /* Inter carries the UI; PT Serif is the editorial face of the poster mosaic
-   (titles, the date strip and the listing headings), matching the reference. */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=PT+Serif:ital,wght@0,400;0,700;1,400;1,700&display=swap');
+   (titles, the date strip and the listing headings), matching the reference.
+   Both are loaded and self-hosted by `next/font` in app/layout.tsx and reach
+   Tailwind as CSS variables — deliberately not an `@import` here, which made
+   the browser parse this stylesheet before it could even discover the font
+   CSS, then fetch that before the font files themselves. */
 
 @tailwind base;
 @tailwind components;

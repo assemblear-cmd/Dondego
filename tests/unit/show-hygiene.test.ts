@@ -33,10 +33,27 @@ describe('listable shows', () => {
     ]);
   });
 
-  it('never lets a past show through a date window', () => {
+  it('lists what opens in the window and runs that are still going', () => {
     const horizon = new Date('2026-09-01T12:00:00.000Z');
-    expect(showsInRangeWhere(NOW, horizon).startsAt).toEqual({ gte: NOW, lt: horizon });
-    expect(showsInRangeWhere(NOW).startsAt).toEqual({ gte: NOW });
+    // The second branch is what keeps a month-long exhibition on every date
+    // page it covers, instead of only the day it opened.
+    expect(showsInRangeWhere(NOW, horizon).OR).toEqual([
+      { startsAt: { gte: NOW, lt: horizon } },
+      { startsAt: { lt: NOW }, endsAt: { gte: NOW } },
+    ]);
+    // An open-ended window keeps both branches, minus the upper bound.
+    expect(showsInRangeWhere(NOW).OR).toEqual([
+      { startsAt: { gte: NOW } },
+      { startsAt: { lt: NOW }, endsAt: { gte: NOW } },
+    ]);
+  });
+
+  it('never lets a show with no end date linger past its opening day', () => {
+    // `endsAt: { gte: NOW }` cannot match a null, so a show that started
+    // earlier and recorded no end date stays out; only a run whose end date
+    // reaches into the window is carried forward.
+    const branches = showsInRangeWhere(NOW).OR as { endsAt?: unknown }[];
+    expect(branches[1].endsAt).toEqual({ gte: NOW });
   });
 
   it('carries the source-link rule into every window', () => {

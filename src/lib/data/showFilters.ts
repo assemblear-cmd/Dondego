@@ -45,10 +45,23 @@ export function upcomingShowWhere(
   };
 }
 
-/** Shows inside a date window (calendar, weekend, single day). */
+/**
+ * Shows available inside a date window (calendar, weekend, single day).
+ *
+ * Besides shows that start in the window this matches multi-day runs — an
+ * exhibition, a season — that opened earlier and are still going. They are on
+ * that day just as much as a one-night concert, and the start-only filter this
+ * replaces hid every one of them after its opening date.
+ *
+ * A run with no recorded `endsAt` is not assumed to still be running: only an
+ * end date reaching into the window keeps it listed.
+ */
 export function showsInRangeWhere(gte: Date, lt?: Date): Prisma.ShowWhereInput {
   return {
     ...listableShowWhere(),
-    startsAt: { gte, ...(lt ? { lt } : {}) },
+    OR: [
+      { startsAt: { gte, ...(lt ? { lt } : {}) } },
+      { startsAt: { lt: gte }, endsAt: { gte } },
+    ],
   };
 }

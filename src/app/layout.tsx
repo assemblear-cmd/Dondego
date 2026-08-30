@@ -1,5 +1,6 @@
 import './globals.css';
 import type { Metadata } from 'next';
+import { Inter, PT_Serif } from 'next/font/google';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { siteUrl } from '@/lib/seo';
@@ -23,6 +24,31 @@ export function generateMetadata(): Metadata {
     alternates: { canonical: '/' },
   };
 }
+
+// Both faces are self-hosted by `next/font`: the files are fetched at build
+// time, served from this origin next to the app's own assets, and preloaded
+// with `font-display: swap` applied for us. The stylesheet used to reach
+// Google Fonts with an `@import` inside globals.css, which is the slowest
+// arrangement there is — the browser had to parse the route stylesheet before
+// it even learned the font CSS existed, then fetch that before the font files.
+// Exposed as CSS variables so the Tailwind `font-sans` / `font-serif` tokens
+// keep working unchanged (see tailwind.config.ts).
+//
+// Inter is a variable font, so one axis covers every weight the UI asks for.
+// PT Serif is not, so its four static cuts are listed explicitly.
+const inter = Inter({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-inter',
+});
+
+const ptSerif = PT_Serif({
+  subsets: ['latin'],
+  weight: ['400', '700'],
+  style: ['normal', 'italic'],
+  display: 'swap',
+  variable: '--font-pt-serif',
+});
 
 // Runs before paint so there is no light-mode flash. A saved choice wins;
 // otherwise mobile starts dark while desktop continues to respect the OS.
@@ -53,7 +79,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const locale = getLocale();
 
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html
+      lang={locale}
+      className={`${inter.variable} ${ptSerif.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         {/* Google Tag Manager */}
         <script dangerouslySetInnerHTML={{ __html: googleTagManagerInit }} />

@@ -1,4 +1,4 @@
-import { hasDirectLink, isShowInWindow, listableShowWhere, showWindowWhere } from '@/lib/data/showQuery';
+import { hasDirectLink, isShowInWindow } from '@/lib/data/showQuery';
 
 const START = new Date('2026-08-01T04:00:00Z'); // Sat 00:00 Santiago
 const END = new Date('2026-08-03T04:00:00Z'); // Mon 00:00 Santiago
@@ -31,26 +31,9 @@ describe('hasDirectLink', () => {
   });
 });
 
-describe('listableShowWhere', () => {
-  it('only lists active rows that link to the event', () => {
-    expect(listableShowWhere()).toEqual({
-      isActive: true,
-      sourceUrl: { not: null },
-      NOT: { sourceUrl: '' },
-    });
-  });
-});
-
-describe('showWindowWhere', () => {
-  it('matches shows starting inside the window and runs crossing into it', () => {
-    expect(showWindowWhere(START, END)).toEqual({
-      OR: [
-        { startsAt: { gte: START, lt: END } },
-        { startsAt: { lt: START }, endsAt: { gte: START } },
-      ],
-    });
-  });
-});
+// The SQL-side window and listable rules are asserted in show-hygiene.test.ts,
+// against showFilters.ts — the module the listings actually call. The copies
+// once tested here were never wired to anything.
 
 describe('isShowInWindow', () => {
   it('includes a show starting inside the window', () => {

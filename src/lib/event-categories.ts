@@ -6,8 +6,11 @@ import { EVENT_CATEGORIES, type EventCategory } from '@/lib/taxonomy';
 // emoji a category is drawn with, and the reading of a category slug that
 // arrives in a URL. The slugs themselves stay in taxonomy.ts.
 //
-// Not to be confused with src/lib/categories.ts, which holds the unrelated
-// Eventbrite-style set the ticketing MVP stores on Event.category.
+// There used to be a second, unrelated Eventbrite-style set in
+// src/lib/categories.ts, read off the same Event.category this vocabulary
+// writes — with no slug in common, so every native event printed its raw slug
+// under a generic glyph. That module is gone; this is the only category
+// vocabulary the product has.
 
 export const EVENT_CATEGORY_EMOJI: Record<EventCategory, string> = {
   concierto: '🎵',
@@ -60,6 +63,19 @@ export function toEventCategory(value: string | undefined | null): EventCategory
   if (!value) return undefined;
   if (isEventCategorySlug(value)) return value;
   return LEGACY_EVENT_CATEGORY_MAP[value];
+}
+
+/**
+ * The glyph for a category as it was actually stored, whichever vocabulary
+ * wrote it: a taxonomy slug, a legacy Eventbrite one, or a raw source label
+ * that matches neither and falls back to the generic ticket.
+ *
+ * Reading the value with the wrong dictionary is what made native events print
+ * their slug under a generic glyph, so the lookup lives here once rather than
+ * being open-coded next to each `CoverPlaceholder`.
+ */
+export function eventCategoryEmoji(value: string | undefined | null): string {
+  return EVENT_CATEGORY_EMOJI[toEventCategory(value) ?? 'otros'];
 }
 
 export type DisplayCategory = { slug: EventCategory; label: string; emoji: string };

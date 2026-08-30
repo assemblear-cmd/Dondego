@@ -29,8 +29,14 @@ const config: Config = {
         canvas: 'rgb(var(--color-canvas) / <alpha-value>)',
       },
       fontFamily: {
+        // Both faces come from `next/font` in app/layout.tsx, which self-hosts
+        // them and hands each one over as a CSS variable. The literal family
+        // names stood here while the fonts were fetched from Google; going
+        // through the variable is what lets Next serve its own @font-face —
+        // and its generated fallback metrics, which is what keeps the swap
+        // from shifting the layout.
         sans: [
-          'Inter',
+          'var(--font-inter)',
           'system-ui',
           '-apple-system',
           'Segoe UI',
@@ -41,7 +47,7 @@ const config: Config = {
         ],
         // Editorial face of the poster mosaic: tile titles, listing headings
         // and the date strip.
-        serif: ['PT Serif', 'Georgia', 'Times New Roman', 'serif'],
+        serif: ['var(--font-pt-serif)', 'Georgia', 'Times New Roman', 'serif'],
       },
       boxShadow: {
         card: '0 1px 3px rgba(30,10,60,0.08), 0 4px 12px rgba(30,10,60,0.06)',

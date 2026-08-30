@@ -7,8 +7,10 @@
 // dictionaries keyed by slug — this file is the single source of truth for the
 // slugs themselves, shared by the seed, the scrapers and the data layer.
 //
-// NOTE: this is distinct from src/lib/categories.ts, which holds the unrelated
-// Eventbrite-style category set for the events-MVP homepage.
+// NOTE: an unrelated Eventbrite-style set used to live in src/lib/categories.ts
+// and was read off Event.category, which this taxonomy writes. The two shared
+// no slugs, so the labels came out as raw slugs; that module has been removed
+// and these are now the product's only categories.
 //
 // Slugs are Spanish (matching the venue categories already in the seed). The
 // trailing comment on each line is the Russian gloss from the product spec.

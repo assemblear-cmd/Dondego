@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { Container, Card, CoverPlaceholder } from '@/components/ui';
 import { formatShowDateTime } from '@/lib/format';
 import { formatPriceLabel } from '@/lib/money';
-import { categoryEmoji } from '@/lib/categories';
+import { eventCategoryEmoji } from '@/lib/event-categories';
 import { showDetailHref } from '@/lib/event-href';
 import { getTheatersWithShows } from '@/lib/data/shows';
 import { getLocale } from '@/i18n/getLocale';
@@ -68,7 +68,11 @@ export default async function TeatrosPage() {
                     <div className="relative aspect-[16/9] w-full">
                       <CoverPlaceholder
                         seed={s.id}
-                        glyph={categoryEmoji(s.category ?? 'performing-visual-arts')}
+                        // `Show.category` is the source's own wording ("Ópera"),
+                        // which no dictionary here knows. `categories` holds the
+                        // normalized taxonomy slugs, so ask that first and let
+                        // the raw label be the fallback.
+                        glyph={eventCategoryEmoji(s.categories[0] ?? s.category)}
                       />
                       {s.imageUrl && (
                         // eslint-disable-next-line @next/next/no-img-element

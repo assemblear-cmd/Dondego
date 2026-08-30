@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { unstable_cache } from 'next/cache';
+import { revalidateTag, unstable_cache } from 'next/cache';
 
 // `React.cache` exists only under the `react-server` export condition, which is
 // the Server Components runtime these loaders actually run in. A unit test
@@ -35,6 +35,22 @@ export const LISTING_REVALIDATE_SECONDS = 300;
  * once with `revalidateTag(LISTINGS_TAG)` instead of waiting out the window.
  */
 export const LISTINGS_TAG = 'listings';
+
+/**
+ * Drops every cached listing at once, so a write that changes what the site
+ * lists is visible on the next request instead of up to
+ * `LISTING_REVALIDATE_SECONDS` later.
+ *
+ * Call it from anything that changes whether an event appears, where it
+ * appears, or what a tile shows: moderation, publishing, deletion, and paid
+ * homepage placements. The daily scrape does the same at the end of its run.
+ * Missing a caller is not a crash — it is a reader looking at a stale
+ * catalogue, which is exactly what an organizer reports as "my event is not
+ * on the site".
+ */
+export function revalidateListings(): void {
+  revalidateTag(LISTINGS_TAG);
+}
 
 // A full ISO-8601 instant, and nothing else. Next's data cache serializes what
 // it stores, so a `Date` comes back as a string and `startsAt.getTime()` would

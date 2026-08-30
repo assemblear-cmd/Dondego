@@ -202,7 +202,7 @@ function sortListedShows(a: ListedShow, b: ListedShow) {
 
 // Where a day's mosaic gets its character from.
 //
-// A listing keeps a run for every day it covers (see `showWindowWhere`), so a
+// A listing keeps a run for every day it covers (see `showsInRangeWhere`), so a
 // month-long exhibition is on all thirty date pages. Ordered by start time
 // alone those runs take the big tiles every single day, and 2, 3, 4 August
 // come out looking like the same page. Rank by how much of the event belongs
@@ -522,7 +522,7 @@ export const SEARCH_RESULT_LIMIT = 200;
  * everything else about a listing stays in the same filters the other listing
  * queries use, so results and listings can never disagree.
  */
-export async function searchListedShows(params: ShowSearchParams): Promise<ListedShow[]> {
+async function loadListedShows(params: ShowSearchParams): Promise<ListedShow[]> {
   const now = new Date();
   const terms = searchTerms(params.query);
   const city = params.city?.trim();
@@ -606,6 +606,36 @@ export async function searchListedShows(params: ShowSearchParams): Promise<Liste
     [...shows.map(scrapedShowToListedShow), ...organizerEvents].sort(sortListedShows),
     params.category
   ).slice(0, SEARCH_RESULT_LIMIT);
+}
+
+// Only the browse half of the search is shared between visitors. `date`,
+// `period` and `category` are validated against fixed vocabularies before they
+// reach here, so they can only produce a handful of cache entries.
+const cachedBrowse = cachedListing('listed-shows-browse', loadListedShows);
+
+/**
+ * One search over everything the site lists — see `loadListedShows`.
+ *
+ * `/events` is where the category chips and the header's search form both land,
+ * so it is one of the busiest pages on the site, and every other listing loader
+ * in this file is cached. This one was not: each view spent two queries, or
+ * four with a search term, on a catalogue a daily cron rewrites.
+ *
+ * Browsing is cached; searching is not. `query` and `city` are typed by the
+ * visitor and unbounded, and caching those would let anyone fill the data cache
+ * with an entry per typo. They keep going straight to the database, which is
+ * what the raw-SQL half was written for anyway.
+ */
+export async function searchListedShows(params: ShowSearchParams): Promise<ListedShow[]> {
+  if (params.query?.trim() || params.city?.trim()) return loadListedShows(params);
+  // Rebuilt rather than forwarded so the cache key is exactly these three
+  // fields: an undefined `query` and a whitespace-only one must not be two
+  // different entries for the same page.
+  return cachedBrowse({
+    category: params.category,
+    date: params.date,
+    period: params.period,
+  });
 }
 
 /** A scraped listing with the fields its own page prints, or null when there

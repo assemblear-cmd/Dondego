@@ -281,10 +281,47 @@ async function main() {
   console.log('  Visitor:     visitor@afisha.test');
 }
 
-main()
+/**
+ * Refuses to seed anything that is not a local database.
+ *
+ * `db:reset` runs `prisma db push --force-reset` and then this file, so between
+ * them they drop and repopulate whatever `DATABASE_URL` happens to point at —
+ * and a local `.env` has pointed at a production database before now. The guard
+ * reads the host rather than NODE_ENV, because the dangerous case is precisely
+ * the one where someone is on their own machine with the wrong URL loaded.
+ *
+ * Pass `--force` (or set ALLOW_REMOTE_SEED=1) to seed a remote database on
+ * purpose.
+ */
+function assertLocalDatabase(): void {
+  if (process.argv.includes('--force') || process.env.ALLOW_REMOTE_SEED === '1') return;
+
+  const url = process.env.DATABASE_URL;
+  if (!url) throw new Error('DATABASE_URL is not set; refusing to seed.');
+
+  let host: string;
+  try {
+    host = new URL(url).hostname;
+  } catch {
+    throw new Error('DATABASE_URL is not a valid URL; refusing to seed.');
+  }
+
+  const isLocal = host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === 'db';
+  if (!isLocal) {
+    throw new Error(
+      `Refusing to seed a non-local database (host: ${host}).\n` +
+        'This script rewrites rows, and db:reset drops the schema before it runs.\n' +
+        'If that is genuinely what you want, re-run with --force.'
+    );
+  }
+}
+
+Promise.resolve()
+  .then(assertLocalDatabase)
+  .then(main)
   .then(() => prisma.$disconnect())
   .catch((e) => {
-    console.error(e);
+    console.error(e instanceof Error ? e.message : e);
     prisma.$disconnect();
     process.exit(1);
   });

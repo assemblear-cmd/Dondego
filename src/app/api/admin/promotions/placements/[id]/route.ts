@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { ApiError, errorHandler } from '@/lib/api-error';
 import { requireAdmin } from '@/lib/authz';
+import { revalidateListings } from '@/lib/data/cache';
 
 // Clears an admin-scheduled placement off its tile. Cancelling rather than
 // deleting keeps the record; CANCELLED is not a blocking status, so the slot
@@ -34,6 +35,9 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
       where: { id: placement.id },
       data: { status: 'CANCELLED' },
     });
+
+    // The tile is free again, so the mosaic has to stop showing what was on it.
+    revalidateListings();
 
     return NextResponse.json({ ok: true });
   } catch (error) {
