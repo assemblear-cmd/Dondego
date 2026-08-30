@@ -162,7 +162,7 @@
     "blockFilms": "Cine"
   },
   "teatros": {
-    "metaTitle": "Teatro en Santiago — Afisha",
+    "metaTitle": "Teatro en Santiago",
     "title": "Teatro en Santiago",
     "subtitlePrefix": "Cartelera de teatros de Santiago",
     "functions": "funciones",
@@ -175,7 +175,7 @@
     "tba": "Fecha por confirmar"
   },
   "calendar": {
-    "metaTitle": "Calendario de eventos en Santiago — Afisha",
+    "metaTitle": "Calendario de eventos en Santiago",
     "title": "Calendario de eventos en Santiago",
     "eventsCount": "eventos",
     "byVenue": "Ver por lugar",
@@ -184,10 +184,11 @@
     "empty": "No hay eventos para esta categoría por ahora.",
     "free": "Gratis",
     "tickets": "Entradas",
-    "tba": "Hora por confirmar"
+    "tba": "Hora por confirmar",
+    "ongoing": "En curso"
   },
   "weekend": {
-    "metaTitle": "Eventos este fin de semana en Santiago — Afisha",
+    "metaTitle": "Eventos este fin de semana en Santiago",
     "title": "Eventos este fin de semana",
     "eventSingular": "evento",
     "eventsCount": "eventos",
@@ -200,7 +201,7 @@
     "tba": "Hora por confirmar"
   },
   "datePage": {
-    "metaTitle": "Eventos por día — Afisha",
+    "metaTitle": "Eventos por día",
     "eyebrow": "Eventos por fecha",
     "eventSingular": "evento",
     "eventsCount": "eventos",

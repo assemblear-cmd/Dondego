@@ -88,9 +88,9 @@ test.describe('Authentication', () => {
   test('login page renders the Log in heading', async ({ page }) => {
     await page.goto('/login');
 
-    // AuthForm renders heading: "Log in to Afisha"
+    // AuthForm renders heading: "Log in to DondeGO"
     await expect(
-      page.getByRole('heading', { name: 'Log in to Afisha', level: 1 })
+      page.getByRole('heading', { name: 'Log in to DondeGO', level: 1 })
     ).toBeVisible({ timeout: 10000 });
 
     await expect(page.getByRole('button', { name: 'Log in' })).toBeVisible();
