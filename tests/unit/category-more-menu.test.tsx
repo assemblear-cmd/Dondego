@@ -9,9 +9,9 @@ const GROUPS = [
   {
     title: 'Ideas para salir',
     items: [
-      { href: '/calendario?vibe=hoy', label: 'Hoy', count: 9 },
-      // "Para ti" is counted per reader, so the shared menu shows no number.
-      { href: '/calendario?vibe=para-ti', label: 'Para ti' },
+      { href: '/calendario?vibe=gratis', label: 'Gratis', count: 9 },
+      // A count is left off wherever the menu cannot promise one.
+      { href: '/calendario?vibe=intelectual', label: 'Intelectual' },
     ],
   },
   {
@@ -38,9 +38,9 @@ describe('the More menu', () => {
     expect(panel.textContent!.indexOf('Ideas para salir')).toBeLessThan(
       panel.textContent!.indexOf('Categorías')
     );
-    expect(screen.getByRole('menuitem', { name: /Hoy/ })).toHaveAttribute(
+    expect(screen.getByRole('menuitem', { name: /Gratis/ })).toHaveAttribute(
       'href',
-      '/calendario?vibe=hoy'
+      '/calendario?vibe=gratis'
     );
     expect(screen.getByRole('menuitem', { name: /Concierto/ })).toHaveAttribute(
       'href',
@@ -52,8 +52,8 @@ describe('the More menu', () => {
     render(<CategoryMoreMenu locale="es" groups={GROUPS} />);
     fireEvent.click(screen.getByRole('button', { name: /Más/ }));
 
-    expect(screen.getByRole('menuitem', { name: 'Hoy 9' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Para ti' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Gratis 9' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Intelectual' })).toBeInTheDocument();
   });
 
   it('stays out of the way when there is nothing to list', () => {

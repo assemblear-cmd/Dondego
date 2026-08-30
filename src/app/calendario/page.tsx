@@ -4,17 +4,9 @@ import { Badge, Container, TitlePoster } from '@/components/ui';
 import { getDictionary } from '@/i18n/config';
 import { getLocale } from '@/i18n/getLocale';
 import { eventCategoryLabel, eventVibeLabel, navSectionTitles } from '@/i18n/homeNav';
-import { getCurrentUser } from '@/lib/auth';
 import { countListedShowCategories } from '@/lib/data/categoryCounts';
 import { getCalendarShows, isEventCategory, type CalendarShow } from '@/lib/data/shows';
-import {
-  buildVibeContext,
-  countVibes,
-  isEventVibe,
-  showMatchesVibe,
-  type EventVibe,
-} from '@/lib/event-vibes';
-import { getUserPreferences } from '@/lib/personalization';
+import { countVibes, isEventVibe, showMatchesVibe, type EventVibe } from '@/lib/event-vibes';
 import { creditParts } from '@/lib/event-organizer';
 import { listedShowHref } from '@/lib/event-href';
 import { formatShowTime } from '@/lib/format';
@@ -29,7 +21,7 @@ const LOCALE_TAGS: Record<string, string> = { es: 'es-CL', en: 'en-US' };
 type CalendarPageProps = {
   searchParams: {
     category?: string;
-    /** One of the collections in lib/event-vibes.ts — "hoy", "gratis"… */
+    /** One of the collections in lib/event-vibes.ts — "gratis", "intelectual"… */
     vibe?: string;
   };
 };
@@ -124,22 +116,15 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
   const activeCategory = isEventCategory(searchParams.category) ? searchParams.category : undefined;
   const activeVibe = isEventVibe(searchParams.vibe) ? searchParams.vibe : undefined;
   const allShows = await getCalendarShows();
-  // "Para ti" is the reader's own collection, so this page — unlike the menus,
-  // which are the same for everybody — resolves the collections against their
-  // saved picks. The counts on the chips come from the same context, so what a
-  // chip says and what the page then shows cannot disagree.
-  const user = await getCurrentUser();
-  const preferences = user ? await getUserPreferences(user.id) : null;
-  const vibeContext = buildVibeContext(allShows, { preferences });
   const shows = allShows.filter(
     (show) =>
       (!activeCategory || show.categories.includes(activeCategory)) &&
-      (!activeVibe || showMatchesVibe(show, activeVibe, vibeContext))
+      (!activeVibe || showMatchesVibe(show, activeVibe))
   );
   // The same counting the homepage strip does, over the same listing, so a
   // chip never advertises a number this page cannot show.
   const counts = countListedShowCategories(allShows);
-  const vibeCounts = countVibes(allShows, vibeContext);
+  const vibeCounts = countVibes(allShows);
   const days = groupByDayAndCategory(shows, activeCategory);
   const firstDate = days[0]?.date;
   const lastDate = days[days.length - 1]?.date;
@@ -204,7 +189,12 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
             >
               {t.allCategories}
             </Link>
-            {EVENT_CATEGORIES.filter((category) => (counts.get(category) ?? 0) > 0)
+            {/* An idea and a category can carry the same word — "Gastronomía"
+                is both — and the two rows sit one above the other here. The
+                idea keeps it: it reaches the listings this slug misses. */}
+            {EVENT_CATEGORIES.filter(
+              (category) => (counts.get(category) ?? 0) > 0 && !isEventVibe(category)
+            )
               .sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0))
               .map((category) => {
               const count = counts.get(category) ?? 0;

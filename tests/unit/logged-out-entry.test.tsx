@@ -11,7 +11,7 @@ vi.mock('@/i18n/getLocale', () => ({ getLocale: () => 'en' }));
 // is about the doors, not the listings, so it gets a fixed pair of them.
 vi.mock('@/lib/data/navSections', () => ({
   getBrowseNav: async () => ({
-    vibes: [{ href: '/calendario?vibe=hoy', label: 'Today', count: 7 }],
+    vibes: [{ href: '/calendario?vibe=gratis', label: 'Free', count: 7 }],
     categories: [{ href: '/calendario?category=concierto', label: 'Concert', count: 12 }],
   }),
 }));
@@ -137,7 +137,7 @@ describe('header for a logged-out visitor', () => {
 
     expect(mobileMenu).toContain('Ideas for going out');
     expect(mobileMenu).toContain('Categories');
-    expect(mobileMenu).toContain('href="/calendario?vibe=hoy"');
+    expect(mobileMenu).toContain('href="/calendario?vibe=gratis"');
     expect(mobileMenu).toContain('href="/calendario?category=concierto"');
     // The settings strip is a single compact row above the catalogue, so the
     // ideas — what the drawer is mostly for — start straight after it.

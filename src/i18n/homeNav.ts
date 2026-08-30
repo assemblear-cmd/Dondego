@@ -147,39 +147,25 @@ export function eventCategoryLabel(locale: Locale, slug: string): string {
 }
 
 // Localized labels for the collections in src/lib/event-vibes.ts — the "what
-// can I do tonight" menu that sits above the category list. Kept here with the
-// rest of the navigation wording rather than in the shared dictionaries, for
-// the same reason as the strings above.
+// kind of evening is this" menu that sits above the category list. Kept here
+// with the rest of the navigation wording rather than in the shared
+// dictionaries, for the same reason as the strings above.
 const EVENT_VIBE_LABELS: Record<Locale, Record<string, string>> = {
   es: {
-    'para-ti': 'Para ti',
-    hoy: 'Hoy',
-    'esta-noche': 'Esta noche',
-    'este-finde': 'Este finde',
-    'cerca-de-ti': 'Cerca de ti',
     gratis: 'Gratis',
     'menos-de-10000': 'Menos de $10.000',
-    'con-amigos': 'Con amigos',
-    'para-una-cita': 'Para una cita',
+    'cita-perfecta': 'Cita perfecta',
+    gastronomia: 'Gastronomía',
+    intelectual: 'Intelectual',
     'con-ninos': 'Con niños',
-    'algo-diferente': 'Algo diferente',
-    'ultima-oportunidad': 'Última oportunidad',
-    'popular-esta-semana': 'Popular esta semana',
   },
   en: {
-    'para-ti': 'For you',
-    hoy: 'Today',
-    'esta-noche': 'Tonight',
-    'este-finde': 'This weekend',
-    'cerca-de-ti': 'Near you',
     gratis: 'Free',
     'menos-de-10000': 'Under $10,000',
-    'con-amigos': 'With friends',
-    'para-una-cita': 'Date night',
+    'cita-perfecta': 'Perfect date',
+    gastronomia: 'Food & drink',
+    intelectual: 'Intellectual',
     'con-ninos': 'With kids',
-    'algo-diferente': 'Something different',
-    'ultima-oportunidad': 'Last chance',
-    'popular-esta-semana': 'Popular this week',
   },
 };
 
