@@ -314,8 +314,10 @@ export const SOURCE_VENUES: SourceVenue[] = [
   // Each was reachable and carrying Santiago events the site did not have; see
   // the adapter file named here for what the source publishes.
   { slug: 'eventbrite-santiago', name: 'Eventbrite Santiago', website: 'https://www.eventbrite.cl/d/chile--santiago/all-events/', eventSources: ['https://www.eventbrite.cl/d/chile--santiago/all-events/'], adapter: 'eventbrite', categories: ['ticketera', 'plataforma-cultural'] },
-  // Meetup needs no adapter: its search page publishes a JSON-LD array of
-  // Events, which the generic extractor already reads.
-  { slug: 'meetup-santiago', name: 'Meetup Santiago', website: 'https://www.meetup.com/es-es/find/cl--santiago/', eventSources: ['https://www.meetup.com/es-es/find/cl--santiago/'], adapter: null, categories: ['plataforma-cultural', 'oficina'] },
+  // Meetup's search page publishes a JSON-LD array of Events the generic
+  // extractor reads whole, but every node's `image` is the group's stock cover
+  // rather than the event's photo — so it takes an adapter after all, for the
+  // artwork alone. See lib/scrapers/meetup.ts.
+  { slug: 'meetup-santiago', name: 'Meetup Santiago', website: 'https://www.meetup.com/es-es/find/cl--santiago/', eventSources: ['https://www.meetup.com/es-es/find/cl--santiago/'], adapter: 'meetup', categories: ['plataforma-cultural', 'oficina'] },
   { slug: 'municipalidad-lo-barnechea', name: 'Municipalidad de Lo Barnechea', website: 'https://lobarnechea.cl/eventos/', eventSources: ['https://lobarnechea.cl/events.ics'], adapter: 'ical', categories: ['centro-cultural', 'parque', 'centro-deportivo'] },
 ];

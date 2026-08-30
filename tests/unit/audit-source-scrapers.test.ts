@@ -15,6 +15,7 @@ import { santiagoTime } from '@/lib/scrapers/dates';
 import { eventbriteInstant, eventbriteShows, serverData } from '@/lib/scrapers/eventbrite';
 import { feverPlanUrls } from '@/lib/scrapers/fever';
 import { icsEventsToShows, icsInstant, parseIcs, unfoldIcs } from '@/lib/scrapers/ical';
+import { eventPageCover } from '@/lib/scrapers/meetup';
 
 // ---- iCalendar (Municipalidad de Lo Barnechea) ------------------------------
 
@@ -307,5 +308,37 @@ Sábado, 20:00 horas y domingo, 19:00 horas</p>
 
   it('reads the first function’s time out of a two-function line', () => {
     expect(clcTime('Sábado, 20:00 horas y domingo, 19:00 horas')).toEqual({ hour: 20, minute: 0 });
+  });
+});
+
+// ---- Meetup Santiago --------------------------------------------------------
+//
+// Meetup is the one source here whose markup was never the problem: the search
+// page's JSON-LD reads fine, but its `image` is the group's stock cover for
+// every event alike. The event page's og:image is the only place the photo an
+// organiser uploaded appears, so this is what stands between a listing and a
+// blank tile.
+
+describe('eventPageCover', () => {
+  const EVENT_URL = 'https://www.meetup.com/fitfam-santiago/events/316077449/';
+
+  it('takes the photo the event page names for itself', () => {
+    const page =
+      '<meta property="og:image" content="https://secure.meetupstatic.com/photos/event/5/c/1/f/600_523463583.jpeg" data-next-head=""/>';
+    expect(eventPageCover(page, EVENT_URL)).toBe(
+      'https://secure.meetupstatic.com/photos/event/5/c/1/f/600_523463583.jpeg'
+    );
+  });
+
+  it('answers null when the page repeats the group’s stock cover', () => {
+    // A group with no photo prints the same fallback on the event page, and an
+    // absolute copy of it is no more of a poster than the relative one was.
+    const page =
+      '<meta property="og:image" content="/images/fallbacks/redesign/group-cover-5-square.webp"/>';
+    expect(eventPageCover(page, EVENT_URL)).toBeNull();
+  });
+
+  it('answers null for a page with no og:image at all', () => {
+    expect(eventPageCover('<html><head><title>Meetup</title></head></html>', EVENT_URL)).toBeNull();
   });
 });

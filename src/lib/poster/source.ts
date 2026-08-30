@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { absoluteUrl } from '@/lib/seo';
+import { renderableCoverImage } from '@/lib/cover-image';
 import type { PosterEvent } from '@/lib/poster/event';
 
 // Reading a poster event back out of the database.
@@ -73,7 +74,10 @@ export function showToPosterEvent(row: ShowPosterRow): PosterEvent {
     city: row.theater.city,
     startsAt: row.startsAt,
     description: row.description,
-    imageUrl: row.imageUrl,
+    // A poster is composed from the image, so an address only the source could
+    // resolve is no image at all — `isPublishable` drops the listing instead of
+    // handing Telegram a URL it cannot fetch.
+    imageUrl: renderableCoverImage(row.imageUrl),
     ticketUrl: row.sourceUrl ?? '',
     priceText: row.priceText,
     categories: row.categories,

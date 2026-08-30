@@ -13,6 +13,7 @@ import {
 } from '@/lib/taxonomy';
 import { dateKeyRange, isDateKey, weekendDateRange } from '@/lib/weekend';
 import { eventOrganizer } from '@/lib/event-organizer';
+import { renderableCoverImage } from '@/lib/cover-image';
 import { sourcePriceIsFree } from '@/lib/money';
 import { searchTerms } from '@/lib/search-text';
 
@@ -139,6 +140,11 @@ function scrapedShowToListedShow(
   const organizer = eventOrganizer(show);
   return {
     ...listedShow,
+    // Whatever the source printed is only a cover if a browser can load it.
+    // Rows stored before `scrapedCoverImage` started guarding the scrape hold
+    // relative paths, which resolve against dondego.cl and draw the 404 page
+    // into the tile; dropped here, they get the placeholder instead.
+    imageUrl: renderableCoverImage(show.imageUrl),
     category: categories[0] ?? 'otros',
     categories,
     organizer: organizer ? { name: organizer } : null,

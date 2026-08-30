@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { hasDirectLink } from '@/lib/data/showQuery';
+import { scrapedCoverImage } from '@/lib/cover-image';
 import { amountToMinorUnits } from '@/lib/money';
 import {
   MONTHS_ES,
@@ -38,6 +39,7 @@ import { culturalLasCondesScraper } from '@/lib/scrapers/culturalLasCondes';
 import { eventbriteScraper } from '@/lib/scrapers/eventbrite';
 import { feverScraper } from '@/lib/scrapers/fever';
 import { icalScraper } from '@/lib/scrapers/ical';
+import { meetupScraper } from '@/lib/scrapers/meetup';
 import { puntoTicketScraper } from '@/lib/scrapers/puntoticket';
 import { ticketmasterScraper } from '@/lib/scrapers/ticketmaster';
 import type { ScrapedShow, TheaterScraper } from '@/lib/scrapers/types';
@@ -1250,6 +1252,9 @@ export const SCRAPERS: Record<string, TheaterScraper> = {
   culturallascondes: culturalLasCondesScraper,
   eventbrite: eventbriteScraper,
   fever: feverScraper,
+  // Meetup is the exception in this block: its markup is fine, its artwork is
+  // not — see the file for the per-event cover fetch.
+  meetup: meetupScraper,
   // Not a site but a format: any venue whose calendar plugin exposes .ics.
   ical: icalScraper,
   jsonld: genericJsonLdScraper,
@@ -1436,6 +1441,10 @@ async function scrapeOne(
           skippedLinkless++;
           continue;
         }
+        // Every adapter's cover is normalised here rather than in each parser:
+        // this is the one place a scraped image becomes a stored one, and the
+        // event's own page is the base a relative path has to resolve against.
+        const imageUrl = scrapedCoverImage(s.imageUrl, sourceUrl);
         // Nothing reaches a Show row without its price being checked against
         // the wording the source printed. See lib/scrapers/priceAudit.ts.
         const price = auditScrapedPrice(s);
@@ -1457,7 +1466,7 @@ async function scrapeOne(
             priceCents: price.priceCents,
             currency: s.currency ?? 'CLP',
             sourceUrl,
-            imageUrl: s.imageUrl ?? null,
+            imageUrl,
             firstSeenAt: now,
             lastSeenAt: now,
             isActive: true,
@@ -1473,7 +1482,7 @@ async function scrapeOne(
             priceCents: price.priceCents,
             currency: s.currency ?? 'CLP',
             sourceUrl,
-            imageUrl: s.imageUrl ?? null,
+            imageUrl,
             lastSeenAt: now,
             isActive: true,
           },

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { errorHandler } from '@/lib/api-error';
 import { formatPriceLabel, sourcePriceIsFree } from '@/lib/money';
+import { renderableCoverImage } from '@/lib/cover-image';
 
 // Scraped show detail. The CTA is always the original sourceUrl (opened in a
 // browser/custom tab); scraped events never enter DondeGO checkout, so this
@@ -38,7 +39,9 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
         endsAt: show.endsAt?.toISOString() ?? null,
         venueName: show.venue ?? show.theater.name,
         city: show.theater.city,
-        imageUrl: show.imageUrl,
+        // Only a cover the app can actually fetch: a relative path a source
+        // printed means nothing off that source's own site. See lib/cover-image.
+        imageUrl: renderableCoverImage(show.imageUrl),
         categories: show.categories.length > 0 ? show.categories : ['otros'],
         isFree,
         priceText: priceText || null,
