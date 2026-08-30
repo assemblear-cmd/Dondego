@@ -9,20 +9,33 @@ import type { Locale } from '@/i18n/config';
 export type CategoryMenuItem = {
   href: string;
   label: string;
-  count: number;
+  /** Absent when the collection behind the link is counted per reader. */
+  count?: number;
+};
+
+/** One labelled block inside the panel: the idea list, then the categories. */
+export type CategoryMenuGroup = {
+  title: string;
+  items: CategoryMenuItem[];
 };
 
 // Two words, kept next to the component that says them rather than in the page
 // dictionary — the same arrangement HeaderCalendarPicker uses for its own.
 const COPY: Record<Locale, { more: string; all: string }> = {
-  es: { more: 'Más', all: 'Todas las categorías' },
-  en: { more: 'More', all: 'All categories' },
+  es: { more: 'Más', all: 'Categorías e ideas para salir' },
+  en: { more: 'More', all: 'Categories and ideas for going out' },
 };
 
 /** Where the open panel hangs, in page coordinates. */
 type Anchor = { top: number; right: number };
 
-export function CategoryMoreMenu({ items, locale }: { items: CategoryMenuItem[]; locale: Locale }) {
+export function CategoryMoreMenu({
+  groups,
+  locale,
+}: {
+  groups: CategoryMenuGroup[];
+  locale: Locale;
+}) {
   const copy = COPY[locale] ?? COPY.es;
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -64,7 +77,8 @@ export function CategoryMoreMenu({ items, locale }: { items: CategoryMenuItem[];
     };
   }, [anchor]);
 
-  if (items.length === 0) return null;
+  const filled = groups.filter((group) => group.items.length > 0);
+  if (filled.length === 0) return null;
 
   function toggle() {
     if (anchor) {
@@ -104,26 +118,35 @@ export function CategoryMoreMenu({ items, locale }: { items: CategoryMenuItem[];
             role="menu"
             aria-label={copy.all}
             style={{ top: anchor.top, right: anchor.right }}
-            className="absolute z-50 max-h-[70vh] w-[min(92vw,22rem)] overflow-y-auto rounded-xl border border-black/10 bg-white p-2 text-[#1E0A3C] shadow-[0_18px_50px_rgba(30,10,60,0.22)] dark:border-white/10 dark:bg-neutral-950 dark:text-white"
+            className="absolute z-50 max-h-[70vh] w-[min(94vw,30rem)] overflow-y-auto rounded-xl border border-black/10 bg-white p-2 text-[#1E0A3C] shadow-[0_18px_50px_rgba(30,10,60,0.22)] dark:border-white/10 dark:bg-neutral-950 dark:text-white"
           >
-            <ul className="m-0 grid list-none grid-cols-2 gap-1 p-0">
-              {items.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    role="menuitem"
-                    onClick={() => setAnchor(null)}
-                    className={clsx(
-                      'flex items-baseline justify-between gap-2 rounded-lg px-3 py-2 text-sm font-bold uppercase tracking-wide no-underline',
-                      'text-[#1E0A3C] hover:bg-[#F8F7FA] hover:text-coral dark:text-white dark:hover:bg-white/10'
-                    )}
-                  >
-                    <span className="truncate">{item.label}</span>
-                    <span className="font-normal opacity-60">{item.count}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            {filled.map((group) => (
+              <section key={group.title} className="mb-2 last:mb-0">
+                <h2 className="px-3 pb-1 pt-2 text-[0.6875rem] font-bold uppercase tracking-widest opacity-50">
+                  {group.title}
+                </h2>
+                <ul className="m-0 grid list-none grid-cols-2 gap-1 p-0">
+                  {group.items.map((item) => (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        role="menuitem"
+                        onClick={() => setAnchor(null)}
+                        className={clsx(
+                          'flex items-baseline justify-between gap-2 rounded-lg px-3 py-2 text-sm font-bold uppercase no-underline',
+                          'text-[#1E0A3C] hover:bg-[#F8F7FA] hover:text-coral dark:text-white dark:hover:bg-white/10'
+                        )}
+                      >
+                        <span className="truncate">{item.label}</span>
+                        {item.count !== undefined && (
+                          <span className="font-normal opacity-60">{item.count}</span>
+                        )}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
           </div>,
           document.body
         )}

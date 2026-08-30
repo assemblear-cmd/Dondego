@@ -10,6 +10,14 @@ import { fireEvent, render, screen } from '@testing-library/react';
 const { useSession } = vi.hoisted(() => ({ useSession: vi.fn() }));
 
 vi.mock('@/components/layout/useSession', () => ({ useSession, clearSessionCache: vi.fn() }));
+// The drawer's second block is built from the live catalogue; the header test
+// is about the doors, not the listings, so it gets a fixed pair of them.
+vi.mock('@/lib/data/navSections', () => ({
+  getBrowseNav: async () => ({
+    vibes: [{ href: '/calendario?vibe=gratis', label: 'Free', count: 7 }],
+    categories: [{ href: '/calendario?category=concierto', label: 'Concert', count: 12 }],
+  }),
+}));
 // The header and the auth form both mount client components that reach for the
 // router and the query string, neither of which exists outside a real render.
 vi.mock('next/navigation', () => ({
@@ -57,7 +65,7 @@ import { getDictionary } from '@/i18n/config';
 const authCopy = getDictionary('en').auth;
 
 // The locale is a route param now, so it is handed in rather than mocked.
-const header = () => renderToStaticMarkup(Header({ locale: 'en' }));
+const header = async () => renderToStaticMarkup(await Header({ locale: 'en' }));
 
 describe('header for a logged-out visitor', () => {
   beforeEach(() => {
@@ -65,8 +73,8 @@ describe('header for a logged-out visitor', () => {
     useSession.mockReturnValue(null);
   });
 
-  it('offers Create event and Log in, and nothing else to sign up with', () => {
-    const html = header();
+  it('offers Create event and Log in, and nothing else to sign up with', async () => {
+    const html = await header();
 
     expect(html).toContain('Create event');
     expect(html).toContain('Log in');
@@ -74,15 +82,15 @@ describe('header for a logged-out visitor', () => {
     expect(html).not.toContain('href="/register"');
   });
 
-  it('sends both doors to the pages that own them', () => {
-    const html = header();
+  it('sends both doors to the pages that own them', async () => {
+    const html = await header();
 
     expect(html).toContain('href="/login"');
     expect(html).toContain('href="/organizer/events/new"');
   });
 
-  it('gives the mobile search the space between the logo and burger', () => {
-    const { container } = render(Header({ locale: 'en' }));
+  it('gives the mobile search the space between the logo and burger', async () => {
+    const { container } = render(await Header({ locale: 'en' }));
     const mobileBar = container.querySelector('div[class*="sm:hidden"]');
 
     expect(mobileBar).not.toBeNull();
@@ -94,23 +102,62 @@ describe('header for a logged-out visitor', () => {
     expect(mobileBar?.querySelector('form')).toHaveClass('flex-1');
   });
 
-  it('moves language and calendar controls into the minimalist mobile menu', () => {
-    const html = header();
+  it('moves language and calendar controls into the minimalist mobile menu', async () => {
+    const html = await header();
     const mobileMenu = html.match(/<nav aria-label="Mobile menu"[^>]*>(.*?)<\/nav>/)?.[1];
 
     expect(mobileMenu).toBeDefined();
-    expect(mobileMenu?.match(/<a /g)).toHaveLength(4);
     expect(mobileMenu).toContain('href="/login"');
-    expect(mobileMenu).toContain('href="/organizer/events"');
-    expect(mobileMenu).toContain('href="/organizer/events/new"');
-    expect(mobileMenu).toContain('href="mailto:admin@dondego.cl"');
+    // Creating an event and writing to us are errands, not ways into the
+    // catalogue, so the drawer no longer carries either.
+    expect(mobileMenu).not.toContain('href="/organizer/events/new"');
+    expect(mobileMenu).not.toContain('mailto:admin@dondego.cl');
     expect(mobileMenu).toContain('Idioma / Language');
     expect(mobileMenu).toContain('Calendar');
+    // Language, calendar and theme are icons only, so none of them spends a
+    // row on a caption.
+    expect(mobileMenu).toContain('data-header-theme-toggle="true"');
+    expect(mobileMenu).not.toContain('>Language<');
+  });
+
+  // Two account doors and no more: the coral one logs the visitor in, and the
+  // outlined one beside it leads to the events they organize.
+  it('offers a logged-out visitor Log in and My events, side by side', async () => {
+    const html = renderToStaticMarkup(await Header({ locale: 'en' }));
+    const mobileMenu = html.match(/<nav aria-label="Mobile menu"[^>]*>(.*?)<\/nav>/)?.[1] ?? '';
+
+    expect(mobileMenu).toContain('href="/organizer/events"');
+    expect(mobileMenu).toContain('href="/login"');
+    expect(mobileMenu.indexOf('href="/organizer/events"')).toBeLessThan(
+      mobileMenu.indexOf('href="/login"')
+    );
+    // The second door is an outline, not a second coral slab.
+    expect(mobileMenu).toContain('rounded-full border border-ink/40');
+  });
+
+  // The drawer used to be one column in which "Log in" and "Theater" read as
+  // the same kind of thing.
+  it('splits the drawer into the reader\'s own controls and the catalogue', async () => {
+    const html = renderToStaticMarkup(await Header({ locale: 'en' }));
+    const mobileMenu = html.match(/<nav aria-label="Mobile menu"[^>]*>(.*?)<\/nav>/)?.[1] ?? '';
+
+    expect(mobileMenu).toContain('Ideas for going out');
+    expect(mobileMenu).toContain('Categories');
+    expect(mobileMenu).toContain('href="/calendario?vibe=gratis"');
+    expect(mobileMenu).toContain('href="/calendario?category=concierto"');
+    // The settings strip is a single compact row above the catalogue, so the
+    // ideas — what the drawer is mostly for — start straight after it.
+    expect(mobileMenu.indexOf('href="/login"')).toBeLessThan(
+      mobileMenu.indexOf('Ideas for going out')
+    );
+    expect(mobileMenu.indexOf('Ideas for going out')).toBeLessThan(
+      mobileMenu.indexOf('Categories')
+    );
   });
 });
 
 describe('mobile menu for a logged-in visitor', () => {
-  it('identifies the account and offers Log out instead of Log in', () => {
+  it('identifies the account and offers Log out instead of Log in', async () => {
     useSession.mockReturnValue({
       id: 'user-1',
       name: 'Jane Smith',
@@ -118,7 +165,7 @@ describe('mobile menu for a logged-in visitor', () => {
       role: 'visitor',
     });
 
-    const html = header();
+    const html = await header();
     const mobileMenu = html.match(/<nav aria-label="Mobile menu"[^>]*>(.*?)<\/nav>/)?.[1];
 
     expect(mobileMenu).toContain('Jane Smith');
@@ -126,6 +173,9 @@ describe('mobile menu for a logged-in visitor', () => {
     expect(mobileMenu).toContain('action="/api/auth/logout"');
     expect(mobileMenu).toContain('Log out');
     expect(mobileMenu).not.toContain('href="/login"');
+    // The single account button now leads to the console instead.
+    expect(mobileMenu).toContain('href="/organizer/events"');
+    expect(mobileMenu).toContain('My events');
   });
 });
 
@@ -139,8 +189,8 @@ describe('header for an administrator', () => {
     });
   });
 
-  it('keeps the account links legible in dark mode and removes both calendar controls', () => {
-    const html = header();
+  it('keeps the account links legible in dark mode and removes both calendar controls', async () => {
+    const html = await header();
 
     expect(html).toContain('dark:text-[#F4F2F8]');
     expect(html.match(/data-header-contrast="true"/g)).toHaveLength(3);
@@ -154,22 +204,28 @@ describe('header for an administrator', () => {
 });
 
 describe('mobile menu navigation', () => {
+  // The admin case above leaves its session on the shared mock, and an admin's
+  // drawer carries no catalogue block — which is the half this test clicks.
+  beforeEach(() => {
+    useSession.mockReturnValue(null);
+  });
+
   it('closes the drawer when a menu link is selected', () => {
     render(
       <MobileMenu
         label="Menu"
-        items={[{ label: 'Calendar', href: '/calendario' }]}
+        accountCopy={{ login: 'Log in', myEvents: 'My events', dashboard: 'Dashboard' }}
+        browseSections={[{ title: 'Ideas', items: [{ label: 'Tonight', href: '/calendario' }] }]}
         logoutLabel="Log out"
         locale="en"
         calendarLabel="Calendar"
-        languageLabel="Language"
-        loginLabel="Log in"
+        themeCopy={getDictionary('en').theme}
       />
     );
 
     const details = screen.getByLabelText('Menu').closest('details');
     details?.setAttribute('open', '');
-    const link = screen.getByRole('link', { name: 'Calendar' });
+    const link = screen.getByRole('link', { name: 'Tonight' });
     link.addEventListener('click', (event) => event.preventDefault());
     fireEvent.click(link);
 

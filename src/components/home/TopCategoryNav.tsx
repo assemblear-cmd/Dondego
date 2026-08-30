@@ -2,8 +2,9 @@ import Link from 'next/link';
 import clsx from 'clsx';
 import { Container } from '@/components/ui';
 import { CategoryMoreMenu } from '@/components/home/CategoryMoreMenu';
-import { eventCategoryLabel, getHomeNav } from '@/i18n/homeNav';
+import { eventCategoryLabel, getHomeNav, navSectionTitles } from '@/i18n/homeNav';
 import { getEventCategoryCounts } from '@/lib/data/categoryCounts';
+import { getCategoryNavLinks, getVibeNavLinks } from '@/lib/data/navSections';
 import type { Locale } from '@/i18n/config';
 
 // The navigation strip at the very top of the homepage (afisha-style),
@@ -12,7 +13,14 @@ import type { Locale } from '@/i18n/config';
 // sit in a second strip below it now live only in the mobile menu.
 export async function TopCategoryNav({ locale }: { locale: Locale }) {
   const nav = getHomeNav(locale);
-  const categories = await getEventCategoryCounts();
+  const sections = navSectionTitles(locale);
+  // The same categories twice over: the strip prints every one of them, while
+  // the panel leaves out the one an idea above it already carries.
+  const [categories, vibes, categoryLinks] = await Promise.all([
+    getEventCategoryCounts(),
+    getVibeNavLinks(locale),
+    getCategoryNavLinks(locale),
+  ]);
 
   return (
     <div className="border-b border-[#E7E2EF] text-base font-bold uppercase tracking-wide sm:text-xs">
@@ -44,13 +52,17 @@ export async function TopCategoryNav({ locale }: { locale: Locale }) {
                 </Link>
               ))}
 
+              {/* More opens both ways into the catalogue at once: the ideas
+                  ("Gratis", "Cita perfecta", "Con niños" — see
+                  lib/event-vibes.ts) above the categories the strip itself is
+                  made of. They lead because a reader deciding what to do
+                  tonight is not looking for a genre. */}
               <CategoryMoreMenu
                 locale={locale}
-                items={categories.map(({ category, count }) => ({
-                  href: `/calendario?category=${category}`,
-                  label: eventCategoryLabel(locale, category),
-                  count,
-                }))}
+                groups={[
+                  { title: sections.ideas, items: vibes },
+                  { title: sections.browse, items: categoryLinks },
+                ]}
               />
             </nav>
           </Container>

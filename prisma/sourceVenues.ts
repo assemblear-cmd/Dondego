@@ -105,7 +105,7 @@ export const SOURCE_VENUES: SourceVenue[] = [
   { slug: 'eventrid-chile', name: 'Eventrid Chile', website: 'https://www.eventrid.cl/', eventSources: ['https://www.eventrid.cl/'], adapter: null, categories: ['ticketera'] },
   { slug: 'passline-chile', name: 'Passline Chile', website: 'https://www.passline.com/', eventSources: ['https://www.passline.com/'], adapter: null, categories: ['ticketera'] },
   { slug: 'portaldisc-portaltickets', name: 'PortalTickets / PortalDisc', website: 'https://www.portaldisc.com/', eventSources: ['https://www.portaldisc.com/eventos'], adapter: null, categories: ['ticketera', 'plataforma-cultural'] },
-  { slug: 'fever-santiago', name: 'Fever Santiago', website: 'https://feverup.com/es/santiago', eventSources: ['https://feverup.com/es/santiago'], adapter: null, categories: ['ticketera', 'plataforma-cultural'] },
+  { slug: 'fever-santiago', name: 'Fever Santiago', website: 'https://feverup.com/es/santiago', eventSources: ['https://feverup.com/es/santiago/candlelight', 'https://feverup.com/es/santiago'], adapter: 'fever', categories: ['ticketera', 'plataforma-cultural'] },
 
   // Theater, comedy and performing-arts rooms not yet covered above.
   { slug: 'teatro-nescafe-de-las-artes', name: 'Teatro Nescafé de las Artes', website: 'https://www.teatro-nescafe-delasartes.cl/', eventSources: ['https://www.teatro-nescafe-delasartes.cl/'], adapter: null, categories: ['teatro', 'sala-de-conciertos'] },
@@ -133,7 +133,7 @@ export const SOURCE_VENUES: SourceVenue[] = [
 
   // Cultural centers, libraries and municipal cultural agendas.
   { slug: 'matucana-100', name: 'Centro Cultural Matucana 100', website: 'https://www.m100.cl/', eventSources: ['https://www.m100.cl/', 'https://ticketplus.cl/c/m100'], adapter: null, categories: ['centro-cultural', 'teatro', 'sala-de-conciertos', 'cine', 'galeria'] },
-  { slug: 'centro-cultural-la-moneda', name: 'Centro Cultural La Moneda', website: 'https://www.cclm.cl/', eventSources: ['https://www.cclm.cl/'], adapter: null, categories: ['centro-cultural', 'museo', 'cine', 'galeria'] },
+  { slug: 'centro-cultural-la-moneda', name: 'Centro Cultural La Moneda', website: 'https://www.cclm.cl/', eventSources: ['https://www.cclm.cl/actividades-y-talleres/actividades/', 'https://www.cclm.cl/actividades-y-talleres/talleres/'], adapter: 'cclm', categories: ['centro-cultural', 'museo', 'cine', 'galeria'] },
   { slug: 'fundacion-corpartes-ca660', name: 'Centro Cultural CA660 / Fundación CorpArtes', website: 'https://corpartes.cl/', eventSources: ['https://corpartes.cl/', 'https://ticketplus.cl/collections/ca660'], adapter: null, categories: ['centro-cultural', 'teatro', 'sala-de-conciertos', 'galeria'] },
   { slug: 'centro-cultural-estacion-mapocho', name: 'Centro Cultural Estación Mapocho', website: 'https://www.estacionmapocho.cl/', eventSources: ['https://www.estacionmapocho.cl/', 'https://scl.tickethoy.com/lugares/centro-cultural-estacion-mapocho'], adapter: null, categories: ['centro-cultural', 'sala-de-eventos', 'galeria'] },
   { slug: 'centro-cultural-espana-santiago', name: 'Centro Cultural de España en Santiago', website: 'https://ccesantiago.cl/', eventSources: ['https://ccesantiago.cl/programacion/'], adapter: null, categories: ['centro-cultural', 'galeria'] },
@@ -141,7 +141,7 @@ export const SOURCE_VENUES: SourceVenue[] = [
   { slug: 'biblioteca-de-santiago', name: 'Biblioteca de Santiago', website: 'https://www.bibliotecasantiago.cl/', eventSources: ['https://www.bibliotecasantiago.cl/cartelera'], adapter: null, categories: ['biblioteca', 'centro-cultural'] },
   { slug: 'biblioteca-nacional-chile', name: 'Biblioteca Nacional de Chile', website: 'https://www.bibliotecanacional.gob.cl/', eventSources: ['https://www.bibliotecanacional.gob.cl/cartelera'], adapter: null, categories: ['biblioteca', 'centro-cultural', 'edificio'] },
   { slug: 'palacio-pereira', name: 'Palacio Pereira', website: 'https://www.palaciopereira.cl/', eventSources: ['https://www.palaciopereira.cl/'], adapter: null, categories: ['centro-cultural', 'edificio'] },
-  { slug: 'corporacion-cultural-las-condes', name: 'Corporación Cultural Las Condes', website: 'https://agendacultural.culturallascondes.cl/', eventSources: ['https://agendacultural.culturallascondes.cl/', 'https://www.lascondes.cl/vive-las-condes/panorama-mensual/'], adapter: null, categories: ['centro-cultural', 'teatro', 'museo', 'galeria'] },
+  { slug: 'corporacion-cultural-las-condes', name: 'Corporación Cultural Las Condes', website: 'https://www.culturallascondes.cl/', eventSources: ['https://www.culturallascondes.cl/wp-json/wp/v2/posts', 'https://agendacultural.culturallascondes.cl/'], adapter: 'culturallascondes', categories: ['centro-cultural', 'teatro', 'museo', 'galeria'] },
   { slug: 'fundacion-cultural-providencia', name: 'Fundación Cultural de Providencia', website: 'https://culturaprovidencia.cl/', eventSources: ['https://culturaprovidencia.cl/'], adapter: null, categories: ['centro-cultural', 'teatro', 'sala-de-eventos'] },
   { slug: 'centro-cultural-la-reina', name: 'Centro Cultural La Reina', website: 'https://culturalareina.cl/', eventSources: ['https://culturalareina.cl/'], adapter: null, categories: ['centro-cultural', 'teatro', 'cine', 'sala-de-eventos'] },
   { slug: 'centro-cultural-chimkowe', name: 'Centro Cultural Chimkowe', website: 'https://www.chimkowe.cl/', eventSources: ['https://www.chimkowe.cl/'], adapter: null, categories: ['centro-cultural', 'sala-de-eventos', 'sala-de-conciertos'] },
@@ -309,4 +309,13 @@ export const SOURCE_VENUES: SourceVenue[] = [
   { slug: 'songkick-santiago', name: 'Songkick (Santiago metro)', website: 'https://www.songkick.com/metro-areas/27525-chile-santiago', eventSources: ['https://www.songkick.com/metro-areas/27525-chile-santiago'], adapter: null, categories: ['plataforma-cultural'] },
   { slug: 'bandsintown-santiago', name: 'Bandsintown (Santiago)', website: 'https://www.bandsintown.com/c/santiago-chile', eventSources: ['https://www.bandsintown.com/c/santiago-chile'], adapter: null, categories: ['plataforma-cultural'] },
   { slug: 'cooperativa-conciertos', name: 'Cooperativa - Cartelera de conciertos', website: 'https://www.cooperativa.cl/noticias/magazine/musica/shows-en-vivo/', eventSources: ['https://www.cooperativa.cl/noticias/magazine/musica/shows-en-vivo/'], adapter: null, categories: ['plataforma-cultural'] },
+
+  // ---- Aggregators and municipal calendars the 2026-08-29 audit found missing.
+  // Each was reachable and carrying Santiago events the site did not have; see
+  // the adapter file named here for what the source publishes.
+  { slug: 'eventbrite-santiago', name: 'Eventbrite Santiago', website: 'https://www.eventbrite.cl/d/chile--santiago/all-events/', eventSources: ['https://www.eventbrite.cl/d/chile--santiago/all-events/'], adapter: 'eventbrite', categories: ['ticketera', 'plataforma-cultural'] },
+  // Meetup needs no adapter: its search page publishes a JSON-LD array of
+  // Events, which the generic extractor already reads.
+  { slug: 'meetup-santiago', name: 'Meetup Santiago', website: 'https://www.meetup.com/es-es/find/cl--santiago/', eventSources: ['https://www.meetup.com/es-es/find/cl--santiago/'], adapter: null, categories: ['plataforma-cultural', 'oficina'] },
+  { slug: 'municipalidad-lo-barnechea', name: 'Municipalidad de Lo Barnechea', website: 'https://lobarnechea.cl/eventos/', eventSources: ['https://lobarnechea.cl/events.ics'], adapter: 'ical', categories: ['centro-cultural', 'parque', 'centro-deportivo'] },
 ];

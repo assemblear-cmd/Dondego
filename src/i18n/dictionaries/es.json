@@ -16,8 +16,7 @@
     "locationPlaceholder": "Ubicación",
     "searchAria": "Buscar",
     "mobileSearchPlaceholder": "a dónde ir",
-    "menu": "Menú",
-    "contactUs": "Contáctanos"
+    "menu": "Menú"
   },
   "auth": {
     "loginTitle": "Inicia sesión en DondeGO",

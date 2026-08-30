@@ -145,3 +145,41 @@ const EVENT_CATEGORY_LABELS: Record<Locale, Record<string, string>> = {
 export function eventCategoryLabel(locale: Locale, slug: string): string {
   return EVENT_CATEGORY_LABELS[locale]?.[slug] ?? EVENT_CATEGORY_LABELS.es[slug] ?? slug;
 }
+
+// Localized labels for the collections in src/lib/event-vibes.ts — the "what
+// kind of evening is this" menu that sits above the category list. Kept here
+// with the rest of the navigation wording rather than in the shared
+// dictionaries, for the same reason as the strings above.
+const EVENT_VIBE_LABELS: Record<Locale, Record<string, string>> = {
+  es: {
+    gratis: 'Gratis',
+    'menos-de-10000': 'Menos de $10.000',
+    'cita-perfecta': 'Cita perfecta',
+    gastronomia: 'Gastronomía',
+    intelectual: 'Intelectual',
+    'con-ninos': 'Con niños',
+  },
+  en: {
+    gratis: 'Free',
+    'menos-de-10000': 'Under $10,000',
+    'cita-perfecta': 'Perfect date',
+    gastronomia: 'Food & drink',
+    intelectual: 'Intellectual',
+    'con-ninos': 'With kids',
+  },
+};
+
+export function eventVibeLabel(locale: Locale, slug: string): string {
+  return EVENT_VIBE_LABELS[locale]?.[slug] ?? EVENT_VIBE_LABELS.es[slug] ?? slug;
+}
+
+// Headings for the two catalogue blocks the menus are split into. The reader's
+// own controls need no heading: in the drawer they are a single icon strip.
+const NAV_SECTION_TITLES: Record<Locale, { browse: string; ideas: string }> = {
+  es: { browse: 'Categorías', ideas: 'Ideas para salir' },
+  en: { browse: 'Categories', ideas: 'Ideas for going out' },
+};
+
+export function navSectionTitles(locale: Locale) {
+  return NAV_SECTION_TITLES[locale] ?? NAV_SECTION_TITLES.es;
+}

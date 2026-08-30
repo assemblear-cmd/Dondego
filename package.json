@@ -22,6 +22,7 @@
     "db:cleanup-events": "tsx prisma/cleanup-events.ts",
     "db:fix-clp-prices": "tsx prisma/fix-clp-prices.ts",
     "db:sources-health": "tsx prisma/sources-health.ts",
+    "db:import-listed-events": "tsx prisma/import-listed-events.ts",
     "db:recategorize": "tsx prisma/recategorize-shows.ts",
     "db:audit-weekend": "tsx prisma/audit-weekend.ts",
     "telegram:post": "tsx prisma/telegram-post.ts",

@@ -22,6 +22,12 @@ export type ListedShow = {
   id: string;
   title: string;
   startsAt: Date | null;
+  /**
+   * When the run finishes, for the listings that carry it. A month-long
+   * exhibition and a one-night concert both have a `startsAt`; only this tells
+   * them apart, which is what the "last chance" collection is about.
+   */
+  endsAt?: Date | null;
   venue: string | null;
   category: string;
   categories: string[];
@@ -151,6 +157,7 @@ function organizerEventToListedShow(event: {
   id: string;
   title: string;
   startsAt: Date;
+  endsAt?: Date | null;
   venue: string;
   category: string;
   description: string;
@@ -173,6 +180,7 @@ function organizerEventToListedShow(event: {
     id: event.id,
     title: event.title,
     startsAt: event.startsAt,
+    endsAt: event.endsAt ?? null,
     venue: event.venue,
     category: categories[0],
     categories,
@@ -256,6 +264,7 @@ async function getPublishedOrganizerEvents(options: {
       title: true,
       description: true,
       startsAt: true,
+      endsAt: true,
       venue: true,
       category: true,
       coverImage: true,
@@ -292,6 +301,7 @@ async function loadUpcomingShows() {
         title: true,
         description: true,
         startsAt: true,
+        endsAt: true,
         venue: true,
         category: true,
         categories: true,
@@ -346,6 +356,7 @@ async function loadCalendarShows(category?: EventCategory) {
         title: true,
         description: true,
         startsAt: true,
+        endsAt: true,
         venue: true,
         category: true,
         categories: true,
@@ -396,6 +407,7 @@ async function loadWeekendShows(category?: EventCategory) {
         title: true,
         description: true,
         startsAt: true,
+        endsAt: true,
         venue: true,
         category: true,
         categories: true,
@@ -570,6 +582,7 @@ async function loadListedShows(params: ShowSearchParams): Promise<ListedShow[]> 
         title: true,
         description: true,
         startsAt: true,
+        endsAt: true,
         venue: true,
         category: true,
         categories: true,

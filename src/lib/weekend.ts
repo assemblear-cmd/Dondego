@@ -91,3 +91,16 @@ export function weekendDateRange(): { start: Date; endExclusive: Date } {
   const { start, end } = weekendWindow();
   return { start: dateKeyRange(start).start, endExclusive: dateKeyRange(end).endExclusive };
 }
+
+/**
+ * The hour of the day in Santiago (0–23) at `date`. Read from the display zone
+ * rather than the server's, so "tonight" means tonight where the events are.
+ */
+export function santiagoHour(date: Date): number {
+  const value = new Intl.DateTimeFormat('en-GB', {
+    timeZone: DISPLAY_TZ,
+    hour: '2-digit',
+    hourCycle: 'h23',
+  }).format(date);
+  return Number(value);
+}

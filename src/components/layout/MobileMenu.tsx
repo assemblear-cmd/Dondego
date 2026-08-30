@@ -3,12 +3,22 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
-import type { Locale } from '@/i18n/config';
+import type { Dictionary, Locale } from '@/i18n/config';
 import { HeaderCalendarPicker } from './HeaderCalendarPicker';
-import { useSession } from './useSession';
 import { LanguageMenu } from './LanguageMenu';
+import { useSession } from './useSession';
+import { ThemeToggle } from './ThemeToggle';
 
 type MenuItem = { label: string; href: string };
+
+/** A labelled block of catalogue links: the ideas list, then the categories. */
+export type MenuSection = { title: string; items: MenuItem[] };
+
+// The three settings at the top are icons only — a flag, a calendar, a moon —
+// so the whole strip costs one row instead of three, and the ideas start above
+// the fold.
+const ICON_BUTTON =
+  'grid h-10 w-10 shrink-0 place-items-center rounded-full border border-ink/15 bg-ink/5 text-ink transition hover:border-coral hover:text-coral';
 
 function MenuIcon() {
   return (
@@ -20,31 +30,56 @@ function MenuIcon() {
   );
 }
 
+function SectionHeading({ children }: { children: React.ReactNode }) {
+  return (
+    <h2 className="pb-2 pt-4 text-xs font-bold uppercase tracking-widest text-muted">{children}</h2>
+  );
+}
+
+// The drawer is split in two: a compact strip of the reader's own controls, and
+// the catalogue, which is what the drawer is mostly for. Everything that is not
+// a way into the catalogue or into the reader's own account has been taken out
+// of it — the strip used to carry create-event and contact-us rows that pushed
+// the ideas off a phone screen.
 export function MobileMenu({
   label,
-  items,
+  accountCopy,
+  browseSections = [],
   logoutLabel,
   locale,
   calendarLabel,
-  languageLabel,
-  loginLabel,
+  themeCopy,
 }: {
   label: string;
-  items: MenuItem[];
+  /** Labels for the account doors; which one is shown depends on the session. */
+  accountCopy: { login: string; myEvents: string; dashboard: string };
+  browseSections?: MenuSection[];
   logoutLabel: string;
   locale: Locale;
   calendarLabel: string;
-  languageLabel: string;
-  /** Prepended to the list while nobody is signed in. */
-  loginLabel: string;
+  themeCopy: Dictionary['theme'];
 }) {
-  // Asked for in the browser rather than handed down from the server: the
-  // header lives in the root layout, and a cookie read there would make every
-  // page dynamic. `useSession` shares one request with the desktop nav.
+  // Who is signed in is asked for from the browser: the header sits in the root
+  // layout, and a cookie read there would make every page in the app dynamic.
   const user = useSession();
-  // An admin console carries its own date tools, so the picker is for readers.
-  const showCalendar = user?.role !== 'admin';
-  const entries = user ? items : [{ label: loginLabel, href: '/login' }, ...items];
+  const admin = user?.role === 'admin';
+  // One account door in the drawer, not two: a visitor gets "log in", and a
+  // signed-in reader gets the console that "log in" would have led to anyway.
+  const primaryAction: MenuItem = user
+    ? {
+        label: admin ? accountCopy.dashboard : accountCopy.myEvents,
+        href: admin ? '/admin' : '/organizer/events',
+      }
+    : { label: accountCopy.login, href: '/login' };
+  // A visitor gets the organizer's door as a second, quieter button: the
+  // primary one is "log in", and once signed in the primary one is this.
+  const secondaryAction: MenuItem | null = user
+    ? null
+    : { label: accountCopy.myEvents, href: '/organizer/events' };
+  // An admin's header carries no calendar controls, and no catalogue block.
+  const showCalendar = !admin;
+  const sections = admin ? [] : browseSections;
+
   const detailsRef = useRef<HTMLDetailsElement>(null);
   const pathname = usePathname();
   const close = () => detailsRef.current?.removeAttribute('open');
@@ -61,44 +96,84 @@ export function MobileMenu({
       >
         <MenuIcon />
       </summary>
-      <div className="fixed left-0 right-0 top-16 z-50 min-h-[calc(100dvh-4rem)] bg-card text-ink shadow-2xl">
-        <nav aria-label="Mobile menu" className="px-6 py-8">
+      <div className="fixed left-0 right-0 top-16 z-50 max-h-[calc(100dvh-4rem)] min-h-[calc(100dvh-4rem)] overflow-y-auto bg-card text-ink shadow-2xl">
+        <nav aria-label="Mobile menu" className="px-6 pb-12 pt-3">
+          {/* Two rows, not one wrapped one: the icons and the account doors
+              never fit on a phone line together, and wrapping them left the
+              buttons hanging off the right edge under the icons. Each row
+              starts at the drawer's left margin, and the doors share the row
+              evenly so their edges line up with the catalogue below. */}
+          <div className="flex flex-col gap-3 border-b border-ink/15 pb-3">
+            <div className="flex items-center gap-2">
+              <LanguageMenu current={locale} buttonClassName={ICON_BUTTON} align="start" />
+              {showCalendar && (
+                <HeaderCalendarPicker
+                  label={calendarLabel}
+                  locale={locale}
+                  buttonClassName={ICON_BUTTON}
+                />
+              )}
+              <ThemeToggle copy={themeCopy} className={ICON_BUTTON} />
+            </div>
+            <div className="flex items-center gap-2">
+              {secondaryAction && (
+                <Link
+                  href={secondaryAction.href}
+                  onClick={close}
+                  className="flex-1 basis-0 rounded-full border border-ink/40 px-3.5 py-2 text-center text-sm font-semibold lowercase tracking-tight text-ink no-underline transition hover:border-coral hover:text-coral"
+                >
+                  {secondaryAction.label}
+                </Link>
+              )}
+              <Link
+                href={primaryAction.href}
+                onClick={close}
+                className="flex-1 basis-0 rounded-full bg-coral px-3.5 py-2 text-center text-sm font-semibold lowercase tracking-tight text-white no-underline transition hover:bg-coral-dark"
+              >
+                {primaryAction.label}
+              </Link>
+            </div>
+          </div>
+
+          {/* Signing out is the one account chore left in the drawer, so it
+              rides in a thin row of its own beside the reader's name. */}
           {user && (
-            <div className="border-b border-ink/15 pb-5">
-              <p className="font-semibold text-ink">{user.name}</p>
-              <p className="mt-1 break-all text-sm text-muted">{user.email}</p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-ink/15 py-2.5 text-sm font-medium lowercase tracking-tight text-muted">
+              <form action="/api/auth/logout" method="post" className="contents">
+                <button type="submit" className="text-muted transition hover:text-coral">
+                  {logoutLabel}
+                </button>
+              </form>
+              <span className="ml-auto min-w-0 truncate text-xs normal-case text-muted/80">
+                {user.name} · {user.email}
+              </span>
             </div>
           )}
-          <LanguageMenu
-            current={locale}
-            label={languageLabel}
-            buttonClassName="flex w-full items-center gap-3 border-b border-ink/15 py-5 text-left text-lg font-medium lowercase tracking-tight text-ink transition hover:bg-ink hover:px-4 hover:text-card"
-          />
-          {showCalendar && (
-            <HeaderCalendarPicker
-              label={calendarLabel}
-              locale={locale}
-              showLabel
-              buttonClassName="flex w-full items-center gap-3 border-b border-ink/15 py-5 text-left text-lg font-medium lowercase tracking-tight text-ink transition hover:bg-ink hover:px-4 hover:text-card"
-            />
-          )}
-          {entries.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={close}
-              className="block border-b border-ink/15 py-5 text-lg font-medium lowercase tracking-tight text-ink no-underline transition hover:bg-ink hover:px-4 hover:text-card"
-            >
-              {item.label}
-            </Link>
-          ))}
-          {user && (
-            <form action="/api/auth/logout" method="post">
-              <button type="submit" className="w-full border-b border-ink/15 py-5 text-left text-lg font-medium lowercase tracking-tight text-ink transition hover:bg-ink hover:px-4 hover:text-card">
-                {logoutLabel}
-              </button>
-            </form>
-          )}
+
+          {/* Two columns and a smaller row: the catalogue block is thirty-odd
+              links, and at the size of a settings row it would run off the
+              bottom of a phone screen. The tallies are gone — they made every
+              row a two-part line to read where a name is enough. */}
+          {sections
+            .filter((section) => section.items.length > 0)
+            .map((section) => (
+              <div key={section.title}>
+                <SectionHeading>{section.title}</SectionHeading>
+                <ul className="m-0 grid list-none grid-cols-2 gap-x-3 p-0">
+                  {section.items.map((item) => (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        onClick={close}
+                        className="block truncate border-b border-ink/10 py-3 text-sm font-light uppercase tracking-wide text-ink no-underline transition hover:text-coral"
+                      >
+                        {item.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
         </nav>
       </div>
     </details>

@@ -1,7 +1,10 @@
 import Link from 'next/link';
 import { Container } from '@/components/ui';
 import { getDictionary, type Locale } from '@/i18n/config';
+import { navSectionTitles } from '@/i18n/homeNav';
+import { getBrowseNav } from '@/lib/data/navSections';
 import { LanguageMenu } from './LanguageMenu';
+import { HeaderCalendarPicker } from './HeaderCalendarPicker';
 import { ThemeToggle } from './ThemeToggle';
 import { MobileMenu } from './MobileMenu';
 import { HeaderAccount } from './HeaderAccount';
@@ -27,15 +30,21 @@ function SearchIcon({ className }: { className?: string }) {
 }
 
 // The locale arrives from the route segment rather than from a cookie, and who
-// is signed in is asked for by `HeaderAccount` in the browser. Between them the
-// header reads no per-visitor state during the render, which is what lets the
-// public pages underneath it be generated once and served from the edge.
-export function Header({ locale }: { locale: Locale }) {
+// is signed in is asked for in the browser by `HeaderAccount` and `MobileMenu`.
+// Between them the header reads no per-visitor state while it renders, which is
+// what lets the public pages underneath it be generated once and cached.
+export async function Header({ locale }: { locale: Locale }) {
   const t = getDictionary(locale).nav;
-  const mobileMenuItems = [
-    { label: t.myEvents, href: '/organizer/events' },
-    { label: t.createEvent, href: '/organizer/events/new' },
-    { label: t.contactUs, href: 'mailto:admin@dondego.cl' },
+  const sections = navSectionTitles(locale);
+  // The catalogue block of the mobile drawer. It used to be skipped for admins,
+  // whose header carries no browse controls; the drawer still hides it from
+  // them, but the read happens either way now because whether the reader is an
+  // admin is no longer known here. It is a cached listing query, and there are
+  // a handful of admins.
+  const browse = await getBrowseNav(locale);
+  const browseSections = [
+    { title: sections.ideas, items: browse.vibes },
+    { title: sections.browse, items: browse.categories },
   ];
 
   return (
@@ -98,12 +107,12 @@ export function Header({ locale }: { locale: Locale }) {
             </form>
             <MobileMenu
               label={t.menu}
-              items={mobileMenuItems}
+              accountCopy={{ login: t.login, myEvents: t.myEvents, dashboard: t.dashboard }}
+              browseSections={browseSections}
               logoutLabel={t.logout}
               locale={locale}
               calendarLabel={t.calendar}
-              languageLabel={t.language}
-              loginLabel={t.login}
+              themeCopy={getDictionary(locale).theme}
             />
           </div>
 
