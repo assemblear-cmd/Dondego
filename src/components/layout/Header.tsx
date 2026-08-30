@@ -1,13 +1,10 @@
 import Link from 'next/link';
-import { getCurrentUser } from '@/lib/auth';
-import { isAdmin } from '@/lib/authz';
-import { Container, LinkButton } from '@/components/ui';
-import { getLocale } from '@/i18n/getLocale';
-import { getDictionary } from '@/i18n/config';
+import { Container } from '@/components/ui';
+import { getDictionary, type Locale } from '@/i18n/config';
 import { LanguageMenu } from './LanguageMenu';
-import { HeaderCalendarPicker } from './HeaderCalendarPicker';
 import { ThemeToggle } from './ThemeToggle';
 import { MobileMenu } from './MobileMenu';
+import { HeaderAccount } from './HeaderAccount';
 
 function SearchIcon({ className }: { className?: string }) {
   return (
@@ -29,13 +26,13 @@ function SearchIcon({ className }: { className?: string }) {
   );
 }
 
-export async function Header() {
-  const user = await getCurrentUser();
-  const admin = isAdmin(user);
-  const locale = getLocale();
+// The locale arrives from the route segment rather than from a cookie, and who
+// is signed in is asked for by `HeaderAccount` in the browser. Between them the
+// header reads no per-visitor state during the render, which is what lets the
+// public pages underneath it be generated once and served from the edge.
+export function Header({ locale }: { locale: Locale }) {
   const t = getDictionary(locale).nav;
   const mobileMenuItems = [
-    ...(!user ? [{ label: t.login, href: '/login' }] : []),
     { label: t.myEvents, href: '/organizer/events' },
     { label: t.createEvent, href: '/organizer/events/new' },
     { label: t.contactUs, href: 'mailto:admin@dondego.cl' },
@@ -102,68 +99,27 @@ export async function Header() {
             <MobileMenu
               label={t.menu}
               items={mobileMenuItems}
-              user={user ? { name: user.name, email: user.email } : null}
               logoutLabel={t.logout}
               locale={locale}
               calendarLabel={t.calendar}
               languageLabel={t.language}
-              showCalendar={!admin}
+              loginLabel={t.login}
             />
           </div>
 
           {/* Nav */}
           <nav className="ml-auto hidden items-center gap-3 sm:flex sm:gap-5">
-            {!admin && (
-              <HeaderCalendarPicker className="hidden sm:block" label={t.calendar} locale={locale} />
-            )}
-            {user ? (
-              <>
-                {/* Tickets the visitor bought are a tab inside the console the
-                    button below opens — "My events" for an organizer, the
-                    admin console for an admin — so the bar carries one door
-                    per person instead of two. */}
-                {admin ? (
-                  <LinkButton href="/admin" variant="primary" size="sm">
-                    {t.dashboard}
-                  </LinkButton>
-                ) : (
-                  <>
-                    <Link
-                      href="/organizer/events/new"
-                      className="hidden text-sm font-medium text-[#1E0A3C] no-underline transition hover:text-coral dark:text-[#F4F2F8] md:inline"
-                    >
-                      {t.createEvent}
-                    </Link>
-                    <LinkButton href="/organizer/events" variant="primary" size="sm">
-                      {t.myEvents}
-                    </LinkButton>
-                  </>
-                )}
-                <form action="/api/auth/logout" method="post">
-                  <button
-                    type="submit"
-                    data-header-contrast
-                    className="text-sm font-medium text-[#1E0A3C] transition hover:text-coral dark:text-[#F4F2F8]"
-                  >
-                    {t.logout}
-                  </button>
-                </form>
-              </>
-            ) : (
-              <>
-                {/* Signing up is a step inside logging in, so a logged-out
-                    visitor only ever needs these two doors. */}
-                <Link
-                  href="/organizer/events/new"
-                  className="hidden text-sm font-medium text-[#1E0A3C] no-underline transition hover:text-coral dark:text-[#F4F2F8] md:inline"
-                >
-                  {t.createEvent}
-                </Link>
-                <LinkButton href="/login" variant="primary" size="sm">
-                  {t.login}
-                </LinkButton>
-              </>
-            )}
+            <HeaderAccount
+              locale={locale}
+              copy={{
+                calendar: t.calendar,
+                createEvent: t.createEvent,
+                dashboard: t.dashboard,
+                login: t.login,
+                logout: t.logout,
+                myEvents: t.myEvents,
+              }}
+            />
 
             <ThemeToggle copy={getDictionary(locale).theme} />
             <LanguageMenu current={locale} />

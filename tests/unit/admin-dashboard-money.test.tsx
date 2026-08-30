@@ -24,7 +24,7 @@ vi.mock('@/lib/prisma', () => ({
 }));
 vi.mock('next/navigation', () => ({ usePathname: () => '/admin' }));
 
-import AdminDashboardPage from '@/app/admin/page';
+import AdminDashboardPage from '@/app/[locale]/admin/page';
 import { AdminNav } from '@/components/admin/AdminNav';
 
 const MONEY = [

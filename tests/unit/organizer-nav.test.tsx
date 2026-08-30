@@ -19,7 +19,7 @@ vi.mock('@/lib/auth', () => ({
   getCurrentUser: vi.fn(async () => ({ id: 'usr-1', email: 'buyer@example.com', role: 'user' })),
 }));
 
-import OrganizerLayout from '@/app/organizer/layout';
+import OrganizerLayout from '@/app/[locale]/organizer/layout';
 
 async function renderNav(eventCount: number, pathname = '/organizer/events') {
   db.eventCount.mockResolvedValue(eventCount);

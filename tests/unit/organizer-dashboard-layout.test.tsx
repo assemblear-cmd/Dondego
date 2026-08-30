@@ -31,7 +31,7 @@ vi.mock('@/lib/prisma', () => ({
   },
 }));
 
-import OrganizerDashboardPage from '@/app/organizer/page';
+import OrganizerDashboardPage from '@/app/[locale]/organizer/page';
 
 describe('organizer dashboard layout', () => {
   it('puts events first, then actions and stats, without a duplicate Your events button', async () => {

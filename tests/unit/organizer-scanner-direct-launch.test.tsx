@@ -50,7 +50,7 @@ vi.mock('@/lib/prisma', () => ({
   },
 }));
 
-import OrganizerScannerPage from '@/app/organizer/scanner/page';
+import OrganizerScannerPage from '@/app/[locale]/organizer/scanner/page';
 
 describe('organizer scanner direct launch', () => {
   it('opens on the requested event even while it is in moderation', async () => {

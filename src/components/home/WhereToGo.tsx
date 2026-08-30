@@ -1,7 +1,7 @@
 import { Container } from '@/components/ui';
-import { getLocale } from '@/i18n/getLocale';
 import { getHomeNav } from '@/i18n/homeNav';
 import { DateStrip, type DayChip } from './DateStrip';
+import type { Locale } from '@/i18n/config';
 
 const BCP47: Record<string, string> = { es: 'es-CL', en: 'en-US' };
 
@@ -39,8 +39,7 @@ function nextSevenDays(locale: string): DayChip[] {
 }
 
 // "Where to go in Santiago" heading + the 7-day date picker.
-export function WhereToGo() {
-  const locale = getLocale();
+export function WhereToGo({ locale }: { locale: Locale }) {
   const nav = getHomeNav(locale);
   const days = nextSevenDays(locale);
 

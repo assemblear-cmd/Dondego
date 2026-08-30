@@ -1,10 +1,9 @@
 import Link from 'next/link';
 import { Container } from '@/components/ui';
-import { getDictionary } from '@/i18n/config';
-import { getLocale } from '@/i18n/getLocale';
+import { getDictionary, type Locale } from '@/i18n/config';
 
-export function Footer() {
-  const t = getDictionary(getLocale()).footer;
+export function Footer({ locale }: { locale: Locale }) {
+  const t = getDictionary(locale).footer;
 
   return (
     <footer className="border-t border-neutral-800 bg-neutral-950 text-white/80">

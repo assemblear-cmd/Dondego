@@ -1,8 +1,7 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { Badge, Container, TitlePoster } from '@/components/ui';
-import { getDictionary } from '@/i18n/config';
-import { getLocale } from '@/i18n/getLocale';
+import { getDictionary, type Locale } from '@/i18n/config';
 import { eventCategoryLabel } from '@/i18n/homeNav';
 import { countListedShowCategories } from '@/lib/data/categoryCounts';
 import { getCalendarShows, isEventCategory, type CalendarShow } from '@/lib/data/shows';
@@ -12,12 +11,16 @@ import { formatShowTime } from '@/lib/format';
 import { formatPriceLabel } from '@/lib/money';
 import { EVENT_CATEGORIES, type EventCategory } from '@/lib/taxonomy';
 
+// `searchParams` makes this page dynamic whatever else it does, so the filters
+// are read per request. The locale still comes from the path rather than a
+// cookie, which is what keeps the shared header out of the dynamic path.
 export const dynamic = 'force-dynamic';
 
 const DISPLAY_TZ = 'America/Santiago';
 const LOCALE_TAGS: Record<string, string> = { es: 'es-CL', en: 'en-US' };
 
 type CalendarPageProps = {
+  params: { locale: Locale };
   searchParams: {
     category?: string;
   };
@@ -93,12 +96,12 @@ function groupByDayAndCategory(shows: CalendarShow[], forcedCategory?: EventCate
   }));
 }
 
-export async function generateMetadata(): Promise<Metadata> {
-  return { title: getDictionary(getLocale()).calendar.metaTitle };
+export async function generateMetadata({ params }: CalendarPageProps): Promise<Metadata> {
+  return { title: getDictionary(params.locale).calendar.metaTitle };
 }
 
-export default async function CalendarPage({ searchParams }: CalendarPageProps) {
-  const locale = getLocale();
+export default async function CalendarPage({ params, searchParams }: CalendarPageProps) {
+  const locale = params.locale;
   const t = getDictionary(locale).calendar;
   const activeCategory = isEventCategory(searchParams.category) ? searchParams.category : undefined;
   const allShows = await getCalendarShows();

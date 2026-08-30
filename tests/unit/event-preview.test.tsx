@@ -21,8 +21,8 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/lib/prisma', () => ({ prisma: { event: { findUnique: db.eventFindUnique } } }));
 vi.mock('@/lib/auth', () => ({ getCurrentUser: vi.fn(async () => session.user) }));
 
-import EventPreviewPage from '@/app/events/[id]/preview/page';
-import EventPage from '@/app/events/[id]/page';
+import EventPreviewPage from '@/app/[locale]/events/[id]/preview/page';
+import EventPage from '@/app/[locale]/events/[id]/page';
 
 const OWNER = { id: 'org-1', name: 'Ana', email: 'ana@example.com', role: 'organizer' };
 

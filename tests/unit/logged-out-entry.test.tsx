@@ -3,10 +3,13 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 // Logging in is the single door for a logged-out visitor: the header offers
 // only "Create event" and "Log in", and signing up lives under the login form.
-const { getCurrentUser } = vi.hoisted(() => ({ getCurrentUser: vi.fn() }));
+// Who is signed in no longer reaches the header from the server: it lives in
+// the root layout, and a cookie read there would make every page dynamic. The
+// header asks the browser through `useSession`, so that is what these tests
+// stand in for.
+const { useSession } = vi.hoisted(() => ({ useSession: vi.fn() }));
 
-vi.mock('@/lib/auth', () => ({ getCurrentUser }));
-vi.mock('@/i18n/getLocale', () => ({ getLocale: () => 'en' }));
+vi.mock('@/components/layout/useSession', () => ({ useSession, clearSessionCache: vi.fn() }));
 // The header and the auth form both mount client components that reach for the
 // router and the query string, neither of which exists outside a real render.
 vi.mock('next/navigation', () => ({
@@ -53,14 +56,17 @@ import { getDictionary } from '@/i18n/config';
 // English wording rather than the site default (Spanish).
 const authCopy = getDictionary('en').auth;
 
+// The locale is a route param now, so it is handed in rather than mocked.
+const header = () => renderToStaticMarkup(Header({ locale: 'en' }));
+
 describe('header for a logged-out visitor', () => {
   beforeEach(() => {
-    getCurrentUser.mockReset();
-    getCurrentUser.mockResolvedValue(null);
+    useSession.mockReset();
+    useSession.mockReturnValue(null);
   });
 
-  it('offers Create event and Log in, and nothing else to sign up with', async () => {
-    const html = renderToStaticMarkup(await Header());
+  it('offers Create event and Log in, and nothing else to sign up with', () => {
+    const html = header();
 
     expect(html).toContain('Create event');
     expect(html).toContain('Log in');
@@ -68,15 +74,15 @@ describe('header for a logged-out visitor', () => {
     expect(html).not.toContain('href="/register"');
   });
 
-  it('sends both doors to the pages that own them', async () => {
-    const html = renderToStaticMarkup(await Header());
+  it('sends both doors to the pages that own them', () => {
+    const html = header();
 
     expect(html).toContain('href="/login"');
     expect(html).toContain('href="/organizer/events/new"');
   });
 
-  it('gives the mobile search the space between the logo and burger', async () => {
-    const { container } = render(await Header());
+  it('gives the mobile search the space between the logo and burger', () => {
+    const { container } = render(Header({ locale: 'en' }));
     const mobileBar = container.querySelector('div[class*="sm:hidden"]');
 
     expect(mobileBar).not.toBeNull();
@@ -88,8 +94,8 @@ describe('header for a logged-out visitor', () => {
     expect(mobileBar?.querySelector('form')).toHaveClass('flex-1');
   });
 
-  it('moves language and calendar controls into the minimalist mobile menu', async () => {
-    const html = renderToStaticMarkup(await Header());
+  it('moves language and calendar controls into the minimalist mobile menu', () => {
+    const html = header();
     const mobileMenu = html.match(/<nav aria-label="Mobile menu"[^>]*>(.*?)<\/nav>/)?.[1];
 
     expect(mobileMenu).toBeDefined();
@@ -104,15 +110,15 @@ describe('header for a logged-out visitor', () => {
 });
 
 describe('mobile menu for a logged-in visitor', () => {
-  it('identifies the account and offers Log out instead of Log in', async () => {
-    getCurrentUser.mockResolvedValue({
+  it('identifies the account and offers Log out instead of Log in', () => {
+    useSession.mockReturnValue({
       id: 'user-1',
       name: 'Jane Smith',
       email: 'jane@example.com',
       role: 'visitor',
     });
 
-    const html = renderToStaticMarkup(await Header());
+    const html = header();
     const mobileMenu = html.match(/<nav aria-label="Mobile menu"[^>]*>(.*?)<\/nav>/)?.[1];
 
     expect(mobileMenu).toContain('Jane Smith');
@@ -125,7 +131,7 @@ describe('mobile menu for a logged-in visitor', () => {
 
 describe('header for an administrator', () => {
   beforeEach(() => {
-    getCurrentUser.mockResolvedValue({
+    useSession.mockReturnValue({
       id: 'admin-1',
       name: 'Ada Admin',
       email: 'admin@example.com',
@@ -133,8 +139,8 @@ describe('header for an administrator', () => {
     });
   });
 
-  it('keeps the account links legible in dark mode and removes both calendar controls', async () => {
-    const html = renderToStaticMarkup(await Header());
+  it('keeps the account links legible in dark mode and removes both calendar controls', () => {
+    const html = header();
 
     expect(html).toContain('dark:text-[#F4F2F8]');
     expect(html.match(/data-header-contrast="true"/g)).toHaveLength(3);
@@ -153,11 +159,11 @@ describe('mobile menu navigation', () => {
       <MobileMenu
         label="Menu"
         items={[{ label: 'Calendar', href: '/calendario' }]}
-        user={null}
         logoutLabel="Log out"
         locale="en"
         calendarLabel="Calendar"
         languageLabel="Language"
+        loginLabel="Log in"
       />
     );
 

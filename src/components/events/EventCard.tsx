@@ -8,19 +8,16 @@ import { eventCategoryEmoji, toEventCategory } from '@/lib/event-categories';
 import { eventCategoryLabel } from '@/i18n/homeNav';
 import { formatDate, formatTime } from '@/lib/format';
 import { formatPriceLabel } from '@/lib/money';
-import { getLocale } from '@/i18n/getLocale';
-import { getDictionary } from '@/i18n/config';
+import { getDictionary, type Locale } from '@/i18n/config';
 import { fill } from '@/i18n/fill';
 
 interface EventCardProps {
   event: Event & { ticketTypes: TicketType[] };
+  locale: Locale;
 }
 
-export function EventCard({ event }: EventCardProps) {
+export function EventCard({ event, locale }: EventCardProps) {
   const { id, title, category, venue, city, startsAt, coverImage, ticketTypes } = event;
-  // Read on the card itself rather than threaded through every list that draws
-  // one: the card is a Server Component, so the cookie is right here.
-  const locale = getLocale();
   const t = getDictionary(locale).events;
 
   const cheapestTicket =

@@ -6,20 +6,24 @@ import { formatPriceLabel } from '@/lib/money';
 import { eventCategoryEmoji } from '@/lib/event-categories';
 import { showDetailHref } from '@/lib/event-href';
 import { getTheatersWithShows } from '@/lib/data/shows';
-import { getLocale } from '@/i18n/getLocale';
-import { getDictionary } from '@/i18n/config';
+import { LISTING_REVALIDATE_SECONDS } from '@/lib/data/cache';
+import { getDictionary, type Locale } from '@/i18n/config';
 
 // Theater-first cartelera: lists every theater in the DB, each with its own
 // afisha (upcoming shows scraped into the Show table), or a "coming soon"
 // placeholder. Server Component → queries Prisma directly.
-export const dynamic = 'force-dynamic';
+type TeatrosPageProps = { params: { locale: Locale } };
 
-export async function generateMetadata(): Promise<Metadata> {
-  return { title: getDictionary(getLocale()).teatros.metaTitle };
+// Rendered once per language and served from the edge: the locale comes from
+// the path segment, so nothing here reads a cookie.
+export const revalidate = LISTING_REVALIDATE_SECONDS;
+
+export async function generateMetadata({ params }: TeatrosPageProps): Promise<Metadata> {
+  return { title: getDictionary(params.locale).teatros.metaTitle };
 }
 
-export default async function TeatrosPage() {
-  const locale = getLocale();
+export default async function TeatrosPage({ params }: TeatrosPageProps) {
+  const locale = params.locale;
   const t = getDictionary(locale).teatros;
   const theaters = await getTheatersWithShows();
   const totalShows = theaters.reduce((n, th) => n + th.shows.length, 0);

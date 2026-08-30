@@ -1,17 +1,27 @@
-import './globals.css';
+import '../globals.css';
 import type { Metadata } from 'next';
 import { Inter, PT_Serif } from 'next/font/google';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { siteUrl } from '@/lib/seo';
-import { getLocale } from '@/i18n/getLocale';
-import { getDictionary } from '@/i18n/config';
+import { getDictionary, locales, type Locale } from '@/i18n/config';
 
 // The tab title and the description are interface too, so they follow the
 // visitor's language. A crawler sends no cookie and keeps getting the Spanish
 // default, which is what the canonical pages are indexed as.
-export function generateMetadata(): Metadata {
-  const t = getDictionary(getLocale()).meta;
+type LocaleParams = { params: { locale: Locale } };
+
+// The two language variants are built ahead of time, which is the whole point
+// of the segment: with the locale in the path instead of in a cookie, nothing
+// in the render reads per-visitor state, so the HTML can be generated once and
+// served from the edge. Middleware puts the prefix there — readers keep seeing
+// dondego.cl/events, not dondego.cl/es/events.
+export function generateStaticParams() {
+  return locales.map((locale) => ({ locale }));
+}
+
+export function generateMetadata({ params }: LocaleParams): Metadata {
+  const t = getDictionary(params.locale).meta;
   return {
     // Resolves canonical and Open Graph URLs against the deployed origin, which
     // is also what the sitemap uses (NEXT_PUBLIC_SITE_URL / APP_URL).
@@ -72,11 +82,14 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
 })(window,document,'script','dataLayer','${googleTagManagerId}');`;
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+  params,
+}: LocaleParams & { children: React.ReactNode }) {
   // Content is served in the visitor's locale (Spanish by default), so the
   // document language has to follow it — otherwise Google offers to translate
   // the Spanish result for Spanish readers.
-  const locale = getLocale();
+  const locale = params.locale;
 
   return (
     <html
@@ -101,9 +114,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           />
         </noscript>
         {/* End Google Tag Manager (noscript) */}
-        <Header />
+        <Header locale={locale} />
         <main className="flex-1">{children}</main>
-        <Footer />
+        <Footer locale={locale} />
       </body>
     </html>
   );

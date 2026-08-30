@@ -29,8 +29,8 @@ vi.mock('@/lib/auth', () => ({
   getCurrentUser: vi.fn(async () => ({ id: 'usr-1', email: 'admin@dondego.test', role: 'admin' })),
 }));
 
-import OrganizerLayout from '@/app/organizer/layout';
-import AdminDashboardPage from '@/app/admin/page';
+import OrganizerLayout from '@/app/[locale]/organizer/layout';
+import AdminDashboardPage from '@/app/[locale]/admin/page';
 import { AdminNav } from '@/components/admin/AdminNav';
 import { ConsoleTabs } from '@/components/organizer/ConsoleTabs';
 

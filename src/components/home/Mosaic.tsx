@@ -1,12 +1,12 @@
 import { Container } from '@/components/ui';
 import { Tile } from '@/components/shows/Tile';
 import { TILE_GRID_CLASS, planTiles } from '@/components/shows/tileLayout';
-import { getLocale } from '@/i18n/getLocale';
 import { eventCategoryLabel, getHomeNav } from '@/i18n/homeNav';
 import { isEventCategory, type ListedShow } from '@/lib/data/shows';
 import { EVENT_CATEGORY_EMOJI } from '@/lib/event-categories';
 import { eventDetailHref, listedShowHref } from '@/lib/event-href';
 import type { PromotedTile } from '@/lib/promotion/homepage';
+import type { Locale } from '@/i18n/config';
 
 // Eight tiles is the shortest mosaic the 9-column grid can close while still
 // opening with the hero. Paid placements only cover positions 1..7 (see
@@ -19,14 +19,15 @@ export const MOSAIC_SLOTS = 8;
 // never the same event twice — so this component only lays them out.
 export function Mosaic({
   items,
+  locale,
   promoted = [],
 }: {
   items: ListedShow[];
+  locale: Locale;
   // Paid tile placements keyed by mosaic position (1..7); slots without an
   // active placement fall back to the normal show tile.
   promoted?: PromotedTile[];
 }) {
-  const locale = getLocale();
   const nav = getHomeNav(locale);
   const promotedByPosition = new Map(promoted.map((tile) => [tile.position, tile]));
   const placements = planTiles(items.length);

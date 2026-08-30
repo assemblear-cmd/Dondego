@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import type { Locale } from '@/i18n/config';
 import { HeaderCalendarPicker } from './HeaderCalendarPicker';
+import { useSession } from './useSession';
 import { LanguageMenu } from './LanguageMenu';
 
 type MenuItem = { label: string; href: string };
@@ -22,22 +23,28 @@ function MenuIcon() {
 export function MobileMenu({
   label,
   items,
-  user,
   logoutLabel,
   locale,
   calendarLabel,
   languageLabel,
-  showCalendar = true,
+  loginLabel,
 }: {
   label: string;
   items: MenuItem[];
-  user: { name: string; email: string } | null;
   logoutLabel: string;
   locale: Locale;
   calendarLabel: string;
   languageLabel: string;
-  showCalendar?: boolean;
+  /** Prepended to the list while nobody is signed in. */
+  loginLabel: string;
 }) {
+  // Asked for in the browser rather than handed down from the server: the
+  // header lives in the root layout, and a cookie read there would make every
+  // page dynamic. `useSession` shares one request with the desktop nav.
+  const user = useSession();
+  // An admin console carries its own date tools, so the picker is for readers.
+  const showCalendar = user?.role !== 'admin';
+  const entries = user ? items : [{ label: loginLabel, href: '/login' }, ...items];
   const detailsRef = useRef<HTMLDetailsElement>(null);
   const pathname = usePathname();
   const close = () => detailsRef.current?.removeAttribute('open');
@@ -75,7 +82,7 @@ export function MobileMenu({
               buttonClassName="flex w-full items-center gap-3 border-b border-ink/15 py-5 text-left text-lg font-medium lowercase tracking-tight text-ink transition hover:bg-ink hover:px-4 hover:text-card"
             />
           )}
-          {items.map((item) => (
+          {entries.map((item) => (
             <Link
               key={item.href}
               href={item.href}

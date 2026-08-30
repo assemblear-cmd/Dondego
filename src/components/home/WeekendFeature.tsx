@@ -2,8 +2,7 @@ import Link from 'next/link';
 import { Container } from '@/components/ui';
 import { Tile } from '@/components/shows/Tile';
 import { CATEGORY_GLYPHS } from '@/components/shows/ShowTileGrid';
-import { getDictionary } from '@/i18n/config';
-import { getLocale } from '@/i18n/getLocale';
+import { getDictionary, type Locale } from '@/i18n/config';
 import { getHomeNav } from '@/i18n/homeNav';
 import { hasDirectLink } from '@/lib/data/showQuery';
 import {
@@ -71,8 +70,13 @@ function WeekendSideTile({
   );
 }
 
-export async function WeekendFeature({ taken = [] }: { taken?: ListedShow[] } = {}) {
-  const locale = getLocale();
+export async function WeekendFeature({
+  locale,
+  taken = [],
+}: {
+  locale: Locale;
+  taken?: ListedShow[];
+}) {
   const nav = getHomeNav(locale);
   const t = getDictionary(locale).datePage;
   const weekend = weekendWindow();

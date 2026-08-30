@@ -30,8 +30,8 @@ vi.mock('@/lib/finance/ledger', () => ({
   })),
 }));
 
-import AdminEventsPage from '@/app/admin/events/page';
-import AdminEventDetailPage from '@/app/admin/events/[id]/page';
+import AdminEventsPage from '@/app/[locale]/admin/events/page';
+import AdminEventDetailPage from '@/app/[locale]/admin/events/[id]/page';
 
 const EVENT = {
   id: 'evt_1',

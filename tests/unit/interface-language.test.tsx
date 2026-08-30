@@ -36,8 +36,12 @@ const event = {
   coverImage: null,
 } as never;
 
-function card(ticketTypes: unknown[] = []) {
-  return renderToStaticMarkup(EventCard({ event: { ...(event as object), ticketTypes } } as never));
+// The locale is handed in rather than read from a cookie: the card takes it as
+// a prop now, so the page that draws it can be generated per language.
+function card(ticketTypes: unknown[] = [], locale: 'es' | 'en' = 'es') {
+  return renderToStaticMarkup(
+    EventCard({ event: { ...(event as object), ticketTypes }, locale } as never)
+  );
 }
 
 describe('the dictionaries', () => {
@@ -63,8 +67,7 @@ describe('an event card', () => {
   });
 
   it('speaks Spanish to a visitor who chose Spanish', () => {
-    cookie.locale = 'es';
-    const html = card();
+    const html = card([], 'es');
 
     expect(html).toContain('Gratis');
     expect(html).not.toContain('Free');
@@ -76,8 +79,7 @@ describe('an event card', () => {
   });
 
   it('speaks English to a visitor who chose English', () => {
-    cookie.locale = 'en';
-    const html = card();
+    const html = card([], 'en');
 
     expect(html).toContain('Free');
     expect(html).not.toContain('Gratis');
@@ -88,25 +90,23 @@ describe('an event card', () => {
   it('prices the cheapest ticket in the chosen language', () => {
     const ticketTypes = [{ priceCents: 12000, currency: 'CLP' }];
 
-    cookie.locale = 'es';
-    expect(card(ticketTypes)).toContain('Desde');
-
-    cookie.locale = 'en';
-    expect(card(ticketTypes)).toContain('From');
+    expect(card(ticketTypes, 'es')).toContain('Desde');
+    expect(card(ticketTypes, 'en')).toContain('From');
   });
 
-  it('falls back to Spanish when no language was ever chosen', () => {
+  it('draws the site default when the page is the Spanish one', () => {
     expect(card()).toContain('Gratis');
   });
 });
 
 describe('an empty event grid', () => {
   it('explains itself in the chosen language', () => {
-    cookie.locale = 'en';
-    expect(renderToStaticMarkup(EventGrid({ events: [] }))).toContain(en.events.emptyTitle);
-
-    cookie.locale = 'es';
-    expect(renderToStaticMarkup(EventGrid({ events: [] }))).toContain(es.events.emptyTitle);
+    expect(renderToStaticMarkup(EventGrid({ events: [], locale: 'en' }))).toContain(
+      en.events.emptyTitle
+    );
+    expect(renderToStaticMarkup(EventGrid({ events: [], locale: 'es' }))).toContain(
+      es.events.emptyTitle
+    );
   });
 });
 
@@ -131,8 +131,8 @@ vi.mock('@/lib/prisma', () => ({
   },
 }));
 
-import CheckoutResultPage from '@/app/checkout/result/page';
-import VerifyEmailPage from '@/app/verify-email/page';
+import CheckoutResultPage from '@/app/[locale]/checkout/result/page';
+import VerifyEmailPage from '@/app/[locale]/verify-email/page';
 
 describe('the checkout result', () => {
   it('confirms the order in the chosen language', async () => {

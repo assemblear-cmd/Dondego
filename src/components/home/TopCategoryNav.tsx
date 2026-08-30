@@ -2,16 +2,15 @@ import Link from 'next/link';
 import clsx from 'clsx';
 import { Container } from '@/components/ui';
 import { CategoryMoreMenu } from '@/components/home/CategoryMoreMenu';
-import { getLocale } from '@/i18n/getLocale';
 import { eventCategoryLabel, getHomeNav } from '@/i18n/homeNav';
 import { getEventCategoryCounts } from '@/lib/data/categoryCounts';
+import type { Locale } from '@/i18n/config';
 
 // The navigation strip at the very top of the homepage (afisha-style),
 // data-driven: only aggregator categories that actually have upcoming events,
 // ordered left-to-right by event count. The curated topic links that used to
 // sit in a second strip below it now live only in the mobile menu.
-export async function TopCategoryNav() {
-  const locale = getLocale();
+export async function TopCategoryNav({ locale }: { locale: Locale }) {
   const nav = getHomeNav(locale);
   const categories = await getEventCategoryCounts();
 

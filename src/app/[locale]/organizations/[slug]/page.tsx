@@ -4,17 +4,20 @@ import { prisma } from '@/lib/prisma';
 import { Card, Container } from '@/components/ui';
 import { VerifiedBadge } from '@/components/ui/VerifiedBadge';
 import { EventGrid } from '@/components/events/EventGrid';
-import { getLocale } from '@/i18n/getLocale';
 import { getOrganizerCopy } from '@/i18n/organizer';
+import type { Locale } from '@/i18n/config';
+import { LISTING_REVALIDATE_SECONDS } from '@/lib/data/cache';
 
 // The public organization page: who they are, and everything they have
 // published. Only a VERIFIED page shows the blue check — an application that is
 // merely pending must never look like an approved one to the public.
 
-export const dynamic = 'force-dynamic';
+// Rendered once per language and served from the edge: the locale comes from
+// the path segment, so nothing here reads a cookie.
+export const revalidate = LISTING_REVALIDATE_SECONDS;
 
 interface OrganizationPageProps {
-  params: { slug: string };
+  params: { slug: string; locale: Locale };
 }
 
 export async function generateMetadata({ params }: OrganizationPageProps): Promise<Metadata> {
@@ -30,7 +33,7 @@ export async function generateMetadata({ params }: OrganizationPageProps): Promi
 }
 
 export default async function OrganizationPage({ params }: OrganizationPageProps) {
-  const locale = getLocale();
+  const locale = params.locale;
   const t = getOrganizerCopy(locale).organization;
 
   const organization = await prisma.organization.findUnique({
@@ -123,7 +126,7 @@ export default async function OrganizationPage({ params }: OrganizationPageProps
           {organization.events.length === 0 ? (
             <Card className="p-8 text-center text-muted">{t.noEvents}</Card>
           ) : (
-            <EventGrid events={organization.events} />
+            <EventGrid locale={locale} events={organization.events} />
           )}
         </section>
       </Container>

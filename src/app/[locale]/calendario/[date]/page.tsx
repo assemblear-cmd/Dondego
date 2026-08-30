@@ -5,14 +5,16 @@ import { Container } from '@/components/ui';
 import { DateStrip, type DayChip } from '@/components/home/DateStrip';
 import { EventCategoryStrip } from '@/components/events/EventCategoryStrip';
 import { ShowTileGrid } from '@/components/shows/ShowTileGrid';
-import { getDictionary } from '@/i18n/config';
-import { getLocale } from '@/i18n/getLocale';
+import { getDictionary, type Locale } from '@/i18n/config';
 import { eventCategoryLabel } from '@/i18n/homeNav';
 import { rankCategoryCounts } from '@/lib/data/categoryCounts';
 import { getShowsForDate, isEventCategory, type DateShow } from '@/lib/data/shows';
 import { type EventCategory } from '@/lib/taxonomy';
 import { addDaysToKey, isDateKey } from '@/lib/weekend';
 
+// `searchParams` makes this page dynamic whatever else it does, so the filters
+// are read per request. The locale still comes from the path rather than a
+// cookie, which is what keeps the shared header out of the dynamic path.
 export const dynamic = 'force-dynamic';
 
 const DISPLAY_TZ = 'America/Santiago';
@@ -20,6 +22,7 @@ const LOCALE_TAGS: Record<string, string> = { es: 'es-CL', en: 'en-US' };
 
 type DatePageProps = {
   params: {
+    locale: Locale;
     date: string;
   };
   searchParams: {
@@ -85,7 +88,7 @@ function categoryCounts(shows: DateShow[]): Map<EventCategory, number> {
 }
 
 export async function generateMetadata({ params }: DatePageProps): Promise<Metadata> {
-  const locale = getLocale();
+  const locale = params.locale;
   const t = getDictionary(locale).datePage;
   if (!isDateKey(params.date)) return { title: t.metaTitle };
 
@@ -95,7 +98,7 @@ export async function generateMetadata({ params }: DatePageProps): Promise<Metad
 export default async function DatePage({ params, searchParams }: DatePageProps) {
   if (!isDateKey(params.date)) notFound();
 
-  const locale = getLocale();
+  const locale = params.locale;
   const t = getDictionary(locale).datePage;
   const activeCategory = isEventCategory(searchParams.category) ? searchParams.category : undefined;
   const allShows = await getShowsForDate(params.date);

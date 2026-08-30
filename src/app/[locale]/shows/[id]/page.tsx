@@ -2,8 +2,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { Badge, buttonClasses, Card, Container, TitlePoster } from '@/components/ui';
-import { getDictionary } from '@/i18n/config';
-import { getLocale } from '@/i18n/getLocale';
+import { LISTING_REVALIDATE_SECONDS } from '@/lib/data/cache';
+import { getDictionary, type Locale } from '@/i18n/config';
 import { eventCategoryLabel } from '@/i18n/homeNav';
 import { fill } from '@/i18n/fill';
 import { getShowDetail, isEventCategory, type ShowDetail } from '@/lib/data/shows';
@@ -20,10 +20,12 @@ import { formatPriceLabel } from '@/lib/money';
 // costs, what it is about — and only then the way out to the source, which is
 // still where tickets are actually sold.
 
-export const dynamic = 'force-dynamic';
+// Rendered once per language and served from the edge: the locale comes from
+// the path segment, so nothing here reads a cookie.
+export const revalidate = LISTING_REVALIDATE_SECONDS;
 
 interface ShowPageProps {
-  params: { id: string };
+  params: { id: string; locale: Locale };
 }
 
 /** The first paragraph or so, for the meta description and social cards. */
@@ -65,7 +67,7 @@ export default async function ShowPage({ params }: ShowPageProps) {
   const show = await getShowDetail(params.id);
   if (!show) notFound();
 
-  const locale = getLocale();
+  const locale = params.locale;
   const t = getDictionary(locale).showDetail;
   const categories = show.categories.filter(isEventCategory);
   const site = sourceSiteName(show.sourceUrl);

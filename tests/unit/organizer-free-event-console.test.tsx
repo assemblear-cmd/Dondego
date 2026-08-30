@@ -29,7 +29,7 @@ vi.mock('@/lib/auth', () => ({
 vi.mock('@/lib/finance/ledger', () => ({ eventFinance: db.eventFinance }));
 vi.mock('@/lib/organizer/event-deletion', () => ({ eventHasHistory: db.eventHasHistory }));
 
-import OrganizerEventPage from '@/app/organizer/events/[id]/page';
+import OrganizerEventPage from '@/app/[locale]/organizer/events/[id]/page';
 
 const FINANCE = {
   soldTickets: 4,

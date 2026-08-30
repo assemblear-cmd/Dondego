@@ -6,18 +6,21 @@ import { SearchResults } from '@/components/events/SearchResults';
 import { countListedShowCategories, rankCategoryCounts } from '@/lib/data/categoryCounts';
 import { searchListedShows } from '@/lib/data/shows';
 import { localizedEventCategories, toEventCategory } from '@/lib/event-categories';
-import { getDictionary } from '@/i18n/config';
-import { getLocale } from '@/i18n/getLocale';
+import { getDictionary, type Locale } from '@/i18n/config';
 import { eventCategoryLabel } from '@/i18n/homeNav';
 import { fill } from '@/i18n/fill';
 
+// `searchParams` makes this page dynamic whatever else it does, so the filters
+// are read per request. The locale still comes from the path rather than a
+// cookie, which is what keeps the shared header out of the dynamic path.
 export const dynamic = 'force-dynamic';
 
-export function generateMetadata(): Metadata {
-  return { title: getDictionary(getLocale()).events.metaTitle };
+export function generateMetadata({ params }: EventsPageProps): Metadata {
+  return { title: getDictionary(params.locale).events.metaTitle };
 }
 
 interface EventsPageProps {
+  params: { locale: Locale };
   searchParams: {
     query?: string;
     city?: string;
@@ -40,9 +43,9 @@ function searchHref(searchParams: EventsPageProps['searchParams'], category?: st
   return search ? `/events?${search}` : '/events';
 }
 
-export default async function EventsPage({ searchParams }: EventsPageProps) {
+export default async function EventsPage({ params, searchParams }: EventsPageProps) {
   const { query, city, date, period } = searchParams;
-  const locale = getLocale();
+  const locale = params.locale;
   const t = getDictionary(locale).events;
   const category = toEventCategory(searchParams.category);
 

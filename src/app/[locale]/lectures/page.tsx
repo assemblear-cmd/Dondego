@@ -2,16 +2,20 @@ import type { Metadata } from 'next';
 import { Container, Card, Badge } from '@/components/ui';
 import { formatDate, formatTime } from '@/lib/format';
 import { afishaFetch, AFISHA_API_URL } from '@/lib/content/afisha';
-import { getLocale } from '@/i18n/getLocale';
 import { getDictionary, type Locale } from '@/i18n/config';
 import { fill } from '@/i18n/fill';
 
 // Lectures / talks come from the Afisha backend (FastAPI + Postgres) read-API,
 // not from this site's DB. Contract: docs/CONTRACT.md (GET /api/lectures).
+// `searchParams` makes this page dynamic whatever else it does, so the filters
+// are read per request. The locale still comes from the path rather than a
+// cookie, which is what keeps the shared header out of the dynamic path.
 export const dynamic = 'force-dynamic';
 
-export function generateMetadata(): Metadata {
-  return { title: getDictionary(getLocale()).lectures.metaTitle };
+type LecturesPageProps = { params: { locale: Locale } };
+
+export function generateMetadata({ params }: LecturesPageProps): Metadata {
+  return { title: getDictionary(params.locale).lectures.metaTitle };
 }
 
 interface Lecture {
@@ -37,9 +41,9 @@ function formatPrice(price: number | null, currency: string, locale: Locale, fre
   return `${new Intl.NumberFormat(locale === 'es' ? 'es-CL' : 'en-US').format(price)} ${currency}`;
 }
 
-export default async function LecturesPage() {
+export default async function LecturesPage({ params }: LecturesPageProps) {
   const { data, error } = await afishaFetch<Lecture[]>('/api/lectures', []);
-  const locale = getLocale();
+  const locale = params.locale;
   const dict = getDictionary(locale);
   const t = dict.lectures;
 

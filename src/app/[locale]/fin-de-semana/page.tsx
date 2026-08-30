@@ -3,20 +3,23 @@ import type { Metadata } from 'next';
 import { Container } from '@/components/ui';
 import { EventCategoryStrip } from '@/components/events/EventCategoryStrip';
 import { ShowTileGrid } from '@/components/shows/ShowTileGrid';
-import { getDictionary } from '@/i18n/config';
-import { getLocale } from '@/i18n/getLocale';
+import { getDictionary, type Locale } from '@/i18n/config';
 import { eventCategoryLabel } from '@/i18n/homeNav';
 import { rankCategoryCounts } from '@/lib/data/categoryCounts';
 import { getWeekendShows, isEventCategory, type WeekendShow } from '@/lib/data/shows';
 import { type EventCategory } from '@/lib/taxonomy';
 import { weekendWindow } from '@/lib/weekend';
 
+// `searchParams` makes this page dynamic whatever else it does, so the filters
+// are read per request. The locale still comes from the path rather than a
+// cookie, which is what keeps the shared header out of the dynamic path.
 export const dynamic = 'force-dynamic';
 
 const DISPLAY_TZ = 'America/Santiago';
 const LOCALE_TAGS: Record<string, string> = { es: 'es-CL', en: 'en-US' };
 
 type WeekendPageProps = {
+  params: { locale: Locale };
   searchParams: {
     category?: string;
   };
@@ -56,12 +59,12 @@ function categoryCounts(shows: WeekendShow[]): Map<EventCategory, number> {
   return counts;
 }
 
-export async function generateMetadata(): Promise<Metadata> {
-  return { title: getDictionary(getLocale()).weekend.metaTitle };
+export async function generateMetadata({ params }: WeekendPageProps): Promise<Metadata> {
+  return { title: getDictionary(params.locale).weekend.metaTitle };
 }
 
-export default async function WeekendPage({ searchParams }: WeekendPageProps) {
-  const locale = getLocale();
+export default async function WeekendPage({ params, searchParams }: WeekendPageProps) {
+  const locale = params.locale;
   const t = getDictionary(locale).weekend;
   const activeCategory = isEventCategory(searchParams.category) ? searchParams.category : undefined;
   const weekend = weekendWindow();
