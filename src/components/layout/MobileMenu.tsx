@@ -83,22 +83,29 @@ export function MobileMenu({
       </summary>
       <div className="fixed left-0 right-0 top-16 z-50 max-h-[calc(100dvh-4rem)] min-h-[calc(100dvh-4rem)] overflow-y-auto bg-card text-ink shadow-2xl">
         <nav aria-label="Mobile menu" className="px-6 pb-12 pt-3">
-          <div className="flex flex-wrap items-center gap-2 border-b border-ink/15 pb-3">
-            <LanguageMenu current={locale} buttonClassName={ICON_BUTTON} align="start" />
-            {showCalendar && (
-              <HeaderCalendarPicker
-                label={calendarLabel}
-                locale={locale}
-                buttonClassName={ICON_BUTTON}
-              />
-            )}
-            <ThemeToggle copy={themeCopy} className={ICON_BUTTON} />
-            <div className="ml-auto flex items-center gap-2">
+          {/* Two rows, not one wrapped one: the icons and the account doors
+              never fit on a phone line together, and wrapping them left the
+              buttons hanging off the right edge under the icons. Each row
+              starts at the drawer's left margin, and the doors share the row
+              evenly so their edges line up with the catalogue below. */}
+          <div className="flex flex-col gap-3 border-b border-ink/15 pb-3">
+            <div className="flex items-center gap-2">
+              <LanguageMenu current={locale} buttonClassName={ICON_BUTTON} align="start" />
+              {showCalendar && (
+                <HeaderCalendarPicker
+                  label={calendarLabel}
+                  locale={locale}
+                  buttonClassName={ICON_BUTTON}
+                />
+              )}
+              <ThemeToggle copy={themeCopy} className={ICON_BUTTON} />
+            </div>
+            <div className="flex items-center gap-2">
               {secondaryAction && (
                 <Link
                   href={secondaryAction.href}
                   onClick={close}
-                  className="rounded-full border border-ink/40 px-3.5 py-2 text-sm font-semibold lowercase tracking-tight text-ink no-underline transition hover:border-coral hover:text-coral"
+                  className="flex-1 basis-0 rounded-full border border-ink/40 px-3.5 py-2 text-center text-sm font-semibold lowercase tracking-tight text-ink no-underline transition hover:border-coral hover:text-coral"
                 >
                   {secondaryAction.label}
                 </Link>
@@ -106,7 +113,7 @@ export function MobileMenu({
               <Link
                 href={primaryAction.href}
                 onClick={close}
-                className="rounded-full bg-coral px-3.5 py-2 text-sm font-semibold lowercase tracking-tight text-white no-underline transition hover:bg-coral-dark"
+                className="flex-1 basis-0 rounded-full bg-coral px-3.5 py-2 text-center text-sm font-semibold lowercase tracking-tight text-white no-underline transition hover:bg-coral-dark"
               >
                 {primaryAction.label}
               </Link>
