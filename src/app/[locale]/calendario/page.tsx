@@ -1,8 +1,10 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { Badge, Container, TitlePoster } from '@/components/ui';
+import { Container } from '@/components/ui';
+import { CalendarPosterTile } from '@/components/events/CalendarPosterTile';
+import { CATEGORY_GLYPHS } from '@/components/shows/ShowTileGrid';
 import { getDictionary, type Locale } from '@/i18n/config';
-import { eventCategoryLabel, eventVibeLabel, navSectionTitles } from '@/i18n/homeNav';
+import { eventCategoryLabel, eventVibeLabel } from '@/i18n/homeNav';
 import { countListedShowCategories } from '@/lib/data/categoryCounts';
 import { groupCalendarDays } from '@/lib/calendar-days';
 import { getCalendarShows, isEventCategory } from '@/lib/data/shows';
@@ -10,6 +12,7 @@ import { countVibes, isEventVibe, showMatchesVibe, type EventVibe } from '@/lib/
 import { creditParts } from '@/lib/event-organizer';
 import { listedShowHref } from '@/lib/event-href';
 import { formatShowTime } from '@/lib/format';
+import { isNativeListedShow } from '@/lib/mobile/events';
 import { formatPriceLabel } from '@/lib/money';
 import { EVENT_CATEGORIES, type EventCategory } from '@/lib/taxonomy';
 
@@ -53,6 +56,23 @@ function formatDayHeading(date: Date, locale: string): string {
   }).format(date);
 }
 
+/**
+ * The date as the left column prints it: the number, then the month and the
+ * weekday under it. Three short tokens instead of the full heading, which is
+ * what lets the date sit beside the posters rather than above them.
+ */
+function dayParts(date: Date, locale: string): { day: string; month: string; weekday: string } {
+  const tag = localeTag(locale);
+  const part = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(tag, { ...options, timeZone: DISPLAY_TZ }).format(date).replace(/\.$/, '');
+
+  return {
+    day: part({ day: 'numeric' }),
+    month: part({ month: 'short' }),
+    weekday: part({ weekday: 'short' }),
+  };
+}
+
 export async function generateMetadata({ params }: CalendarPageProps): Promise<Metadata> {
   return { title: getDictionary(params.locale).calendar.metaTitle };
 }
@@ -60,7 +80,6 @@ export async function generateMetadata({ params }: CalendarPageProps): Promise<M
 export default async function CalendarPage({ params, searchParams }: CalendarPageProps) {
   const locale = params.locale;
   const t = getDictionary(locale).calendar;
-  const sections = navSectionTitles(locale);
   const activeCategory = isEventCategory(searchParams.category) ? searchParams.category : undefined;
   const activeVibe = isEventVibe(searchParams.vibe) ? searchParams.vibe : undefined;
   const allShows = await getCalendarShows();
@@ -76,97 +95,87 @@ export default async function CalendarPage({ params, searchParams }: CalendarPag
   // Runs that opened before today are folded into today rather than filed
   // under a date that has already passed — see lib/calendar-days.ts.
   const days = groupCalendarDays(shows, { now: new Date(), forcedCategory: activeCategory });
-  const firstDate = days[0]?.date;
-  const lastDate = days[days.length - 1]?.date;
+
+  // Both ways in on one line: the collections a reader browses by mood, then
+  // the taxonomy they browse by kind. Picking one leaves the other in place,
+  // so "Gratis" and "Teatro" can be asked together. An idea and a category can
+  // carry the same word — "Gastronomía" is both — and the idea keeps it: it
+  // reaches the listings that slug misses.
+  const filters = [
+    {
+      key: 'all',
+      label: t.allCategories,
+      count: undefined as number | undefined,
+      href: filterHref({}),
+      active: !activeCategory && !activeVibe,
+    },
+    ...vibeCounts.map(({ vibe, count }) => ({
+      key: `vibe:${vibe}`,
+      label: eventVibeLabel(locale, vibe),
+      count,
+      href: filterHref({ category: activeCategory, vibe: activeVibe === vibe ? undefined : vibe }),
+      active: activeVibe === vibe,
+    })),
+    ...EVENT_CATEGORIES.filter(
+      (category) => (counts.get(category) ?? 0) > 0 && !isEventVibe(category)
+    )
+      .sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0))
+      .map((category) => ({
+        key: `category:${category}`,
+        label: eventCategoryLabel(locale, category),
+        count: counts.get(category) ?? 0,
+        href: filterHref({
+          category: activeCategory === category ? undefined : category,
+          vibe: activeVibe,
+        }),
+        active: activeCategory === category,
+      })),
+  ];
 
   return (
     <main className="min-h-screen bg-surface dark:bg-canvas">
       {/* Every white surface here needs its dark counterpart: the text colours
           are theme tokens that turn light in the dark theme, so a hardcoded
           white card renders white text on white. */}
-      <div className="border-b border-ink/5 bg-white py-6 dark:border-white/10 dark:bg-card">
+      <div className="border-b border-ink/5 bg-white pb-2 pt-5 dark:border-white/10 dark:bg-card">
         <Container>
-          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-            <div>
-              <h1 className="text-2xl font-bold text-ink">{t.title}</h1>
-              <p className="mt-1 text-sm text-muted">
-                {activeVibe ? `${eventVibeLabel(locale, activeVibe)} · ` : ''}
-                {shows.length} {t.eventsCount}
-                {firstDate && lastDate ? ` · ${formatDayHeading(firstDate, locale)} - ${formatDayHeading(lastDate, locale)}` : ''}
-              </p>
-            </div>
-            <Link href="/teatros" className="text-sm font-semibold text-coral no-underline hover:underline">
+          <h1 className="text-lg font-bold text-ink sm:text-2xl">{t.title}</h1>
+          <div className="mt-0.5 flex items-baseline justify-between gap-4">
+            <p className="text-sm text-muted">
+              {activeVibe ? `${eventVibeLabel(locale, activeVibe)} · ` : ''}
+              {shows.length} {t.eventsCount}
+            </p>
+            <Link
+              href="/teatros"
+              className="shrink-0 text-sm font-semibold text-coral no-underline hover:underline"
+            >
               {t.byVenue} →
             </Link>
           </div>
 
-          {/* Two ways in, one above the other: the collections a reader browses
-              by mood, then the taxonomy they browse by kind. Picking one leaves
-              the other in place, so "Gratis" and "Teatro" can be asked
-              together. */}
-          <nav aria-label={sections.ideas} className="mt-5 flex gap-2 overflow-x-auto pb-1">
-            {vibeCounts.map(({ vibe, count }) => {
-              const active = activeVibe === vibe;
-              return (
-                <Link
-                  key={vibe}
-                  href={filterHref({
-                    category: activeCategory,
-                    vibe: active ? undefined : vibe,
-                  })}
-                  aria-current={active ? 'page' : undefined}
-                  className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold no-underline ${
-                    active
-                      ? 'bg-ink text-card'
-                      : 'bg-surface text-ink hover:text-coral dark:bg-white/10'
-                  }`}
-                >
-                  {eventVibeLabel(locale, vibe)} <span className="opacity-70">{count}</span>
-                </Link>
-              );
-            })}
-          </nav>
-
-          <nav aria-label={t.categoriesAria} className="mt-2 flex gap-2 overflow-x-auto pb-1">
-            <Link
-              href="/calendario"
-              aria-current={!activeCategory && !activeVibe ? 'page' : undefined}
-              className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold no-underline ${
-                !activeCategory && !activeVibe
-                  ? 'bg-coral text-white'
-                  : 'bg-surface text-ink hover:text-coral dark:bg-white/10'
-              }`}
-            >
-              {t.allCategories}
-            </Link>
-            {/* An idea and a category can carry the same word — "Gastronomía"
-                is both — and the two rows sit one above the other here. The
-                idea keeps it: it reaches the listings this slug misses. */}
-            {EVENT_CATEGORIES.filter(
-              (category) => (counts.get(category) ?? 0) > 0 && !isEventVibe(category)
-            )
-              .sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0))
-              .map((category) => {
-              const count = counts.get(category) ?? 0;
-              const active = activeCategory === category;
-              return (
-                <Link
-                  key={category}
-                  href={filterHref({
-                    category: active ? undefined : category,
-                    vibe: activeVibe,
-                  })}
-                  aria-current={active ? 'page' : undefined}
-                  className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold no-underline ${
-                    active
-                      ? 'bg-coral text-white'
-                      : 'bg-surface text-ink hover:text-coral dark:bg-white/10'
-                  }`}
-                >
-                  {eventCategoryLabel(locale, category)} <span className="opacity-70">{count}</span>
-                </Link>
-              );
-            })}
+          {/* One line, always: the chips scroll sideways rather than wrapping
+              into a second and third row on a phone. */}
+          <nav
+            aria-label={t.categoriesAria}
+            className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:-mx-6 sm:px-6 [&::-webkit-scrollbar]:hidden"
+          >
+            {filters.map((filter) => (
+              <Link
+                key={filter.key}
+                href={filter.href}
+                aria-current={filter.active ? 'page' : undefined}
+                className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[0.8125rem] font-semibold no-underline ${
+                  filter.active
+                    ? 'bg-ink text-card'
+                    : 'text-muted hover:text-coral'
+                }`}
+              >
+                {filter.label}
+                {filter.count !== undefined && (
+                  <span className="ml-1 hidden tabular-nums opacity-60 sm:inline">{filter.count}</span>
+                )}
+              </Link>
+            ))}
           </nav>
         </Container>
       </div>
@@ -177,102 +186,88 @@ export default async function CalendarPage({ params, searchParams }: CalendarPag
             <p className="text-sm text-muted">{t.empty}</p>
           </div>
         ) : (
-          <div className="space-y-8">
-            {days.map((day) => (
-              <section key={day.key} aria-labelledby={`day-${day.key}`} className="scroll-mt-24">
-                <h2 id={`day-${day.key}`} className="text-xl font-bold capitalize text-ink">
-                  <Link
-                    href={`/calendario/${day.key}`}
-                    className="text-ink no-underline hover:text-coral hover:underline"
-                  >
-                    {formatDayHeading(day.date, locale)}
-                  </Link>
-                </h2>
+          <div className="space-y-10">
+            {days.map((day) => {
+              const parts = dayParts(day.date, locale);
+              // The category buckets stop being headings of their own: each
+              // event carries its category in the facts it folds away, which
+              // leaves the day as the only division on the page.
+              const entries = day.categories
+                .flatMap((bucket) =>
+                  bucket.entries.map((entry) => ({ ...entry, category: bucket.category }))
+                )
+                .sort((a, b) => {
+                  if (a.ongoing !== b.ongoing) return a.ongoing ? 1 : -1;
+                  return (a.show.startsAt?.getTime() ?? 0) - (b.show.startsAt?.getTime() ?? 0);
+                });
 
-                <div className="mt-3 space-y-4">
-                  {day.categories.map((bucket) => (
-                    <div
-                      key={bucket.category}
-                      className="overflow-hidden rounded-lg border border-ink/5 bg-white dark:border-white/10 dark:bg-card"
+              return (
+                <section
+                  key={day.key}
+                  aria-labelledby={`day-${day.key}`}
+                  className="grid grid-cols-[2.75rem_1fr] gap-x-4 scroll-mt-24 sm:grid-cols-[4rem_1fr] sm:gap-x-6"
+                >
+                  <h2 id={`day-${day.key}`} className="self-stretch">
+                    {/* The date stays with its events while they scroll past. */}
+                    <Link
+                      href={`/calendario/${day.key}`}
+                      className="sticky top-24 block no-underline hover:text-coral"
                     >
-                      <div className="flex items-center justify-between border-b border-ink/5 px-4 py-3 dark:border-white/10">
-                        <h3 className="text-sm font-bold uppercase tracking-wide text-ink">
-                          {eventCategoryLabel(locale, bucket.category)}
-                        </h3>
-                        <Badge>{bucket.entries.length}</Badge>
-                      </div>
+                      <span className="sr-only">{formatDayHeading(day.date, locale)}</span>
+                      <span aria-hidden className="block text-2xl font-bold leading-none text-ink sm:text-3xl">
+                        {parts.day}
+                      </span>
+                      <span
+                        aria-hidden
+                        className="mt-1 block text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-muted"
+                      >
+                        {parts.month}
+                      </span>
+                      <span
+                        aria-hidden
+                        className="block text-[0.6875rem] uppercase tracking-[0.1em] text-muted"
+                      >
+                        {parts.weekday}
+                      </span>
+                    </Link>
+                  </h2>
 
-                      <ol className="divide-y divide-ink/5 dark:divide-white/10">
-                        {bucket.entries.map(({ show, ongoing }) => (
-                          <li
-                            key={show.id}
-                            className="grid gap-3 px-4 py-3 md:grid-cols-[5.5rem_1fr_auto] md:items-center"
-                          >
-                            <p className="text-sm font-bold text-coral">
-                              {/* A run that opened earlier has no start time
-                                  today — printing its opening hour would read
-                                  as "starts at 11:00 tonight". */}
-                              {ongoing
-                                ? t.ongoing
-                                : (show.startsAt && formatShowTime(show.startsAt.toISOString(), locale)) || t.tba}
-                            </p>
-                            {/* The row opens the event's page on DondeGO, which
-                                is where the link out to the source lives. */}
-                            <Link
-                              href={listedShowHref(show)}
-                              className="group flex min-w-0 items-center gap-3 no-underline"
-                            >
-                              {/* The poster does work a line of text cannot: it
-                                  says what kind of evening this is before the
-                                  title is read. Listings without artwork fall
-                                  back to the title card the tiles use. */}
-                              <span className="relative aspect-[4/3] w-20 shrink-0 overflow-hidden rounded bg-neutral-900 sm:w-24">
-                                {show.imageUrl ? (
-                                  // eslint-disable-next-line @next/next/no-img-element
-                                  <img
-                                    src={show.imageUrl}
-                                    alt=""
-                                    loading="lazy"
-                                    className="absolute inset-0 h-full w-full object-cover"
-                                  />
-                                ) : (
-                                  <TitlePoster title={show.title} />
-                                )}
-                              </span>
-                              <div className="min-w-0">
-                                <h4 className="font-semibold leading-snug text-ink group-hover:text-coral group-hover:underline">
-                                  {show.title}
-                                </h4>
-                                {/* The same credit the tiles print: the
-                                    organisation running the event, then the
-                                    room. See lib/event-organizer.ts. */}
-                                <p className="mt-0.5 text-sm text-muted">
-                                  {creditParts(show).join(' · ')}
-                                </p>
-                              </div>
-                            </Link>
-                            <div className="flex items-center gap-3 md:justify-end">
-                              <span className="text-sm font-medium text-ink">
-                                {formatPriceLabel(show.priceCents, show.currency, {
-                                  freeLabel: t.free,
-                                  fallbackText: show.priceText,
-                                })}
-                              </span>
-                              <Link
-                                href={listedShowHref(show)}
-                                className="text-sm font-semibold text-coral no-underline hover:underline"
-                              >
-                                {t.tickets} →
-                              </Link>
-                            </div>
-                          </li>
-                        ))}
-                      </ol>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            ))}
+                  <ol className="grid grid-cols-1 gap-x-4 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+                    {entries.map(({ show, ongoing, category }) => (
+                      <li key={show.id}>
+                        <CalendarPosterTile
+                          href={listedShowHref(show)}
+                          title={show.title}
+                          imageUrl={show.imageUrl}
+                          seed={show.id}
+                          glyph={CATEGORY_GLYPHS[category]}
+                          blackPoster={isNativeListedShow(show)}
+                          ariaLabel={`${show.title} — ${formatDayHeading(day.date, locale)}`}
+                          ticketsLabel={t.tickets}
+                          details={{
+                            // A run that opened earlier has no start time today
+                            // — printing its opening hour would read as "starts
+                            // at 11:00 tonight".
+                            time: ongoing
+                              ? t.ongoing
+                              : (show.startsAt && formatShowTime(show.startsAt.toISOString(), locale)) || t.tba,
+                            // The same credit the tiles print: the organisation
+                            // running the event, then the room.
+                            place: creditParts(show).join(' · ') || null,
+                            category: eventCategoryLabel(locale, category),
+                            price:
+                              formatPriceLabel(show.priceCents, show.currency, {
+                                freeLabel: t.free,
+                                fallbackText: show.priceText,
+                              }) || null,
+                          }}
+                        />
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+              );
+            })}
           </div>
         )}
       </Container>
