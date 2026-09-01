@@ -281,14 +281,17 @@ export default async function CalendarPage({ params, searchParams }: CalendarPag
                                     blackPoster={isNativeListedShow(show)}
                                     ariaLabel={`${show.title} — ${formatDayHeading(day.date, locale)}`}
                                     details={{
-                                      // A run that opened earlier has no start
-                                      // time today — printing its opening hour
-                                      // would read as "starts at 11:00 tonight".
+                                      // An exact hour or nothing at all. A run
+                                      // that opened earlier has no start time
+                                      // today — printing its opening hour would
+                                      // read as "starts at 11:00 tonight" — and
+                                      // a source that published only a date
+                                      // never said an hour to print.
                                       time: ongoing
-                                        ? t.ongoing
+                                        ? null
                                         : (show.startsAt &&
                                             formatShowTime(show.startsAt.toISOString(), locale)) ||
-                                          t.tba,
+                                          null,
                                       // The same credit the tiles print: the
                                       // organisation running the event, then the
                                       // room.

@@ -159,7 +159,6 @@ export default async function DatePage({ params, searchParams }: DatePageProps) 
             freeLabel={t.free}
             locale={locale}
             shows={shows}
-            tbaLabel={t.tba}
           />
         )}
       </Container>

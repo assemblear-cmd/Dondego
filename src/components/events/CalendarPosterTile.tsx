@@ -3,8 +3,14 @@ import { CoverPlaceholder } from '@/components/ui/CoverPlaceholder';
 import { TitlePoster } from '@/components/ui/TitlePoster';
 
 export type CalendarPosterDetails = {
-  /** The hour it starts, or the stand-in for a run that opened earlier. */
-  time: string;
+  /**
+   * The hour it starts, or null when nothing on the site may stand in for it.
+   *
+   * A listing prints an exact hour or prints nothing at all: a placeholder
+   * ("Time TBA", "Ongoing") sits in the slot a reader scans for the showtime
+   * and answers a question it was never told the answer to.
+   */
+  time: string | null;
   /** Where it happens — the organiser and the room, already joined. */
   place: string | null;
   price: string | null;
@@ -92,7 +98,10 @@ export function CalendarPosterTile({
       </span>
 
       <span className="block px-1 pt-2">
-        <span className="block text-sm font-semibold text-coral">{details.time}</span>
+        {/* No line at all when the hour is unknown — see CalendarPosterDetails. */}
+        {details.time && (
+          <span className="block text-sm font-semibold text-coral">{details.time}</span>
+        )}
         {credit && (
           // Two lines at most: a venue with its full postal name would
           // otherwise set the height of every tile in the row beside it.

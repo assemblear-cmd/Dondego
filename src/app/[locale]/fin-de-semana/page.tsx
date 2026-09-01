@@ -125,7 +125,6 @@ export default async function WeekendPage({ params, searchParams }: WeekendPageP
             freeLabel={t.free}
             locale={locale}
             shows={shows}
-            tbaLabel={t.tba}
           />
         )}
       </Container>

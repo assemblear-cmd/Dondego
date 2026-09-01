@@ -182,9 +182,7 @@
     "more": "More",
     "allCategories": "All",
     "empty": "No events in this category yet.",
-    "free": "Free",
-    "tba": "Time TBA",
-    "ongoing": "Ongoing"
+    "free": "Free"
   },
   "weekend": {
     "metaTitle": "This Weekend in Santiago",
@@ -196,8 +194,7 @@
     "allCategories": "All",
     "emptyTitle": "No events for this filter.",
     "emptyText": "Try another category or check the full calendar.",
-    "free": "Free",
-    "tba": "Time TBA"
+    "free": "Free"
   },
   "datePage": {
     "metaTitle": "Events by Date",
@@ -210,8 +207,7 @@
     "allCategories": "All",
     "emptyTitle": "No events for this day.",
     "emptyText": "Try another category or return to the full calendar.",
-    "free": "Free",
-    "tba": "Time TBA"
+    "free": "Free"
   },
   "search": {
     "what": "What",

@@ -9,7 +9,7 @@ import type { DateShow } from '@/lib/data/shows';
 function credits(shows: DateShow[]): string[] {
   const host = document.createElement('div');
   host.innerHTML = renderToStaticMarkup(
-    <ShowTileGrid freeLabel="Gratis" locale="es" shows={shows} tbaLabel="Por confirmar" />
+    <ShowTileGrid freeLabel="Gratis" locale="es" shows={shows} />
   );
 
   return Array.from(host.querySelectorAll('a p')).map((node) => node.textContent ?? '');

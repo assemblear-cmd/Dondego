@@ -182,9 +182,7 @@
     "more": "Más",
     "allCategories": "Todas",
     "empty": "No hay eventos para esta categoría por ahora.",
-    "free": "Gratis",
-    "tba": "Hora por confirmar",
-    "ongoing": "En curso"
+    "free": "Gratis"
   },
   "weekend": {
     "metaTitle": "Eventos este fin de semana en Santiago",
@@ -196,8 +194,7 @@
     "allCategories": "Todos",
     "emptyTitle": "No hay eventos para este filtro.",
     "emptyText": "Prueba otra categoría o revisa el calendario completo.",
-    "free": "Gratis",
-    "tba": "Hora por confirmar"
+    "free": "Gratis"
   },
   "datePage": {
     "metaTitle": "Eventos por día",
@@ -210,8 +207,7 @@
     "allCategories": "Todos",
     "emptyTitle": "No hay eventos para este día.",
     "emptyText": "Prueba otra categoría o vuelve al calendario completo.",
-    "free": "Gratis",
-    "tba": "Hora por confirmar"
+    "free": "Gratis"
   },
   "search": {
     "what": "Qué",

@@ -64,7 +64,6 @@ type ShowTileGridProps = {
   freeLabel: string;
   locale: Locale;
   shows: TileShow[];
-  tbaLabel: string;
 };
 
 function localeTag(locale: string): string {
@@ -86,7 +85,7 @@ function primaryCategory(show: TileShow): EventCategory {
   return show.categories.find(isEventCategory) ?? 'otros';
 }
 
-export function ShowTileGrid({ activeCategory, freeLabel, locale, shows, tbaLabel }: ShowTileGridProps) {
+export function ShowTileGrid({ activeCategory, freeLabel, locale, shows }: ShowTileGridProps) {
   // A tile opens the event's page on DondeGO, which is in turn what links out
   // to the source. A listing with no link back to a source has nothing for
   // that page to offer, so it stays out of the grid; the listing queries
@@ -103,7 +102,10 @@ export function ShowTileGrid({ activeCategory, freeLabel, locale, shows, tbaLabe
           fallbackText: show.priceText,
         });
         const timeLabel = show.startsAt ? formatShowTime(show.startsAt.toISOString(), locale) : null;
-        const dayLabel = show.startsAt ? dayLabelFromDate(show.startsAt, locale) : tbaLabel;
+        // A listing with no date says nothing about when it is: the tooltip
+        // drops the line rather than standing a placeholder in for it, the
+        // same rule the visible time follows.
+        const dayLabel = show.startsAt ? dayLabelFromDate(show.startsAt, locale) : null;
         // Where the event comes from, credited the same way the homepage
         // mosaic credits it: the organisation running the night, never the
         // ticketing platform the listing was scraped through.

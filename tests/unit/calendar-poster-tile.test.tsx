@@ -53,10 +53,23 @@ describe('a calendar poster', () => {
 
   it('leaves the credit line out rather than printing an empty one', () => {
     const { text } = render({
-      details: { time: 'En curso', place: null, price: null },
+      details: { time: '19:00', place: null, price: null },
     });
 
-    expect(text).toContain('En curso');
+    expect(text).toContain('19:00');
     expect(text).not.toContain('·');
+  });
+
+  // A poster prints the hour it starts or prints no hour line at all. The
+  // stand-ins that used to fill the slot — "Hora por confirmar" for a source
+  // that published only a date, "En curso" for a run that opened earlier —
+  // read as showtimes to anyone scanning the column of red hours.
+  it('prints no time line at all when the hour is unknown', () => {
+    const { text, host } = render({
+      details: { time: null, place: 'Teatro Mori', price: null },
+    });
+
+    expect(text).toContain('Teatro Mori');
+    expect(host.querySelector('.text-coral')).toBeNull();
   });
 });
