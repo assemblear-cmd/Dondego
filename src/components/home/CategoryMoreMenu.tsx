@@ -29,10 +29,16 @@ const COPY: Record<Locale, { more: string; all: string }> = {
 /** Where the open panel hangs, in page coordinates. */
 type Anchor = { top: number; right: number };
 
+/** The homepage strip's own look; a listing strip passes its own instead. */
+const DEFAULT_BUTTON_CLASS =
+  'whitespace-nowrap border-l border-[#D8D0E5] px-3 text-[#1E0A3C] hover:text-coral sm:border-white/15 sm:text-white/90 sm:hover:text-white';
+
 export function CategoryMoreMenu({
+  buttonClassName = DEFAULT_BUTTON_CLASS,
   groups,
   locale,
 }: {
+  buttonClassName?: string;
   groups: CategoryMenuGroup[];
   locale: Locale;
 }) {
@@ -103,7 +109,7 @@ export function CategoryMoreMenu({
         aria-expanded={!!anchor}
         aria-haspopup="menu"
         onClick={toggle}
-        className="whitespace-nowrap border-l border-[#D8D0E5] px-3 text-[#1E0A3C] hover:text-coral sm:border-white/15 sm:text-white/90 sm:hover:text-white"
+        className={buttonClassName}
       >
         {copy.more}
         <span aria-hidden className="ml-1 font-normal opacity-60">

@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { Container } from '@/components/ui';
 import { CalendarPosterTile } from '@/components/events/CalendarPosterTile';
 import { EventCategoryStrip } from '@/components/events/EventCategoryStrip';
+import { HeaderCalendarPicker } from '@/components/layout/HeaderCalendarPicker';
 import { CATEGORY_GLYPHS } from '@/components/shows/ShowTileGrid';
 import { getDictionary, type Locale } from '@/i18n/config';
 import { eventCategoryLabel, eventVibeLabel } from '@/i18n/homeNav';
@@ -141,16 +142,16 @@ export default async function CalendarPage({ params, searchParams }: CalendarPag
       <div className="bg-white pb-4 pt-5 dark:bg-card">
         <Container>
           <h1 className="text-lg font-bold text-ink sm:text-2xl">{t.title}</h1>
-          <p className="mt-0.5 text-sm text-muted">
-            {activeVibe ? `${eventVibeLabel(locale, activeVibe)} · ` : ''}
-            {shows.length} {t.eventsCount}
-          </p>
+          {activeVibe && (
+            <p className="mt-0.5 text-sm text-muted">{eventVibeLabel(locale, activeVibe)}</p>
+          )}
         </Container>
       </div>
 
       {/* The same bar the rest of the site files its categories under, so the
           row a reader met on the homepage is the row that filters here. */}
       <EventCategoryStrip
+        locale={locale}
         ariaLabel={t.categoriesAria}
         activeKey={filters.find((filter) => filter.active)?.key}
         items={filters.map(({ key, label, href, count }) => ({ key, label, href, count }))}
@@ -173,24 +174,36 @@ export default async function CalendarPage({ params, searchParams }: CalendarPag
                   className="scroll-mt-24"
                 >
                   {/* The date opens the day across the full width; the rail
-                      under it is the category's, not the date's. */}
-                  <h2 id={`day-${day.key}`}>
-                    <Link
-                      href={`/calendario/${day.key}`}
-                      className="flex items-baseline gap-2 no-underline hover:text-coral"
-                    >
-                      <span className="sr-only">{formatDayHeading(day.date, locale)}</span>
-                      <span aria-hidden className="text-2xl font-bold leading-none text-ink sm:text-3xl">
-                        {parts.day}
-                      </span>
-                      <span
-                        aria-hidden
-                        className="text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-muted"
+                      under it is the category's, not the date's. The picker
+                      beside it opens on this day rather than on today, so
+                      jumping a week on is one gesture from where the eye is. */}
+                  <div className="flex items-center gap-2">
+                    <h2 id={`day-${day.key}`} className="min-w-0">
+                      <Link
+                        href={`/calendario/${day.key}`}
+                        className="flex items-baseline gap-2 no-underline hover:text-coral"
                       >
-                        {parts.month} · {parts.weekday}
-                      </span>
-                    </Link>
-                  </h2>
+                        <span className="sr-only">{formatDayHeading(day.date, locale)}</span>
+                        <span aria-hidden className="text-2xl font-bold leading-none text-ink sm:text-3xl">
+                          {parts.day}
+                        </span>
+                        <span
+                          aria-hidden
+                          className="text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-muted"
+                        >
+                          {parts.month} · {parts.weekday}
+                        </span>
+                      </Link>
+                    </h2>
+
+                    <HeaderCalendarPicker
+                      locale={locale}
+                      label={t.pickDate}
+                      initialDateKey={day.key}
+                      panelAlign="left"
+                      buttonClassName="grid h-8 w-8 place-items-center rounded-full text-muted transition hover:bg-white hover:text-coral dark:hover:bg-white/10 [&>svg]:h-[1.15rem] [&>svg]:w-[1.15rem]"
+                    />
+                  </div>
 
                   <div className="mt-4 space-y-8">
                     {day.categories.map((bucket) => (

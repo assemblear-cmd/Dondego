@@ -98,6 +98,7 @@ export default async function WeekendPage({ params, searchParams }: WeekendPageP
       </div>
 
       <EventCategoryStrip
+        locale={locale}
         containerSize="wide"
         ariaLabel={t.categoriesAria}
         activeKey={activeCategory ?? 'all'}

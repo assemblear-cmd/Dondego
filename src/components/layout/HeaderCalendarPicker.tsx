@@ -9,8 +9,19 @@ import { isDateKey } from '@/lib/weekend';
 type HeaderCalendarPickerProps = {
   buttonClassName?: string;
   className?: string;
+  /**
+   * The day the picker opens on when the path does not name one — a button
+   * standing next to a date in the page opens on that date, not on today.
+   */
+  initialDateKey?: string;
   label: string;
   locale: Locale;
+  /**
+   * Which edge the panel hangs from on wide screens. A button sitting at the
+   * left of the page needs the panel to open rightwards, or it opens off the
+   * side of the screen.
+   */
+  panelAlign?: 'left' | 'right';
   showLabel?: boolean;
 };
 
@@ -152,8 +163,10 @@ function buildMonthCells(monthStart: Date, todayKey: string): CalendarCell[] {
 export function HeaderCalendarPicker({
   buttonClassName = 'grid h-10 w-10 place-items-center rounded-full text-ink transition hover:bg-surface hover:text-coral',
   className,
+  initialDateKey,
   label,
   locale,
+  panelAlign = 'right',
   showLabel = false,
 }: HeaderCalendarPickerProps) {
   const pathname = usePathname();
@@ -161,7 +174,8 @@ export function HeaderCalendarPicker({
   const ref = useRef<HTMLDivElement>(null);
   const todayKey = useMemo(() => santiagoTodayKey(), []);
   const copy = COPY[locale] ?? COPY.es;
-  const pathKey = keyFromPath(pathname) ?? todayKey;
+  const fallbackKey = isDateKey(initialDateKey) ? initialDateKey : todayKey;
+  const pathKey = keyFromPath(pathname) ?? fallbackKey;
   const [open, setOpen] = useState(false);
   const [selectedKey, setSelectedKey] = useState(pathKey);
   const [monthStart, setMonthStart] = useState(() => monthStartFromKey(pathKey));
@@ -193,7 +207,7 @@ export function HeaderCalendarPicker({
   }, [open]);
 
   function openPicker() {
-    const currentKey = keyFromPath(pathname) ?? todayKey;
+    const currentKey = keyFromPath(pathname) ?? fallbackKey;
     setSelectedKey(currentKey);
     setMonthStart(monthStartFromKey(currentKey));
     setOpen(true);
@@ -223,7 +237,10 @@ export function HeaderCalendarPicker({
         <div
           role="dialog"
           aria-label={label}
-          className="fixed left-3 right-3 top-16 z-50 overflow-hidden rounded-[1.75rem] border border-white/70 bg-white/95 p-4 text-neutral-950 shadow-[0_28px_90px_rgba(30,10,60,0.28)] backdrop-blur-xl dark:border-white/10 dark:bg-neutral-950/95 dark:text-white dark:shadow-[0_28px_90px_rgba(0,0,0,0.55)] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-3 sm:w-[min(calc(100vw-2rem),34rem)] sm:p-5"
+          className={clsx(
+            'fixed left-3 right-3 top-16 z-50 overflow-hidden rounded-[1.75rem] border border-white/70 bg-white/95 p-4 text-neutral-950 shadow-[0_28px_90px_rgba(30,10,60,0.28)] backdrop-blur-xl dark:border-white/10 dark:bg-neutral-950/95 dark:text-white dark:shadow-[0_28px_90px_rgba(0,0,0,0.55)] sm:absolute sm:top-full sm:mt-3 sm:w-[min(calc(100vw-2rem),34rem)] sm:p-5',
+            panelAlign === 'left' ? 'sm:left-0 sm:right-auto' : 'sm:left-auto sm:right-0'
+          )}
         >
           <div className="grid grid-cols-[2.75rem_1fr_2.75rem] items-center">
             <button

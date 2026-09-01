@@ -132,6 +132,7 @@ export default async function DatePage({ params, searchParams }: DatePageProps) 
       </div>
 
       <EventCategoryStrip
+        locale={locale}
         containerSize="wide"
         ariaLabel={t.categoriesAria}
         activeKey={activeCategory ?? 'all'}

@@ -92,6 +92,7 @@ export default async function EventsPage({ params, searchParams }: EventsPagePro
       {/* The site-wide category bar, over the categories these results actually
           hold — the same strip the weekend and day pages carry. */}
       <EventCategoryStrip
+        locale={locale}
         ariaLabel={t.categoriesAria}
         activeKey={category ?? 'all'}
         items={[
