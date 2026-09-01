@@ -9,11 +9,6 @@ import { isDateKey } from '@/lib/weekend';
 type HeaderCalendarPickerProps = {
   buttonClassName?: string;
   className?: string;
-  /**
-   * The day the picker opens on when the path does not name one — a button
-   * standing next to a date in the page opens on that date, not on today.
-   */
-  initialDateKey?: string;
   label: string;
   locale: Locale;
   /**
@@ -29,6 +24,8 @@ type CalendarCell = {
   day: number;
   inMonth: boolean;
   isToday: boolean;
+  /** A day that has already gone: the grid keeps its square but prints nothing. */
+  isPast: boolean;
   key: string;
 };
 
@@ -147,7 +144,7 @@ function buildMonthCells(monthStart: Date, todayKey: string): CalendarCell[] {
   const mondayOffset = (firstDay.getUTCDay() + 6) % 7;
   const cellsCount = Math.ceil((mondayOffset + daysInMonth) / 7) * 7;
 
-  return Array.from({ length: cellsCount }, (_, index) => {
+  const cells = Array.from({ length: cellsCount }, (_, index) => {
     const date = new Date(Date.UTC(year, month, 1 - mondayOffset + index, 12));
     const key = keyFromDate(date);
 
@@ -155,15 +152,23 @@ function buildMonthCells(monthStart: Date, todayKey: string): CalendarCell[] {
       day: date.getUTCDate(),
       inMonth: date.getUTCMonth() === month,
       isToday: key === todayKey,
+      // Both keys are ISO days, so comparing them as text compares the dates.
+      isPast: key < todayKey,
       key,
     };
   });
+
+  // A week nobody can pick is not a week worth a row: opening on the last day
+  // of the month otherwise drew four empty lines above the single date left in
+  // it. The week today falls in is the first one the panel prints.
+  const firstWeek = cells.findIndex((cell) => !cell.isPast);
+
+  return firstWeek < 0 ? [] : cells.slice(Math.floor(firstWeek / 7) * 7);
 }
 
 export function HeaderCalendarPicker({
   buttonClassName = 'grid h-10 w-10 place-items-center rounded-full text-ink transition hover:bg-surface hover:text-coral',
   className,
-  initialDateKey,
   label,
   locale,
   panelAlign = 'right',
@@ -174,18 +179,23 @@ export function HeaderCalendarPicker({
   const ref = useRef<HTMLDivElement>(null);
   const todayKey = useMemo(() => santiagoTodayKey(), []);
   const copy = COPY[locale] ?? COPY.es;
-  const fallbackKey = isDateKey(initialDateKey) ? initialDateKey : todayKey;
-  const pathKey = keyFromPath(pathname) ?? fallbackKey;
+  // The calendar only ever looks forward: a day that has passed is not a day
+  // this listing can show, so today is where the panel opens and the earliest
+  // date it will hand back.
+  const pathKey = keyFromPath(pathname) ?? todayKey;
+  const openingKey = pathKey < todayKey ? todayKey : pathKey;
   const [open, setOpen] = useState(false);
-  const [selectedKey, setSelectedKey] = useState(pathKey);
-  const [monthStart, setMonthStart] = useState(() => monthStartFromKey(pathKey));
+  const [selectedKey, setSelectedKey] = useState(openingKey);
+  const [monthStart, setMonthStart] = useState(() => monthStartFromKey(openingKey));
   const cells = useMemo(() => buildMonthCells(monthStart, todayKey), [monthStart, todayKey]);
+  // The month today sits in is the first one; there is nothing behind it.
+  const atFirstMonth = monthStart.getTime() <= monthStartFromKey(todayKey).getTime();
 
   useEffect(() => {
     if (open) return;
-    setSelectedKey(pathKey);
-    setMonthStart(monthStartFromKey(pathKey));
-  }, [open, pathKey]);
+    setSelectedKey(openingKey);
+    setMonthStart(monthStartFromKey(openingKey));
+  }, [open, openingKey]);
 
   useEffect(() => {
     if (!open) return;
@@ -207,9 +217,8 @@ export function HeaderCalendarPicker({
   }, [open]);
 
   function openPicker() {
-    const currentKey = keyFromPath(pathname) ?? fallbackKey;
-    setSelectedKey(currentKey);
-    setMonthStart(monthStartFromKey(currentKey));
+    setSelectedKey(openingKey);
+    setMonthStart(monthStartFromKey(openingKey));
     setOpen(true);
   }
 
@@ -238,39 +247,48 @@ export function HeaderCalendarPicker({
           role="dialog"
           aria-label={label}
           className={clsx(
-            'fixed left-3 right-3 top-16 z-50 overflow-hidden rounded-[1.75rem] border border-white/70 bg-white/95 p-4 text-neutral-950 shadow-[0_28px_90px_rgba(30,10,60,0.28)] backdrop-blur-xl dark:border-white/10 dark:bg-neutral-950/95 dark:text-white dark:shadow-[0_28px_90px_rgba(0,0,0,0.55)] sm:absolute sm:top-full sm:mt-3 sm:w-[min(calc(100vw-2rem),34rem)] sm:p-5',
+            // The page's own surface, not a second white of its own: card and
+            // ink flip with the theme, so the panel reads as part of the sheet
+            // it opens over rather than a widget dropped on top of it.
+            'fixed left-3 right-3 top-16 z-50 overflow-hidden rounded-2xl border border-ink/10 bg-card p-5 text-ink shadow-[0_24px_70px_rgba(30,10,60,0.18)] dark:border-white/10 dark:shadow-[0_24px_70px_rgba(0,0,0,0.6)] sm:absolute sm:top-full sm:mt-3 sm:w-[min(calc(100vw-2rem),24rem)] sm:p-6',
             panelAlign === 'left' ? 'sm:left-0 sm:right-auto' : 'sm:left-auto sm:right-0'
           )}
         >
-          <div className="grid grid-cols-[2.75rem_1fr_2.75rem] items-center">
+          <div className="grid grid-cols-[2.25rem_1fr_2.25rem] items-center">
             <button
               type="button"
               aria-label={copy.previousMonth}
+              disabled={atFirstMonth}
               onClick={() => setMonthStart((month) => shiftMonth(month, -1))}
-              className="grid h-11 w-11 place-items-center rounded-full border border-transparent text-2xl font-bold text-neutral-300 transition hover:border-neutral-200 hover:bg-neutral-50 hover:text-neutral-950 dark:text-white/40 dark:hover:border-white/10 dark:hover:bg-white/10 dark:hover:text-white"
+              className="grid h-9 w-9 place-items-center rounded-full text-lg text-muted transition hover:bg-ink/5 hover:text-ink disabled:pointer-events-none disabled:opacity-25 dark:hover:bg-white/10"
             >
               ←
             </button>
-            <p className="text-center text-[1.55rem] font-extrabold leading-none tracking-normal sm:text-[1.7rem]">
+            {/* The editorial face the listings and the poster titles are set
+                in — the month reads as a heading of this page, not as a label
+                on a control. */}
+            <p className="text-center font-serif text-xl font-bold leading-none text-ink sm:text-2xl">
               {monthTitle(monthStart, locale)}
             </p>
             <button
               type="button"
               aria-label={copy.nextMonth}
               onClick={() => setMonthStart((month) => shiftMonth(month, 1))}
-              className="grid h-11 w-11 place-items-center rounded-full border border-transparent text-2xl font-bold text-neutral-950 transition hover:border-neutral-200 hover:bg-neutral-50 hover:text-coral dark:text-white dark:hover:border-white/10 dark:hover:bg-white/10"
+              className="grid h-9 w-9 place-items-center rounded-full text-lg text-muted transition hover:bg-ink/5 hover:text-ink dark:hover:bg-white/10"
             >
               →
             </button>
           </div>
 
-          <div className="mt-7 grid grid-cols-7 rounded-2xl border border-neutral-200/70 bg-neutral-100/85 py-3 shadow-inner dark:border-white/10 dark:bg-white/10">
+          {/* A hairline under the weekday initials instead of a filled block:
+              the same rule the day headings draw over their categories. */}
+          <div className="mt-6 grid grid-cols-7 border-b border-ink/10 pb-3 dark:border-white/10">
             {copy.weekdays.map((weekday, index) => (
               <span
                 key={weekday}
                 className={clsx(
-                  'text-center text-[0.95rem] font-extrabold text-neutral-500 dark:text-white/55',
-                  index >= 5 && 'text-coral dark:text-coral'
+                  'text-center text-[0.625rem] font-semibold uppercase tracking-[0.14em]',
+                  index >= 5 ? 'text-coral' : 'text-muted'
                 )}
               >
                 {weekday}
@@ -278,8 +296,12 @@ export function HeaderCalendarPicker({
             ))}
           </div>
 
-          <div className="mt-5 grid grid-cols-7 gap-y-3 sm:gap-y-4">
+          <div className="mt-3 grid grid-cols-7 gap-y-1">
             {cells.map((cell) => {
+              // The days behind today keep their square so the month stays on
+              // its weekday columns, and print nothing in it.
+              if (cell.isPast) return <span key={cell.key} aria-hidden className="h-10" />;
+
               const selected = cell.key === selectedKey;
 
               return (
@@ -288,19 +310,20 @@ export function HeaderCalendarPicker({
                   type="button"
                   aria-label={dateLabel(cell.key, locale)}
                   aria-pressed={selected}
+                  aria-current={cell.isToday ? 'date' : undefined}
                   onClick={() => {
                     setSelectedKey(cell.key);
                     if (!cell.inMonth) setMonthStart(monthStartFromKey(cell.key));
                   }}
                   className={clsx(
-                    'mx-auto grid h-11 w-11 place-items-center rounded-2xl text-[1.45rem] font-extrabold leading-none transition focus:outline-none focus-visible:ring-2 focus-visible:ring-coral focus-visible:ring-offset-2 dark:focus-visible:ring-offset-neutral-950 sm:h-12 sm:w-12 sm:text-[1.55rem]',
+                    'mx-auto grid h-10 w-10 place-items-center rounded-full font-serif text-lg leading-none transition focus:outline-none focus-visible:ring-2 focus-visible:ring-coral focus-visible:ring-offset-2 dark:focus-visible:ring-offset-card',
                     selected
-                      ? 'bg-coral text-white shadow-[0_14px_28px_rgba(226,27,45,0.28)]'
-                      : cell.inMonth
-                        ? cell.isToday
-                          ? 'text-coral ring-1 ring-coral/20 hover:bg-coral/10 dark:hover:bg-coral/20'
-                          : 'text-neutral-950 hover:bg-neutral-100 dark:text-white dark:hover:bg-white/10'
-                        : 'text-neutral-300 hover:bg-neutral-100 dark:text-white/25 dark:hover:bg-white/10'
+                      ? 'bg-coral font-bold text-white shadow-[0_10px_22px_rgba(226,27,45,0.25)]'
+                      : cell.isToday
+                        ? 'font-bold text-coral ring-1 ring-coral/30 hover:bg-coral/10'
+                        : cell.inMonth
+                          ? 'text-ink hover:bg-ink/5 dark:hover:bg-white/10'
+                          : 'text-muted hover:bg-ink/5 dark:hover:bg-white/10'
                   )}
                 >
                   {cell.day}
@@ -312,7 +335,7 @@ export function HeaderCalendarPicker({
           <button
             type="button"
             onClick={applyDate}
-            className="mt-7 h-14 w-full rounded-2xl bg-[#1E0A3C] text-lg font-extrabold text-white shadow-[0_14px_32px_rgba(30,10,60,0.25)] transition hover:bg-coral focus:outline-none focus-visible:ring-2 focus-visible:ring-coral focus-visible:ring-offset-2 dark:bg-white dark:text-neutral-950 dark:shadow-none dark:hover:bg-coral dark:hover:text-white dark:focus-visible:ring-offset-neutral-950"
+            className="mt-6 h-12 w-full rounded-full bg-ink text-[0.6875rem] font-semibold uppercase tracking-[0.16em] text-canvas transition hover:bg-coral hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-coral focus-visible:ring-offset-2 dark:focus-visible:ring-offset-card"
           >
             {copy.apply}
           </button>

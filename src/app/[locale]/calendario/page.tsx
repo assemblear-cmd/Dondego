@@ -189,7 +189,7 @@ export default async function CalendarPage({ params, searchParams }: CalendarPag
           </div>
         ) : (
           <div className="space-y-12">
-            {days.map((day) => {
+            {days.map((day, index) => {
               const parts = dayParts(day.date, locale);
 
               return (
@@ -199,9 +199,10 @@ export default async function CalendarPage({ params, searchParams }: CalendarPag
                   className="scroll-mt-24"
                 >
                   {/* The date opens the day across the full width; the rail
-                      under it is the category's, not the date's. The picker
-                      beside it opens on this day rather than on today, so
-                      jumping a week on is one gesture from where the eye is. */}
+                      under it is the category's, not the date's. Only the day
+                      that opens the list carries the picker: repeating it down
+                      every date turned a reading column into a column of
+                      buttons, and one door into the calendar is enough. */}
                   <div className="flex items-center gap-2">
                     <h2 id={`day-${day.key}`} className="min-w-0">
                       <Link
@@ -221,13 +222,14 @@ export default async function CalendarPage({ params, searchParams }: CalendarPag
                       </Link>
                     </h2>
 
-                    <HeaderCalendarPicker
-                      locale={locale}
-                      label={t.pickDate}
-                      initialDateKey={day.key}
-                      panelAlign="left"
-                      buttonClassName="grid h-8 w-8 place-items-center rounded-full text-muted transition hover:bg-white hover:text-coral dark:hover:bg-white/10 [&>svg]:h-[1.15rem] [&>svg]:w-[1.15rem]"
-                    />
+                    {index === 0 && (
+                      <HeaderCalendarPicker
+                        locale={locale}
+                        label={t.pickDate}
+                        panelAlign="left"
+                        buttonClassName="grid h-8 w-8 place-items-center rounded-full text-muted transition hover:bg-white hover:text-coral dark:hover:bg-white/10 [&>svg]:h-[1.15rem] [&>svg]:w-[1.15rem]"
+                      />
+                    )}
                   </div>
 
                   <div className="mt-4 space-y-8">
