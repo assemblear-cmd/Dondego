@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { hasDirectLink } from '@/lib/data/showQuery';
 import { scrapedCoverImage } from '@/lib/cover-image';
 import { amountToMinorUnits } from '@/lib/money';
+import { canonicalExternalId, planExternalIdMigration } from '@/lib/scrapers/externalId';
 import {
   MONTHS_ES,
   isSantiagoMidnight,
@@ -1411,6 +1412,37 @@ function scrapedShowCategories(
   });
 }
 
+/**
+ * Rewrites one venue's stored show ids to the form today's rule gives them,
+ * merging the rows that turn out to be the same event, and returns the venue's
+ * ids as they now stand. A no-op once a venue has been through it — which is
+ * every venue, after its first scan on this code.
+ */
+async function migrateExternalIds(theaterId: string): Promise<string[]> {
+  const rows = await prisma.show.findMany({
+    where: { theaterId },
+    select: { id: true, externalId: true, firstSeenAt: true, lastSeenAt: true },
+  });
+  const { renames, deleteIds } = planExternalIdMigration(rows);
+  if (renames.length === 0 && deleteIds.length === 0) return rows.map((row) => row.externalId);
+
+  // Duplicates go first: a survivor cannot take the canonical id while a
+  // sibling still holds it.
+  if (deleteIds.length > 0) await prisma.show.deleteMany({ where: { id: { in: deleteIds } } });
+  for (const rename of renames) {
+    await prisma.show.update({
+      where: { id: rename.id },
+      data: { externalId: rename.externalId, firstSeenAt: rename.firstSeenAt },
+    });
+  }
+
+  const dropped = new Set(deleteIds);
+  const renamed = new Map(renames.map((rename) => [rename.id, rename.externalId]));
+  return rows
+    .filter((row) => !dropped.has(row.id))
+    .map((row) => renamed.get(row.id) ?? row.externalId);
+}
+
 async function scrapeOne(
   theater: Awaited<ReturnType<typeof prisma.theater.findMany>>[number]
 ): Promise<ScrapeResult> {
@@ -1421,15 +1453,10 @@ async function scrapeOne(
     try {
       const shows = await scraper.fetchShows(theater);
       // What the site already holds for this venue, read before the upserts, so
-      // the run can report how many events it actually added.
-      const known = new Set(
-        (
-          await prisma.show.findMany({
-            where: { theaterId: theater.id },
-            select: { externalId: true },
-          })
-        ).map((show) => show.externalId)
-      );
+      // the run can report how many events it actually added — and, on the way
+      // past, brought up to the current identity rule. See
+      // lib/scrapers/externalId.ts for why the repair belongs in the scan.
+      const known = new Set(await migrateExternalIds(theater.id));
       let upserted = 0;
       let created = 0;
       let skippedLinkless = 0;
@@ -1441,6 +1468,11 @@ async function scrapeOne(
           skippedLinkless++;
           continue;
         }
+        // The row's identity, and the only thing standing between one event and
+        // two tiles for it. Adapters hand over the href the source printed; the
+        // same page printed two ways is still one show. See
+        // lib/scrapers/externalId.ts.
+        const externalId = canonicalExternalId(s.externalId);
         // Every adapter's cover is normalised here rather than in each parser:
         // this is the one place a scraped image becomes a stored one, and the
         // event's own page is the base a relative path has to resolve against.
@@ -1451,10 +1483,10 @@ async function scrapeOne(
         prices[price.verdict]++;
         if (price.reason) priceIssues.push(`${s.title}: ${price.reason}`);
         await prisma.show.upsert({
-          where: { theaterId_externalId: { theaterId: theater.id, externalId: s.externalId } },
+          where: { theaterId_externalId: { theaterId: theater.id, externalId } },
           create: {
             theaterId: theater.id,
-            externalId: s.externalId,
+            externalId,
             title: s.title,
             description: s.description ?? null,
             startsAt: s.startsAt ?? null,
@@ -1488,8 +1520,8 @@ async function scrapeOne(
           },
         });
         upserted++;
-        if (!known.has(s.externalId)) {
-          known.add(s.externalId);
+        if (!known.has(externalId)) {
+          known.add(externalId);
           created++;
         }
       }

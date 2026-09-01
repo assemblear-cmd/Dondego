@@ -24,6 +24,7 @@
     "db:sources-health": "tsx prisma/sources-health.ts",
     "db:import-listed-events": "tsx prisma/import-listed-events.ts",
     "db:recategorize": "tsx prisma/recategorize-shows.ts",
+    "db:canonicalize-show-ids": "tsx prisma/canonicalize-show-ids.ts",
     "db:audit-weekend": "tsx prisma/audit-weekend.ts",
     "telegram:post": "tsx prisma/telegram-post.ts",
     "instagram:post": "tsx prisma/instagram-post.ts",
