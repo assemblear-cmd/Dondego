@@ -57,9 +57,9 @@ function formatDayHeading(date: Date, locale: string): string {
 }
 
 /**
- * The date as the left column prints it: the number, then the month and the
- * weekday under it. Three short tokens instead of the full heading, which is
- * what lets the date sit beside the posters rather than above them.
+ * The date as the day's heading prints it: the number, then the month and the
+ * weekday beside it. Three short tokens instead of the full sentence, so the
+ * line stays one line on a phone.
  */
 function dayParts(date: Date, locale: string): { day: string; month: string; weekday: string } {
   const tag = localeTag(locale);
@@ -186,85 +186,90 @@ export default async function CalendarPage({ params, searchParams }: CalendarPag
             <p className="text-sm text-muted">{t.empty}</p>
           </div>
         ) : (
-          <div className="space-y-10">
+          <div className="space-y-12">
             {days.map((day) => {
               const parts = dayParts(day.date, locale);
-              // The category buckets stop being headings of their own: each
-              // event carries its category in the facts it folds away, which
-              // leaves the day as the only division on the page.
-              const entries = day.categories
-                .flatMap((bucket) =>
-                  bucket.entries.map((entry) => ({ ...entry, category: bucket.category }))
-                )
-                .sort((a, b) => {
-                  if (a.ongoing !== b.ongoing) return a.ongoing ? 1 : -1;
-                  return (a.show.startsAt?.getTime() ?? 0) - (b.show.startsAt?.getTime() ?? 0);
-                });
 
               return (
                 <section
                   key={day.key}
                   aria-labelledby={`day-${day.key}`}
-                  className="grid grid-cols-[2.75rem_1fr] gap-x-4 scroll-mt-24 sm:grid-cols-[4rem_1fr] sm:gap-x-6"
+                  className="scroll-mt-24"
                 >
-                  <h2 id={`day-${day.key}`} className="self-stretch">
-                    {/* The date stays with its events while they scroll past. */}
+                  {/* The date opens the day across the full width; the rail
+                      under it is the category's, not the date's. */}
+                  <h2 id={`day-${day.key}`}>
                     <Link
                       href={`/calendario/${day.key}`}
-                      className="sticky top-24 block no-underline hover:text-coral"
+                      className="flex items-baseline gap-2 no-underline hover:text-coral"
                     >
                       <span className="sr-only">{formatDayHeading(day.date, locale)}</span>
-                      <span aria-hidden className="block text-2xl font-bold leading-none text-ink sm:text-3xl">
+                      <span aria-hidden className="text-2xl font-bold leading-none text-ink sm:text-3xl">
                         {parts.day}
                       </span>
                       <span
                         aria-hidden
-                        className="mt-1 block text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-muted"
+                        className="text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-muted"
                       >
-                        {parts.month}
-                      </span>
-                      <span
-                        aria-hidden
-                        className="block text-[0.6875rem] uppercase tracking-[0.1em] text-muted"
-                      >
-                        {parts.weekday}
+                        {parts.month} · {parts.weekday}
                       </span>
                     </Link>
                   </h2>
 
-                  <ol className="grid grid-cols-1 gap-x-4 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
-                    {entries.map(({ show, ongoing, category }) => (
-                      <li key={show.id}>
-                        <CalendarPosterTile
-                          href={listedShowHref(show)}
-                          title={show.title}
-                          imageUrl={show.imageUrl}
-                          seed={show.id}
-                          glyph={CATEGORY_GLYPHS[category]}
-                          blackPoster={isNativeListedShow(show)}
-                          ariaLabel={`${show.title} — ${formatDayHeading(day.date, locale)}`}
-                          ticketsLabel={t.tickets}
-                          details={{
-                            // A run that opened earlier has no start time today
-                            // — printing its opening hour would read as "starts
-                            // at 11:00 tonight".
-                            time: ongoing
-                              ? t.ongoing
-                              : (show.startsAt && formatShowTime(show.startsAt.toISOString(), locale)) || t.tba,
-                            // The same credit the tiles print: the organisation
-                            // running the event, then the room.
-                            place: creditParts(show).join(' · ') || null,
-                            category: eventCategoryLabel(locale, category),
-                            price:
-                              formatPriceLabel(show.priceCents, show.currency, {
-                                freeLabel: t.free,
-                                fallbackText: show.priceText,
-                              }) || null,
-                          }}
-                        />
-                      </li>
+                  <div className="mt-4 space-y-8">
+                    {day.categories.map((bucket) => (
+                      // The category runs down the left edge, turned on its
+                      // side, and the rule beside it draws the line every
+                      // event under it belongs to.
+                      <div
+                        key={bucket.category}
+                        className="grid grid-cols-[1.25rem_1fr] gap-x-3 sm:grid-cols-[1.5rem_1fr] sm:gap-x-4"
+                      >
+                        <h3 className="sticky top-24 h-max self-start whitespace-nowrap rotate-180 text-[0.6875rem] font-semibold uppercase tracking-[0.18em] text-muted [writing-mode:vertical-rl]">
+                          {eventCategoryLabel(locale, bucket.category)}
+                        </h3>
+
+                        <div>
+                          <span aria-hidden className="block h-px bg-ink/15 dark:bg-white/15" />
+
+                          <ol className="mt-4 grid grid-cols-1 gap-x-4 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+                            {bucket.entries.map(({ show, ongoing }) => (
+                              <li key={show.id}>
+                                <CalendarPosterTile
+                                  href={listedShowHref(show)}
+                                  title={show.title}
+                                  imageUrl={show.imageUrl}
+                                  seed={show.id}
+                                  glyph={CATEGORY_GLYPHS[bucket.category]}
+                                  blackPoster={isNativeListedShow(show)}
+                                  ariaLabel={`${show.title} — ${formatDayHeading(day.date, locale)}`}
+                                  details={{
+                                    // A run that opened earlier has no start
+                                    // time today — printing its opening hour
+                                    // would read as "starts at 11:00 tonight".
+                                    time: ongoing
+                                      ? t.ongoing
+                                      : (show.startsAt &&
+                                          formatShowTime(show.startsAt.toISOString(), locale)) ||
+                                        t.tba,
+                                    // The same credit the tiles print: the
+                                    // organisation running the event, then the
+                                    // room.
+                                    place: creditParts(show).join(' · ') || null,
+                                    price:
+                                      formatPriceLabel(show.priceCents, show.currency, {
+                                        freeLabel: t.free,
+                                        fallbackText: show.priceText,
+                                      }) || null,
+                                  }}
+                                />
+                              </li>
+                            ))}
+                          </ol>
+                        </div>
+                      </div>
                     ))}
-                  </ol>
+                  </div>
                 </section>
               );
             })}

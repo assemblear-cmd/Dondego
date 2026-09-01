@@ -7,7 +7,6 @@ export type CalendarPosterDetails = {
   time: string;
   /** Where it happens — the organiser and the room, already joined. */
   place: string | null;
-  category: string;
   price: string | null;
 };
 
@@ -24,17 +23,17 @@ export type CalendarPosterTileProps = {
   details: CalendarPosterDetails;
   /** Full day + title, for the tile's tooltip and its assistive name. */
   ariaLabel: string;
-  ticketsLabel: string;
 };
 
 /**
- * One event in the calendar: a poster with nothing on it but the title.
+ * One event in the calendar: a poster with the title on it and the hour, the
+ * credit and the price under it.
  *
- * The calendar used to print the hour, the credit, the price and a ticket link
- * on every row, which read as a spreadsheet on a phone. Here the poster is the
- * whole tile and everything else is folded away — a tap opens the facts under
- * it (when, where, what kind, how much) and the link out. `<details>` does the
- * folding, so the page stays a Server Component with no JavaScript of its own.
+ * The whole tile is the link. It used to be a `<details>` whose summary opened
+ * the facts in place and hid the event page behind a second tap; a poster on a
+ * phone reads as something you open, so the tap now goes where it looks like it
+ * goes. What the fold used to hide is printed instead — except the category,
+ * which the rail on the left of the day says once for the whole group.
  */
 export function CalendarPosterTile({
   href,
@@ -45,73 +44,54 @@ export function CalendarPosterTile({
   blackPoster = false,
   details,
   ariaLabel,
-  ticketsLabel,
 }: CalendarPosterTileProps) {
   // An event published without artwork gets the black card with its title set
   // across it — that card already *is* the title, so the scrim underneath it
   // would print the same words twice.
   const titleCard = !imageUrl && blackPoster;
+  const credit = [details.place, details.price].filter(Boolean).join(' · ');
 
   return (
-    <details className="group">
-      <summary
-        title={ariaLabel}
-        className="list-none rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral focus-visible:ring-offset-2 focus-visible:ring-offset-surface dark:focus-visible:ring-offset-canvas [&::-webkit-details-marker]:hidden"
-      >
-        {/* Landscape is what the sources publish — most listings arrive with a
-            16:9 banner — so the poster is wide rather than portrait: a
-            portrait crop of one of those cuts the artwork's own lettering off
-            at both edges. */}
-        <span className="relative block aspect-[4/3] cursor-pointer overflow-hidden bg-neutral-900">
-          {imageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={imageUrl}
-              alt=""
-              loading="lazy"
-              className="absolute inset-0 h-full w-full object-cover"
-            />
-          ) : titleCard ? (
-            <TitlePoster title={title} />
-          ) : (
-            <CoverPlaceholder seed={seed} glyph={glyph} />
-          )}
+    <Link
+      href={href}
+      title={ariaLabel}
+      aria-label={ariaLabel}
+      className="group block rounded-sm no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral focus-visible:ring-offset-2 focus-visible:ring-offset-surface dark:focus-visible:ring-offset-canvas"
+    >
+      {/* Landscape is what the sources publish — most listings arrive with a
+          16:9 banner — so the poster is wide rather than portrait: a
+          portrait crop of one of those cuts the artwork's own lettering off
+          at both edges. */}
+      <span className="relative block aspect-[4/3] overflow-hidden bg-neutral-900">
+        {imageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={imageUrl}
+            alt=""
+            loading="lazy"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        ) : titleCard ? (
+          <TitlePoster title={title} />
+        ) : (
+          <CoverPlaceholder seed={seed} glyph={glyph} />
+        )}
 
-          {/* The only affordance on the poster: a plus that becomes a minus
-              once the facts are showing. */}
-          <span
-            aria-hidden
-            className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/45 text-base font-light leading-none text-white/90 transition-transform duration-200 group-open:rotate-45"
-          >
-            +
-          </span>
-
-          {/* Sized to the title rather than to the poster, so the fade always
-              lands where the words are — the same scrim the mosaic tiles use. */}
-          {!titleCard && (
-            <span className="absolute inset-x-0 bottom-0 block bg-gradient-to-t from-black via-black/80 to-transparent p-3 pt-10 sm:p-4 sm:pt-12">
-              <span className="line-clamp-3 block font-serif text-base font-bold leading-tight text-white sm:text-lg">
-                {title}
-              </span>
+        {/* Sized to the title rather than to the poster, so the fade always
+            lands where the words are — the same scrim the mosaic tiles use. */}
+        {!titleCard && (
+          <span className="absolute inset-x-0 bottom-0 block bg-gradient-to-t from-black via-black/80 to-transparent p-3 pt-10 sm:p-4 sm:pt-12">
+            <span className="line-clamp-3 block font-serif text-base font-bold leading-tight text-white sm:text-lg">
+              {title}
             </span>
-          )}
-        </span>
-      </summary>
+          </span>
+        )}
+      </span>
 
-      <div className="px-1 pt-3">
-        <p className="text-sm font-semibold text-coral">{details.time}</p>
-        {details.place && <p className="mt-1 text-sm text-muted">{details.place}</p>}
-        <p className="mt-1 text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-muted">
-          {details.category}
-          {details.price ? ` · ${details.price}` : ''}
-        </p>
-        <Link
-          href={href}
-          className="mt-2 inline-block text-sm font-semibold text-coral no-underline hover:underline"
-        >
-          {ticketsLabel} →
-        </Link>
-      </div>
-    </details>
+      <span className="block px-1 pt-2">
+        <span className="block text-sm font-semibold text-coral">{details.time}</span>
+        {credit && <span className="mt-0.5 block text-xs leading-snug text-muted">{credit}</span>}
+      </span>
+    </Link>
   );
 }
