@@ -1451,12 +1451,21 @@ async function scrapeOne(
 
   {
     try {
-      const shows = await scraper.fetchShows(theater);
-      // What the site already holds for this venue, read before the upserts, so
+      // What the site already holds for this venue, read before the upserts so
       // the run can report how many events it actually added — and, on the way
       // past, brought up to the current identity rule. See
       // lib/scrapers/externalId.ts for why the repair belongs in the scan.
+      //
+      // Before the fetch, not after it: a source that has stopped answering is
+      // exactly the source whose stored rows nobody else will come and fix.
+      // tmlascondes.cl started returning 403 to the cron on 29 August while two
+      // rows per concert were still filed under its old www hrefs, and with the
+      // repair sitting behind the fetch every pass since threw past it — seven
+      // concerts, Gustavo Casenave among them, stayed on the calendar twice for
+      // as long as the venue kept the door shut. What we hold is ours to settle
+      // whether or not the venue answers today.
       const known = new Set(await migrateExternalIds(theater.id));
+      const shows = await scraper.fetchShows(theater);
       let upserted = 0;
       let created = 0;
       let skippedLinkless = 0;

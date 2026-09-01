@@ -72,6 +72,14 @@ export function canonicalExternalId(raw: string): string {
 // first — those pages still answer 200. So each scan repairs the venue it is
 // about to scrape, from the id list it already reads to count new shows. There
 // is no deploy step to remember and no window in which the site is doubled.
+//
+// The repair runs before the venue is fetched, and that ordering is the rule,
+// not an accident of where the line sits. A venue that has stopped answering
+// still has rows on the site, and they are the rows least likely to be fixed
+// by anything else: tmlascondes.cl answered the cron with 403 for three days
+// while seven of its concerts were listed twice, because the repair was one
+// line below the fetch that threw. Reading our own table needs nobody's
+// permission, so it does not wait on a stranger's server.
 
 /** A stored row, as much of one as deciding its identity needs. */
 export interface StoredShowIdentity {
