@@ -177,9 +177,9 @@
   "calendar": {
     "metaTitle": "Santiago Events Calendar",
     "title": "Santiago Events Calendar",
-    "eventsCount": "events",
     "categoriesAria": "Filter calendar by category",
     "pickDate": "Pick a date",
+    "more": "More",
     "allCategories": "All",
     "empty": "No events in this category yet.",
     "free": "Free",
