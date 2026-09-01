@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { Container } from '@/components/ui';
 import { CalendarPosterTile } from '@/components/events/CalendarPosterTile';
+import { EventCategoryStrip } from '@/components/events/EventCategoryStrip';
 import { CATEGORY_GLYPHS } from '@/components/shows/ShowTileGrid';
 import { getDictionary, type Locale } from '@/i18n/config';
 import { eventCategoryLabel, eventVibeLabel } from '@/i18n/homeNav';
@@ -137,48 +138,23 @@ export default async function CalendarPage({ params, searchParams }: CalendarPag
       {/* Every white surface here needs its dark counterpart: the text colours
           are theme tokens that turn light in the dark theme, so a hardcoded
           white card renders white text on white. */}
-      <div className="border-b border-ink/5 bg-white pb-2 pt-5 dark:border-white/10 dark:bg-card">
+      <div className="bg-white pb-4 pt-5 dark:bg-card">
         <Container>
           <h1 className="text-lg font-bold text-ink sm:text-2xl">{t.title}</h1>
-          <div className="mt-0.5 flex items-baseline justify-between gap-4">
-            <p className="text-sm text-muted">
-              {activeVibe ? `${eventVibeLabel(locale, activeVibe)} · ` : ''}
-              {shows.length} {t.eventsCount}
-            </p>
-            <Link
-              href="/teatros"
-              className="shrink-0 text-sm font-semibold text-coral no-underline hover:underline"
-            >
-              {t.byVenue} →
-            </Link>
-          </div>
-
-          {/* One line, always: the chips scroll sideways rather than wrapping
-              into a second and third row on a phone. */}
-          <nav
-            aria-label={t.categoriesAria}
-            className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:-mx-6 sm:px-6 [&::-webkit-scrollbar]:hidden"
-          >
-            {filters.map((filter) => (
-              <Link
-                key={filter.key}
-                href={filter.href}
-                aria-current={filter.active ? 'page' : undefined}
-                className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[0.8125rem] font-semibold no-underline ${
-                  filter.active
-                    ? 'bg-ink text-card'
-                    : 'text-muted hover:text-coral'
-                }`}
-              >
-                {filter.label}
-                {filter.count !== undefined && (
-                  <span className="ml-1 hidden tabular-nums opacity-60 sm:inline">{filter.count}</span>
-                )}
-              </Link>
-            ))}
-          </nav>
+          <p className="mt-0.5 text-sm text-muted">
+            {activeVibe ? `${eventVibeLabel(locale, activeVibe)} · ` : ''}
+            {shows.length} {t.eventsCount}
+          </p>
         </Container>
       </div>
+
+      {/* The same bar the rest of the site files its categories under, so the
+          row a reader met on the homepage is the row that filters here. */}
+      <EventCategoryStrip
+        ariaLabel={t.categoriesAria}
+        activeKey={filters.find((filter) => filter.active)?.key}
+        items={filters.map(({ key, label, href, count }) => ({ key, label, href, count }))}
+      />
 
       <Container className="py-8">
         {days.length === 0 ? (
@@ -229,12 +205,21 @@ export default async function CalendarPage({ params, searchParams }: CalendarPag
                           {eventCategoryLabel(locale, bucket.category)}
                         </h3>
 
-                        <div>
+                        {/* `min-w-0`: without it the grid column is sized by
+                            the band's whole content and the scroller never
+                            scrolls — it overflows the page instead. */}
+                        <div className="min-w-0">
                           <span aria-hidden className="block h-px bg-ink/15 dark:bg-white/15" />
 
-                          <ol className="mt-4 grid grid-cols-1 gap-x-4 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+                          {/* One band per category, two posters deep, dragged
+                              sideways rather than run down the page: a day with
+                              eighty events used to be eighty screens of
+                              scrolling before the next date. It bleeds past the
+                              page measure on the right so the cut-off tile says
+                              there is more of it. */}
+                          <ol className="-mr-4 mt-4 grid snap-x snap-mandatory auto-cols-[62%] grid-flow-col grid-rows-2 gap-x-3 gap-y-6 overflow-x-auto overscroll-x-contain pb-1 pr-4 [scrollbar-width:none] sm:-mr-6 sm:auto-cols-[38%] sm:gap-x-4 sm:pr-6 lg:auto-cols-[23%] [&::-webkit-scrollbar]:hidden">
                             {bucket.entries.map(({ show, ongoing }) => (
-                              <li key={show.id}>
+                              <li key={show.id} className="snap-start">
                                 <CalendarPosterTile
                                   href={listedShowHref(show)}
                                   title={show.title}

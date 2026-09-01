@@ -81,7 +81,10 @@ export function CalendarPosterTile({
             lands where the words are — the same scrim the mosaic tiles use. */}
         {!titleCard && (
           <span className="absolute inset-x-0 bottom-0 block bg-gradient-to-t from-black via-black/80 to-transparent p-3 pt-10 sm:p-4 sm:pt-12">
-            <span className="line-clamp-3 block font-serif text-base font-bold leading-tight text-white sm:text-lg">
+            {/* No `block` beside the clamp: the two set `display` against each
+                other and the clamp loses, which let a long title run the whole
+                height of the poster. */}
+            <span className="line-clamp-3 font-serif text-base font-bold leading-tight text-white sm:text-lg">
               {title}
             </span>
           </span>
@@ -90,7 +93,11 @@ export function CalendarPosterTile({
 
       <span className="block px-1 pt-2">
         <span className="block text-sm font-semibold text-coral">{details.time}</span>
-        {credit && <span className="mt-0.5 block text-xs leading-snug text-muted">{credit}</span>}
+        {credit && (
+          // Two lines at most: a venue with its full postal name would
+          // otherwise set the height of every tile in the row beside it.
+          <span className="mt-0.5 line-clamp-2 text-xs leading-snug text-muted">{credit}</span>
+        )}
       </span>
     </Link>
   );
