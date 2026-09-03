@@ -3,7 +3,11 @@ import { Container } from '@/components/ui';
 import { SearchBar } from '@/components/events/SearchBar';
 import { EventCategoryStrip } from '@/components/events/EventCategoryStrip';
 import { SearchResults } from '@/components/events/SearchResults';
-import { countListedShowCategories, rankCategoryCounts } from '@/lib/data/categoryCounts';
+import {
+  countListedShowCategories,
+  listedShowInCategory,
+  rankCategoryCounts,
+} from '@/lib/data/categoryCounts';
 import { searchListedShows } from '@/lib/data/shows';
 import { localizedEventCategories, toEventCategory } from '@/lib/event-categories';
 import { getDictionary, type Locale } from '@/i18n/config';
@@ -53,7 +57,9 @@ export default async function EventsPage({ params, searchParams }: EventsPagePro
   // decides the strip's counts and — filtered here — what is listed, so a chip
   // can never advertise a number this page would not show.
   const matches = await searchListedShows({ query, city, date, period });
-  const shows = category ? matches.filter((show) => show.categories.includes(category)) : matches;
+  const shows = category
+    ? matches.filter((show) => listedShowInCategory(show, category))
+    : matches;
   const counts = countListedShowCategories(matches);
 
   // A human-readable summary of what is being filtered on.

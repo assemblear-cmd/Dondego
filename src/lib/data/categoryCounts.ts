@@ -1,7 +1,20 @@
-import { getCalendarShows, isEventCategory, type ListedShow } from '@/lib/data/shows';
-import { EVENT_CATEGORIES, type EventCategory } from '@/lib/taxonomy';
+import { getCalendarShows, type ListedShow } from '@/lib/data/shows';
+import {
+  EVENT_CATEGORIES,
+  inEventCategory,
+  listedCategories,
+  type EventCategory,
+} from '@/lib/taxonomy';
 
 export type CategoryCount = { category: EventCategory; count: number };
+
+/**
+ * Whether a listing belongs under a category: the site's one rule
+ * (`inEventCategory`), reading the listing's own slugs.
+ */
+export function listedShowInCategory(show: ListedShow, category: EventCategory): boolean {
+  return inEventCategory(show.categories, category);
+}
 
 /**
  * How many of these listings each category holds. An event counts once per
@@ -12,9 +25,7 @@ export function countListedShowCategories(shows: ListedShow[]): Map<EventCategor
   const counts = new Map<EventCategory, number>();
 
   for (const show of shows) {
-    const categories = new Set(show.categories.filter(isEventCategory));
-    if (categories.size === 0) categories.add('otros');
-    for (const category of categories) {
+    for (const category of listedCategories(show.categories)) {
       counts.set(category, (counts.get(category) ?? 0) + 1);
     }
   }

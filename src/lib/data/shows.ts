@@ -8,6 +8,8 @@ import { LEGACY_EVENT_CATEGORY_MAP } from '@/lib/event-categories';
 import {
   CATEGORY_DESCRIPTION_CHARS,
   EVENT_CATEGORIES,
+  inEventCategory,
+  isEventCategory,
   normalizeEventCategories,
   type EventCategory,
 } from '@/lib/taxonomy';
@@ -289,9 +291,8 @@ async function getPublishedOrganizerEvents(options: {
   });
 
   const listed = events.map(organizerEventToListedShow);
-  return options.category
-    ? listed.filter((event) => event.categories.includes(options.category!))
-    : listed;
+  const category = options.category;
+  return category ? listed.filter((event) => inEventCategory(event.categories, category)) : listed;
 }
 
 // Eventbrite-style flat feed: upcoming Santiago theater shows from the scraped
@@ -338,16 +339,20 @@ async function loadUpcomingShows() {
 
 export const getUpcomingShows = cachedListing('upcoming-shows', loadUpcomingShows);
 
-export function isEventCategory(value: string | undefined | null): value is EventCategory {
-  return !!value && (EVENT_CATEGORIES as readonly string[]).includes(value);
-}
+export { isEventCategory };
 
+// "Otros" is not a slug a row carries — it is where a listing that declares no
+// category the taxonomy knows is filed (see `inEventCategory`). Narrowing the
+// query by it would drop exactly those rows, so the whole window is read and
+// the rule below picks them out, the way `cine` is already handled.
 function categoryWhere(category?: EventCategory) {
-  return category && category !== 'cine' ? { categories: { has: category } } : {};
+  return category && category !== 'cine' && category !== 'otros'
+    ? { categories: { has: category } }
+    : {};
 }
 
 function filterListedShows<T extends ListedShow>(shows: T[], category?: EventCategory): T[] {
-  return category ? shows.filter((show) => show.categories.includes(category)) : shows;
+  return category ? shows.filter((show) => inEventCategory(show.categories, category)) : shows;
 }
 
 async function loadCalendarShows(category?: EventCategory) {

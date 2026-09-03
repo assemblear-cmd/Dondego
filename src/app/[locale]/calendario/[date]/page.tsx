@@ -7,9 +7,12 @@ import { EventCategoryStrip } from '@/components/events/EventCategoryStrip';
 import { ShowTileGrid } from '@/components/shows/ShowTileGrid';
 import { getDictionary, type Locale } from '@/i18n/config';
 import { eventCategoryLabel } from '@/i18n/homeNav';
-import { rankCategoryCounts } from '@/lib/data/categoryCounts';
-import { getShowsForDate, isEventCategory, type DateShow } from '@/lib/data/shows';
-import { type EventCategory } from '@/lib/taxonomy';
+import {
+  countListedShowCategories,
+  listedShowInCategory,
+  rankCategoryCounts,
+} from '@/lib/data/categoryCounts';
+import { getShowsForDate, isEventCategory } from '@/lib/data/shows';
 import { addDaysToKey, isDateKey } from '@/lib/weekend';
 
 // `searchParams` makes this page dynamic whatever else it does, so the filters
@@ -68,25 +71,6 @@ function dateStripDays(dateKey: string, locale: string): DayChip[] {
   });
 }
 
-function primaryCategory(show: DateShow): EventCategory {
-  return show.categories.find(isEventCategory) ?? 'otros';
-}
-
-function categoryCounts(shows: DateShow[]): Map<EventCategory, number> {
-  const counts = new Map<EventCategory, number>();
-
-  for (const show of shows) {
-    const categories = new Set(show.categories.filter(isEventCategory));
-    if (categories.size === 0) categories.add('otros');
-
-    for (const category of categories) {
-      counts.set(category, (counts.get(category) ?? 0) + 1);
-    }
-  }
-
-  return counts;
-}
-
 export async function generateMetadata({ params }: DatePageProps): Promise<Metadata> {
   const locale = params.locale;
   const t = getDictionary(locale).datePage;
@@ -102,10 +86,13 @@ export default async function DatePage({ params, searchParams }: DatePageProps) 
   const t = getDictionary(locale).datePage;
   const activeCategory = isEventCategory(searchParams.category) ? searchParams.category : undefined;
   const allShows = await getShowsForDate(params.date);
+  // The same rule the chips are counted with, so a category never advertises
+  // a number bigger than the page behind it — a listing that declares no
+  // category of its own is counted under "otros" and has to be found there.
   const shows = activeCategory
-    ? allShows.filter((show) => show.categories.includes(activeCategory))
+    ? allShows.filter((show) => listedShowInCategory(show, activeCategory))
     : allShows;
-  const counts = categoryCounts(allShows);
+  const counts = countListedShowCategories(allShows);
   const title = dateHeading(params.date, locale);
   const days = dateStripDays(params.date, locale);
 

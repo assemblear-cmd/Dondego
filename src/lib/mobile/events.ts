@@ -1,6 +1,6 @@
 import type { ListedShow } from '@/lib/data/shows';
 import { formatPriceLabel, sourcePriceIsFree } from '@/lib/money';
-import { EVENT_CATEGORIES } from '@/lib/taxonomy';
+import { EVENT_CATEGORIES, inEventCategory, isEventCategory } from '@/lib/taxonomy';
 import { santiagoDateKey, weekendWindow } from '@/lib/weekend';
 
 // Shared mapping layer for the /api/v1 mobile endpoints. The web pages keep
@@ -127,7 +127,13 @@ export function filterListedShows(shows: ListedShow[], filters: MobileEventFilte
   const weekend = filters.weekend ? weekendWindow() : null;
 
   return shows.filter((show) => {
-    if (filters.category && !show.categories.includes(filters.category)) return false;
+    // The site's one category rule, so the app's "Otros" holds what the web's
+    // does — a listing that declares no known category. The route rejects a
+    // category the taxonomy does not have before it ever reaches here.
+    const category = filters.category;
+    if (category && (!isEventCategory(category) || !inEventCategory(show.categories, category))) {
+      return false;
+    }
     if (filters.kind) {
       const native = isNativeListedShow(show);
       if (filters.kind === 'native' && !native) return false;

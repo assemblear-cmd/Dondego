@@ -7,16 +7,17 @@ import { HeaderCalendarPicker } from '@/components/layout/HeaderCalendarPicker';
 import { CATEGORY_GLYPHS } from '@/components/shows/ShowTileGrid';
 import { getDictionary, type Locale } from '@/i18n/config';
 import { eventCategoryLabel, eventVibeLabel } from '@/i18n/homeNav';
-import { countListedShowCategories } from '@/lib/data/categoryCounts';
+import { calendarFilterHref, readCalendarFilter } from '@/lib/calendar-filters';
+import { countListedShowCategories, listedShowInCategory } from '@/lib/data/categoryCounts';
 import { groupCalendarDays } from '@/lib/calendar-days';
-import { getCalendarShows, isEventCategory } from '@/lib/data/shows';
-import { countVibes, isEventVibe, showMatchesVibe, type EventVibe } from '@/lib/event-vibes';
+import { getCalendarShows } from '@/lib/data/shows';
+import { countVibes, isEventVibe, showMatchesVibe } from '@/lib/event-vibes';
 import { creditParts } from '@/lib/event-organizer';
 import { listedShowHref } from '@/lib/event-href';
 import { formatShowTime } from '@/lib/format';
 import { isNativeListedShow } from '@/lib/mobile/events';
 import { formatPriceLabel } from '@/lib/money';
-import { EVENT_CATEGORIES, type EventCategory } from '@/lib/taxonomy';
+import { EVENT_CATEGORIES } from '@/lib/taxonomy';
 
 // `searchParams` makes this page dynamic whatever else it does, so the filters
 // are read per request. The locale still comes from the path rather than a
@@ -29,20 +30,12 @@ const LOCALE_TAGS: Record<string, string> = { es: 'es-CL', en: 'en-US' };
 type CalendarPageProps = {
   params: { locale: Locale };
   searchParams: {
+    /** A taxonomy slug from lib/taxonomy.ts — "concierto", "obra-de-teatro"… */
     category?: string;
     /** One of the collections in lib/event-vibes.ts — "gratis", "intelectual"… */
     vibe?: string;
   };
 };
-
-/** A chip's link: it switches its own filter and leaves the other one alone. */
-function filterHref(filters: { category?: EventCategory; vibe?: EventVibe }): string {
-  const params = new URLSearchParams();
-  if (filters.vibe) params.set('vibe', filters.vibe);
-  if (filters.category) params.set('category', filters.category);
-  const query = params.toString();
-  return query ? `/calendario?${query}` : '/calendario';
-}
 
 function localeTag(locale: string): string {
   return LOCALE_TAGS[locale] ?? LOCALE_TAGS.es;
@@ -106,12 +99,13 @@ export async function generateMetadata({ params }: CalendarPageProps): Promise<M
 export default async function CalendarPage({ params, searchParams }: CalendarPageProps) {
   const locale = params.locale;
   const t = getDictionary(locale).calendar;
-  const activeCategory = isEventCategory(searchParams.category) ? searchParams.category : undefined;
-  const activeVibe = isEventVibe(searchParams.vibe) ? searchParams.vibe : undefined;
+  // One filter at a time — see lib/calendar-filters.ts for why the ideas and
+  // the categories cannot stack.
+  const { vibe: activeVibe, category: activeCategory } = readCalendarFilter(searchParams);
   const allShows = await getCalendarShows();
   const shows = allShows.filter(
     (show) =>
-      (!activeCategory || show.categories.includes(activeCategory)) &&
+      (!activeCategory || listedShowInCategory(show, activeCategory)) &&
       (!activeVibe || showMatchesVibe(show, activeVibe))
   );
   // The same counting the homepage strip does, over the same listing, so a
@@ -123,8 +117,8 @@ export default async function CalendarPage({ params, searchParams }: CalendarPag
   const days = groupCalendarDays(shows, { now: new Date(), forcedCategory: activeCategory });
 
   // Both ways in on one line: the collections a reader browses by mood, then
-  // the taxonomy they browse by kind. Picking one leaves the other in place,
-  // so "Gratis" and "Teatro" can be asked together. An idea and a category can
+  // the taxonomy they browse by kind. They are alternatives, not layers —
+  // picking either one replaces whatever was on. An idea and a category can
   // carry the same word — "Gastronomía" is both — and the idea keeps it: it
   // reaches the listings that slug misses.
   const filters = [
@@ -132,14 +126,14 @@ export default async function CalendarPage({ params, searchParams }: CalendarPag
       key: 'all',
       label: t.allCategories,
       count: undefined as number | undefined,
-      href: filterHref({}),
+      href: calendarFilterHref(),
       active: !activeCategory && !activeVibe,
     },
     ...vibeCounts.map(({ vibe, count }) => ({
       key: `vibe:${vibe}`,
       label: eventVibeLabel(locale, vibe),
       count,
-      href: filterHref({ category: activeCategory, vibe: activeVibe === vibe ? undefined : vibe }),
+      href: calendarFilterHref(activeVibe === vibe ? undefined : { vibe }),
       active: activeVibe === vibe,
     })),
     ...EVENT_CATEGORIES.filter(
@@ -150,10 +144,7 @@ export default async function CalendarPage({ params, searchParams }: CalendarPag
         key: `category:${category}`,
         label: eventCategoryLabel(locale, category),
         count: counts.get(category) ?? 0,
-        href: filterHref({
-          category: activeCategory === category ? undefined : category,
-          vibe: activeVibe,
-        }),
+        href: calendarFilterHref(activeCategory === category ? undefined : { category }),
         active: activeCategory === category,
       })),
   ];

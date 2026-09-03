@@ -5,7 +5,11 @@ import { EventCategoryStrip } from '@/components/events/EventCategoryStrip';
 import { ShowTileGrid } from '@/components/shows/ShowTileGrid';
 import { getDictionary, type Locale } from '@/i18n/config';
 import { eventCategoryLabel } from '@/i18n/homeNav';
-import { rankCategoryCounts } from '@/lib/data/categoryCounts';
+import {
+  countListedShowCategories,
+  listedShowInCategory,
+  rankCategoryCounts,
+} from '@/lib/data/categoryCounts';
 import { getWeekendShows, isEventCategory, type WeekendShow } from '@/lib/data/shows';
 import { type EventCategory } from '@/lib/taxonomy';
 import { weekendWindow } from '@/lib/weekend';
@@ -44,21 +48,6 @@ function primaryCategory(show: WeekendShow): EventCategory {
   return show.categories.find(isEventCategory) ?? 'otros';
 }
 
-function categoryCounts(shows: WeekendShow[]): Map<EventCategory, number> {
-  const counts = new Map<EventCategory, number>();
-
-  for (const show of shows) {
-    const categories = new Set(show.categories.filter(isEventCategory));
-    if (categories.size === 0) categories.add('otros');
-
-    for (const category of categories) {
-      counts.set(category, (counts.get(category) ?? 0) + 1);
-    }
-  }
-
-  return counts;
-}
-
 export async function generateMetadata({ params }: WeekendPageProps): Promise<Metadata> {
   return { title: getDictionary(params.locale).weekend.metaTitle };
 }
@@ -69,10 +58,12 @@ export default async function WeekendPage({ params, searchParams }: WeekendPageP
   const activeCategory = isEventCategory(searchParams.category) ? searchParams.category : undefined;
   const weekend = weekendWindow();
   const allShows = await getWeekendShows();
+  // The same rule the chips are counted with, so a category never advertises
+  // a number bigger than the page behind it.
   const shows = activeCategory
-    ? allShows.filter((show) => show.categories.includes(activeCategory))
+    ? allShows.filter((show) => listedShowInCategory(show, activeCategory))
     : allShows;
-  const counts = categoryCounts(allShows);
+  const counts = countListedShowCategories(allShows);
 
   return (
     <main className="min-h-screen bg-surface">

@@ -40,6 +40,34 @@ export const EVENT_CATEGORIES = [
 ] as const;
 export type EventCategory = (typeof EVENT_CATEGORIES)[number];
 
+export function isEventCategory(value: unknown): value is EventCategory {
+  return typeof value === 'string' && (EVENT_CATEGORIES as readonly string[]).includes(value);
+}
+
+/**
+ * Every category a listing is filed under: the slugs it declares that this
+ * taxonomy knows, or "otros" when it declares none of them.
+ *
+ * One rule, for the whole site — see `inEventCategory` below.
+ */
+export function listedCategories(categories: readonly string[]): EventCategory[] {
+  const known = [...new Set(categories.filter(isEventCategory))];
+  return known.length > 0 ? known : ['otros'];
+}
+
+/**
+ * Whether a listing belongs under a category. Every count printed beside a
+ * category and every page filtered to one has to ask this same question: a
+ * number in a chip is a promise about the page behind it, and the two drift
+ * apart the moment one side invents its own rule. A raw
+ * `categories.includes(slug)` is the rule that drifts — it files nothing under
+ * "otros", while every counter files the listings that declare no known
+ * category there, so the chip counted events its own page could not show.
+ */
+export function inEventCategory(categories: readonly string[], category: EventCategory): boolean {
+  return listedCategories(categories).includes(category);
+}
+
 // ---- Location categories (Theater.categories) -----------------------------
 export const LOCATION_CATEGORIES = [
   'teatro', //              театр
