@@ -1,0 +1,75 @@
+# Render blueprint for the site. Create it from the dashboard with
+# New -> Blueprint, pointed at this repository.
+#
+# Nothing in this file is a credential. Every secret is declared `sync: false`,
+# which tells Render to ask for the value once, in the dashboard, and to keep it
+# there; a value written here would be committed to the repository.
+services:
+  - type: web
+    name: dondego
+    runtime: node
+    plan: free
+    # Render has no South American region. Virginia is its closest one to the
+    # Supabase project in São Paulo, which every page load queries.
+    region: virginia
+    branch: main
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    # No healthCheckPath on purpose: Render then waits for the port to open,
+    # which is what `next start` does when it is genuinely ready. A path would
+    # also be polled on a schedule, and on a Free instance every such poll
+    # counts as traffic that keeps the instance awake and burning its hours.
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      - key: NEXT_TELEMETRY_DISABLED
+        value: '1'
+
+      # Database. The pooled URL serves requests; the direct one exists for
+      # `prisma migrate deploy`, which needs a session-level advisory lock that
+      # a transaction-mode pooler cannot hold.
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
+
+      # Sessions and the cron endpoints.
+      - key: AUTH_SECRET
+        sync: false
+      - key: CRON_SECRET
+        sync: false
+
+      # Public origin. Both are read at build time as well as at runtime, so
+      # they must be filled in before the first deploy.
+      - key: APP_URL
+        sync: false
+      - key: NEXT_PUBLIC_SITE_URL
+        sync: false
+
+      # Uploads. Posters and verification documents go to Supabase Storage;
+      # Render's filesystem is wiped on every restart and spin-down.
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: uploads
+
+      # Mail.
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+
+      # Sign-in with Google.
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+
+      # Payments. The webhook secret belongs to the endpoint Stripe points at
+      # this host, so it changes when the host does.
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+        sync: false

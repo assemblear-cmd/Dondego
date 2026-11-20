@@ -1,17 +1,5 @@
 {
-  "regions": ["gru1"],
-  "crons": [
-    {
-      "path": "/api/cron/scrape-theaters",
-      "schedule": "0 6 * * *"
-    },
-    {
-      "path": "/api/cron/cleanup-events",
-      "schedule": "30 6 * * *"
-    },
-    {
-      "path": "/api/cron/ticket-emails",
-      "schedule": "0 7 * * *"
-    }
+  "regions": [
+    "gru1"
   ]
 }

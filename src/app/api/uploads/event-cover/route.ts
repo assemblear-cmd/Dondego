@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import { EVENT_COVER_UPLOAD_PREFIX } from '@/lib/cover-image';
 import { consumeRateLimit, tooManyRequests } from '@/lib/rate-limit';
+import { isObjectStoreConfigured, putPublicObject } from '@/lib/storage/objectStore';
 
 export const runtime = 'nodejs';
 
@@ -54,24 +55,20 @@ export async function POST(req: NextRequest) {
 
   const filename = `${Date.now()}-${randomUUID()}${extension}`;
 
-  // Vercel runs this on a read-only filesystem, and `public/` is served from
-  // the build output — a poster written to disk there fails outright, and on a
-  // runtime that allowed the write it would 404 and vanish with the instance.
-  // So when a Blob store is configured the file goes there; the disk path stays
-  // for local development, where there is no token and the dev server does
-  // serve `public/` from disk.
-  if (process.env.BLOB_READ_WRITE_TOKEN) {
+  // No host keeps this file for us: the filesystem was read-only on Vercel and
+  // is wiped on every restart and spin-down on Render, so a poster written into
+  // `public/` would 404 there or quietly vanish a day later. When an object
+  // store is configured the file goes to it; the disk path below stays for local
+  // development, where nothing is configured and the dev server does serve
+  // `public/` from disk.
+  if (isObjectStoreConfigured()) {
     try {
-      const { put } = await import('@vercel/blob');
-      const blob = await put(`events/${filename}`, file, {
-        access: 'public',
-        contentType: file.type,
-      });
-      return NextResponse.json({ url: blob.url }, { status: 201 });
+      const url = await putPublicObject(`events/${filename}`, file, file.type);
+      return NextResponse.json({ url }, { status: 201 });
     } catch (error) {
       // A failed upload must not look like a saved poster: say so, and name the
       // way out that always works.
-      console.error('Blob upload failed:', error);
+      console.error('Poster upload failed:', error);
       return NextResponse.json(
         { error: 'Could not store the poster image. Try again, or paste an image URL instead.' },
         { status: 502 }

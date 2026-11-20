@@ -2,10 +2,10 @@
   "name": "afisha-website",
   "version": "0.1.0",
   "private": true,
-  "description": "DondeGO — discover and sell tickets to events. An Eventbrite-style MVP.",
+  "description": "DondeGO \u2014 discover and sell tickets to events. An Eventbrite-style MVP.",
   "scripts": {
     "dev": "next dev",
-    "build": "if [ \"$VERCEL_ENV\" = \"production\" ] && [ -n \"$DATABASE_URL_UNPOOLED\" ]; then prisma migrate deploy; elif [ \"$VERCEL_ENV\" = \"production\" ]; then echo \"SKIPPED prisma migrate deploy: DATABASE_URL_UNPOOLED is unset in this Vercel project\"; fi && prisma generate && next build",
+    "build": "sh scripts/deploy-build.sh",
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
@@ -37,7 +37,6 @@
   },
   "dependencies": {
     "@prisma/client": "5.22.0",
-    "@vercel/blob": "^2.6.1",
     "bcryptjs": "2.4.3",
     "clsx": "2.1.1",
     "jose": "5.9.6",

@@ -1,17 +1,19 @@
-import { randomUUID } from 'crypto';
+import { randomBytes, randomUUID } from 'crypto';
 import { mkdir, readFile, writeFile } from 'fs/promises';
 import path from 'path';
+import { isObjectStoreConfigured, putPublicObject } from '@/lib/storage/objectStore';
 
 // Storage for blue-check supporting documents (an ID, a letter of authority).
 //
 // These are not posters: they are personal papers that only their owner and an
 // admin may ever see, so nothing here writes into `public/`. Locally the file
 // lands in private-uploads/ (git-ignored, not served by Next) and is streamed
-// back through an auth-gated route. On Vercel the filesystem is read-only, so
-// the file goes to Blob storage under a random key; Blob has no per-request
-// authorization, which means that URL is unguessable rather than truly private —
-// the gated route is still the only place it is ever handed out, and it is never
-// rendered into a page for anyone but the owner and admins.
+// back through an auth-gated route. No hosted filesystem survives a restart, so
+// the file goes to the object store under a random key; that bucket has no
+// per-request authorization, which means the URL is unguessable rather than
+// truly private — the gated route is still the only place it is ever handed
+// out, and it is never rendered into a page for anyone but the owner and
+// admins.
 
 export const MAX_VERIFICATION_DOC_BYTES = 8 * 1024 * 1024;
 
@@ -49,16 +51,13 @@ export async function storeVerificationDocument(file: File): Promise<StoredDocum
   const filename = `${randomUUID()}${extension}`;
   const displayName = sanitizeDocumentName(file.name || `document${extension}`);
 
-  if (process.env.BLOB_READ_WRITE_TOKEN) {
-    const { put } = await import('@vercel/blob');
-    const blob = await put(`verification/${filename}`, file, {
-      access: 'public',
-      contentType: file.type,
-      // Vercel appends its own random suffix; keeping it makes the key
-      // unguessable even to someone who learns the UUID from elsewhere.
-      addRandomSuffix: true,
-    });
-    return { path: `blob:${blob.url}`, name: displayName, type: file.type };
+  if (isObjectStoreConfigured()) {
+    // Vercel Blob appended a random suffix of its own. This token takes its
+    // place, so the key stays unguessable even to someone who learns the UUID
+    // from elsewhere.
+    const key = `verification/${randomBytes(16).toString('hex')}-${filename}`;
+    const url = await putPublicObject(key, file, file.type);
+    return { path: `blob:${url}`, name: displayName, type: file.type };
   }
 
   const bytes = Buffer.from(await file.arrayBuffer());
