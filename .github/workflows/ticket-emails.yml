@@ -1,0 +1,43 @@
+name: Ticket emails
+
+# Re-sends ticket emails that never left: mail was unconfigured when the ticket
+# was issued, or the provider was down that minute. Issuing already mails on the
+# spot, so this only closes the gap, and it is idempotent — a delivered ticket
+# carries `emailSentAt`.
+#
+# Unlike the scrape, this one stays an HTTP call into the site: the batch is
+# small, and the mail credentials and templates live in the app rather than in
+# any script. It used to be a Vercel cron.
+#
+# Needs the repository secret CRON_SECRET and the repository variable SITE_URL.
+
+on:
+  schedule:
+    # 07:00 UTC — 03:00 in Santiago, after the scrape.
+    - cron: '0 7 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: ticket-emails
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Send what never left
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          if [ -z "${SITE_URL}" ]; then
+            echo "Missing repository variable: SITE_URL" >&2
+            exit 1
+          fi
+          # Retries and a long ceiling: the first request may be waking a free
+          # instance that has been idle, which takes about a minute.
+          curl --fail-with-body --silent --show-error \
+            --retry 3 --retry-all-errors --max-time 180 \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${SITE_URL}/api/cron/ticket-emails"
