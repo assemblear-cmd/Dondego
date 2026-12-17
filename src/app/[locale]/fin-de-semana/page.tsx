@@ -49,7 +49,10 @@ function primaryCategory(show: WeekendShow): EventCategory {
 }
 
 export async function generateMetadata({ params }: WeekendPageProps): Promise<Metadata> {
-  return { title: getDictionary(params.locale).weekend.metaTitle };
+  return {
+    title: getDictionary(params.locale).weekend.metaTitle,
+    alternates: { canonical: '/fin-de-semana' },
+  };
 }
 
 export default async function WeekendPage({ params, searchParams }: WeekendPageProps) {

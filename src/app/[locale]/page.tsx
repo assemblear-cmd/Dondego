@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { HomeFeed } from '@/components/home/HomeFeed';
 import { LISTING_REVALIDATE_SECONDS } from '@/lib/data/cache';
 import type { Locale } from '@/i18n/config';
@@ -12,6 +13,10 @@ import type { Locale } from '@/i18n/config';
 // The catalogue behind it is rewritten by a daily cron, so the page is rebuilt
 // on the same window the listing cache already uses.
 export const revalidate = LISTING_REVALIDATE_SECONDS;
+
+// The title and description come from the layout; only the address is the
+// homepage's own.
+export const metadata: Metadata = { alternates: { canonical: '/' } };
 
 export default async function HomePage({ params }: { params: { locale: Locale } }) {
   return <HomeFeed locale={params.locale} prefs={null} />;

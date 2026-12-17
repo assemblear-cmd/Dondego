@@ -43,7 +43,10 @@ export function generateMetadata({ params }: LocaleParams): Metadata {
       template: '%s · DondeGO',
     },
     description: t.description,
-    alternates: { canonical: '/' },
+    // No canonical here. Metadata is inherited, so one set in the layout is
+    // the canonical of every page under it — and `/` on an event page tells a
+    // search engine that the page is a copy of the homepage and should not be
+    // indexed. Each indexable page names its own address instead.
   };
 }
 

@@ -20,7 +20,10 @@ import { fill } from '@/i18n/fill';
 export const dynamic = 'force-dynamic';
 
 export function generateMetadata({ params }: EventsPageProps): Metadata {
-  return { title: getDictionary(params.locale).events.metaTitle };
+  return {
+    title: getDictionary(params.locale).events.metaTitle,
+    alternates: { canonical: '/events' },
+  };
 }
 
 interface EventsPageProps {
