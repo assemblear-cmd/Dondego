@@ -1,11 +1,18 @@
 import { cleanupCutoff, linklessShowWhere, parseRetentionDays, pastShowWhere } from '@/lib/event-cleanup';
 
 describe('parseRetentionDays', () => {
-  it('defaults to deleting as soon as an event is over', () => {
-    expect(parseRetentionDays(undefined)).toBe(0);
-    expect(parseRetentionDays('')).toBe(0);
-    expect(parseRetentionDays('not a number')).toBe(0);
-    expect(parseRetentionDays(-5)).toBe(0);
+  // A finished show keeps its page, so its row must outlive the event: the
+  // default is a year, not "the night it ended".
+  it('defaults to keeping a finished event for a year', () => {
+    expect(parseRetentionDays(undefined)).toBe(365);
+    expect(parseRetentionDays('')).toBe(365);
+    expect(parseRetentionDays('not a number')).toBe(365);
+    expect(parseRetentionDays(-5)).toBe(365);
+  });
+
+  it('still allows deleting at once when asked to', () => {
+    expect(parseRetentionDays(0)).toBe(0);
+    expect(parseRetentionDays('0')).toBe(0);
   });
 
   it('honours an explicit retention window', () => {

@@ -31,7 +31,7 @@ describe('showJsonLd', () => {
   it('describes a listing as an Event at its own address', () => {
     const data = showJsonLd(show)!;
     expect(data['@type']).toBe('Event');
-    expect(data.url).toMatch(/\/shows\/show1$/);
+    expect(data.url).toMatch(/\/shows\/fuente-carrasco-show1$/);
     expect(data.startDate).toBe('2026-12-20T23:00:00.000Z');
     expect(data.description).toBe('Una obra en dos actos.');
     expect(data.location).toMatchObject({
@@ -66,7 +66,14 @@ describe('showJsonLd', () => {
   it('prints an end date only for a run that outlasts its start', () => {
     expect(showJsonLd(show)).not.toHaveProperty('endDate');
     const run = showJsonLd({ ...show, endsAt: new Date('2027-01-10T23:00:00.000Z') })!;
-    expect(run.endDate).toBe('2027-01-10T23:00:00.000Z');
+    // The run's last day is known; the hour stored with it is when that day's
+    // function starts, not when anything ends, so it is not published.
+    expect(run.endDate).toBe('2027-01-10');
+  });
+
+  it('keeps the closing time when the event ends the day it starts', () => {
+    const evening = showJsonLd({ ...show, endsAt: new Date('2026-12-21T01:30:00.000Z') })!;
+    expect(evening.endDate).toBe('2026-12-21T01:30:00.000Z');
   });
 });
 
@@ -140,7 +147,7 @@ describe('canonical addresses', () => {
   });
 
   it.each([
-    ['shows/[id]/page.tsx', 'canonical: `/shows/${show.id}`'],
+    ['shows/[id]/page.tsx', 'canonical: showDetailHref(show)'],
     ['events/[id]/page.tsx', 'canonical: `/events/${params.id}`'],
     // Both routes of a day take their metadata from the one module that draws
     // them, so the filtered view names the day as its canonical too.

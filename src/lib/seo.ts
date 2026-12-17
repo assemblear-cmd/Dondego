@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { showDetailHref } from '@/lib/show-slug';
 import { addDaysToKey, santiagoDateKey } from '@/lib/weekend';
 
 // Canonical site URL and the sitemap contents. Kept out of app/sitemap.ts so
@@ -39,6 +40,8 @@ export const SITEMAP_EVENT_LIMIT = 5000;
 
 export type SitemapEvent = {
   id: string;
+  /** Scraped listings only: the words their address is built from. */
+  title?: string | null;
   /** Best available freshness signal; Event has no updatedAt column. */
   lastModified?: Date | null;
 };
@@ -46,7 +49,7 @@ export type SitemapEvent = {
 export function buildSitemap(options: {
   now: Date;
   events: SitemapEvent[];
-  /** Scraped listings, each with its own page at /shows/<id>. */
+  /** Scraped listings, each with its own page at /shows/<title>-<id>. */
   shows?: SitemapEvent[];
   calendarDays?: number;
 }): MetadataRoute.Sitemap {
@@ -81,7 +84,7 @@ export function buildSitemap(options: {
   // the same way. Ranked slightly below native events: the text on them comes
   // from the source, not from us.
   const showEntries: MetadataRoute.Sitemap = shows.slice(0, SITEMAP_EVENT_LIMIT).map((show) => ({
-    url: absoluteUrl(`/shows/${show.id}`),
+    url: absoluteUrl(showDetailHref(show)),
     lastModified: show.lastModified ?? now,
     changeFrequency: 'weekly' as const,
     priority: 0.6,
