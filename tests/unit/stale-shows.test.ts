@@ -3,7 +3,9 @@ import {
   STALE_SHOW_GRACE_DAYS,
   canRetireShows,
   isGoneStatus,
+  showOccurrenceKey,
   staleShowCutoff,
+  supersededShowIds,
   vanishedShowWhere,
 } from '@/lib/scrapers/staleShows';
 
@@ -103,5 +105,51 @@ describe('MAX_RETIREMENT_PROBES', () => {
   it('bounds how many pages one venue may be asked about in a run', () => {
     expect(MAX_RETIREMENT_PROBES).toBeGreaterThan(0);
     expect(Number.isInteger(MAX_RETIREMENT_PROBES)).toBe(true);
+  });
+});
+
+describe('supersededShowIds', () => {
+  // PuntoTicket moved the fair from /evento/bocas-moradas-espacio-urbano-la-dehesa-dic-2026
+  // to /feria-bocas-moradas-navidad. The old address redirects, so it never
+  // answers 404, and the fair stood on the calendar twice.
+  const FAIR = {
+    title: 'Feria Bocas Moradas - Navidad',
+    startsAt: new Date('2026-12-19T15:00:00Z'),
+    venue: 'Espacio Urbano La Dehesa - Lo Barnechea',
+  };
+
+  it('retires the row a run has just re-filed under another address', () => {
+    expect(supersededShowIds([FAIR], [{ id: 'old', ...FAIR }])).toEqual(['old']);
+  });
+
+  it('reads past the spelling of a title and a venue', () => {
+    const old = {
+      id: 'old',
+      title: '  FERIA  Bocas Moradas – Navidad ',
+      startsAt: FAIR.startsAt,
+      venue: 'Espacio Urbano La Dehesa, Lo Barnechea',
+    };
+    expect(supersededShowIds([FAIR], [old])).toEqual(['old']);
+  });
+
+  it('keeps another date of the same production', () => {
+    const nextDay = { id: 'sunday', ...FAIR, startsAt: new Date('2026-12-20T15:00:00Z') };
+    expect(supersededShowIds([FAIR], [nextDay])).toEqual([]);
+  });
+
+  it('keeps the same title at the same hour in another room', () => {
+    // A ticketing platform does sell one film in two cinemas at 20:00.
+    const elsewhere = { id: 'other-room', ...FAIR, venue: 'Mall Plaza Egaña' };
+    expect(supersededShowIds([FAIR], [elsewhere])).toEqual([]);
+  });
+
+  it('never matches a show with no start time', () => {
+    const undated = { ...FAIR, startsAt: null };
+    expect(showOccurrenceKey(undated)).toBeNull();
+    expect(supersededShowIds([undated], [{ id: 'old', ...undated }])).toEqual([]);
+  });
+
+  it('retires nothing when the run confirmed nothing', () => {
+    expect(supersededShowIds([], [{ id: 'old', ...FAIR }])).toEqual([]);
   });
 });
