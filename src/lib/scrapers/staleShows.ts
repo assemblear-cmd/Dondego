@@ -99,3 +99,74 @@ export const MAX_RETIREMENT_PROBES = 40;
 export function canRetireShows(upserted: number): boolean {
   return upserted > 0;
 }
+
+// ---- A show the source moved to another address ----------------------------
+//
+// Everything above waits for a page to answer 404 before it lets go of a row,
+// and that is exactly what a moved event never does. PuntoTicket re-filed the
+// Feria Bocas Moradas from `/evento/bocas-moradas-espacio-urbano-la-dehesa-dic-2026`
+// to `/feria-bocas-moradas-navidad`; the scan stored the new address as a new
+// show — a URL is the identity, and this was a different URL — while the old
+// one went on answering 200 by redirecting to its successor. Nothing was ever
+// going to retire it, so the fair stood on the calendar twice, and six other
+// PuntoTicket events with it.
+//
+// The page check cannot see this, but the run itself can: it has just been
+// handed the same title, at the same venue, starting at the same instant,
+// under an address the stored row does not have, and the stored row was not in
+// the harvest. That is one event that changed address, not two events. It
+// needs no grace period either — a listing page that failed to load could hide
+// the old row for a day, but it could not conjure its twin.
+//
+// All three have to agree. A platform does sell the same title at the same
+// hour in two rooms, and one production does play several dates under one
+// name; neither is a duplicate.
+
+/** As much of a show as telling one event from another needs. */
+export interface ShowOccurrence {
+  title: string;
+  startsAt: Date | null;
+  venue: string | null;
+}
+
+function foldText(value: string | null): string {
+  return (value ?? '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+}
+
+/**
+ * What makes two rows the same event, or null for a show with no start time:
+ * an undated listing has too little to it to be matched against anything.
+ */
+export function showOccurrenceKey(show: ShowOccurrence): string | null {
+  if (!show.startsAt) return null;
+  const title = foldText(show.title);
+  if (!title) return null;
+  return `${title}|${show.startsAt.getTime()}|${foldText(show.venue)}`;
+}
+
+/**
+ * Of the rows a run did not re-confirm, the ones that are an earlier address
+ * of something it did. `confirmed` is the run's own harvest; `unconfirmed` is
+ * the venue's other live rows.
+ */
+export function supersededShowIds(
+  confirmed: ShowOccurrence[],
+  unconfirmed: (ShowOccurrence & { id: string })[]
+): string[] {
+  const seen = new Set<string>();
+  for (const show of confirmed) {
+    const key = showOccurrenceKey(show);
+    if (key) seen.add(key);
+  }
+  return unconfirmed
+    .filter((show) => {
+      const key = showOccurrenceKey(show);
+      return key != null && seen.has(key);
+    })
+    .map((show) => show.id);
+}

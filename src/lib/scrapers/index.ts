@@ -33,7 +33,9 @@ import {
   canRetireShows,
   isGoneStatus,
   staleShowCutoff,
+  supersededShowIds,
   vanishedShowWhere,
+  type ShowOccurrence,
 } from '@/lib/scrapers/staleShows';
 import { cclmScraper } from '@/lib/scrapers/cclm';
 import { culturalLasCondesScraper } from '@/lib/scrapers/culturalLasCondes';
@@ -1328,6 +1330,38 @@ async function retireVanishedShows(theaterId: string, runStartedAt: Date): Promi
 }
 
 /**
+ * Takes off the site the rows this run has just replaced: the same event, at
+ * the same venue and hour, that the source now lists under another address.
+ * The old address keeps answering 200 by redirecting, so the page check in
+ * retireVanishedShows would never let it go. See lib/scrapers/staleShows.ts.
+ */
+async function retireSupersededShows(
+  theaterId: string,
+  runStartedAt: Date,
+  confirmed: ShowOccurrence[]
+): Promise<number> {
+  if (confirmed.length === 0) return 0;
+  const unconfirmed = await prisma.show.findMany({
+    where: {
+      theaterId,
+      isActive: true,
+      // The upserts stamped everything in the harvest with the run's start.
+      lastSeenAt: { lt: runStartedAt },
+      startsAt: { not: null },
+    },
+    select: { id: true, title: true, startsAt: true, venue: true },
+  });
+  const superseded = supersededShowIds(confirmed, unconfirmed);
+  if (superseded.length === 0) return 0;
+
+  const { count } = await prisma.show.updateMany({
+    where: { id: { in: superseded } },
+    data: { isActive: false },
+  });
+  return count;
+}
+
+/**
  * Runs every active theater, upserting its shows. Venues without a bespoke
  * adapter fall back to the generic JSON-LD extractor, so all sources are
  * attempted. Each theater is isolated: a failure is recorded on the Theater
@@ -1471,6 +1505,7 @@ async function scrapeOne(
       let skippedLinkless = 0;
       const prices = emptyPriceAuditTally();
       const priceIssues: string[] = [];
+      const confirmed: ShowOccurrence[] = [];
       for (const s of shows) {
         const sourceUrl = directEventUrl(s);
         if (!sourceUrl) {
@@ -1529,6 +1564,7 @@ async function scrapeOne(
           },
         });
         upserted++;
+        confirmed.push({ title: s.title, startsAt: s.startsAt ?? null, venue: s.venue ?? null });
         if (!known.has(externalId)) {
           known.add(externalId);
           created++;
@@ -1540,8 +1576,13 @@ async function scrapeOne(
       // often enough that absence alone is not evidence, so each one's page is
       // asked directly and only a 404/410 takes the show off the site.
       // See lib/scrapers/staleShows.ts.
+      //
+      // A row the run has just re-filed under a new address is the exception:
+      // its old page redirects rather than 404s, and its twin in this harvest
+      // is all the evidence there will ever be.
       const delisted = canRetireShows(upserted)
-        ? await retireVanishedShows(theater.id, now)
+        ? (await retireSupersededShows(theater.id, now, confirmed)) +
+          (await retireVanishedShows(theater.id, now))
         : 0;
 
       await prisma.theater.update({

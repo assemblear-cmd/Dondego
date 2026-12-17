@@ -114,6 +114,43 @@ END:VEVENT
 END:VCALENDAR`;
     expect(icsEventsToShows(open, 'https://example.cl/events.ics')).toHaveLength(1);
   });
+
+  it('takes the cover the feed attaches, folded line and all', () => {
+    // lobarnechea.cl attaches every event's featured image, and until this was
+    // read its exhibitions stood on the calendar as blank gradient tiles.
+    const withCover = `BEGIN:VCALENDAR
+BEGIN:VEVENT
+UID:576@example.cl
+DTSTART:20261022T113000Z
+DTEND:20990126T200000Z
+URL:https://example.cl/eventos/una-mirada-en-colores/
+SUMMARY:Una mirada en colores
+ATTACH;FMTTYPE=image/jpeg:https://example.cl/wp-content/uploads/2026/1
+ 0/Jose-Santos-Guerra-2.jpeg
+ATTACH;FMTTYPE=image/jpeg:https://example.cl/wp-content/uploads/galeria.jpeg
+END:VEVENT
+END:VCALENDAR`;
+    const [show] = icsEventsToShows(withCover, 'https://example.cl/events.ics');
+    expect(show.imageUrl).toBe(
+      'https://example.cl/wp-content/uploads/2026/10/Jose-Santos-Guerra-2.jpeg'
+    );
+  });
+
+  it('does not mistake an attached document for a cover', () => {
+    const withPdf = `BEGIN:VCALENDAR
+BEGIN:VEVENT
+UID:577@example.cl
+DTSTART:20990126T200000Z
+URL:https://example.cl/eventos/bases/
+SUMMARY:Concurso
+ATTACH;FMTTYPE=application/pdf:https://example.cl/bases.pdf
+ATTACH:https://example.cl/programa
+ATTACH;ENCODING=BASE64;VALUE=BINARY:iVBORw0KGgo=
+END:VEVENT
+END:VCALENDAR`;
+    const [show] = icsEventsToShows(withPdf, 'https://example.cl/events.ics');
+    expect(show.imageUrl).toBeNull();
+  });
 });
 
 // ---- Eventbrite -------------------------------------------------------------

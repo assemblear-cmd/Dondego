@@ -69,8 +69,25 @@ export interface IcsEvent {
   url: string | null;
   location: string | null;
   categories: string | null;
+  /** The event's cover, when the feed attaches one. */
+  imageUrl: string | null;
   startsAt: Date | null;
   endsAt: Date | null;
+}
+
+/**
+ * The picture an `ATTACH` line points at, or null when it attaches something
+ * else. Events Manager prints an event's featured image as
+ * `ATTACH;FMTTYPE=image/jpeg:https://…/cover.jpeg`; the same property also
+ * carries PDFs and inline base64, neither of which is a cover.
+ */
+function attachedImage(params: string, value: string): string | null {
+  const url = value.trim();
+  if (!/^https?:\/\//i.test(url)) return null;
+  const type = params.match(/(?:^|;)FMTTYPE=([^;]+)/i)?.[1]?.trim().toLowerCase();
+  if (type) return type.startsWith('image/') ? url : null;
+  // No declared type: believe the file extension, and nothing else.
+  return /\.(?:jpe?g|png|webp|gif|avif)(?:[?#]|$)/i.test(url) ? url : null;
 }
 
 export function parseIcs(text: string): IcsEvent[] {
@@ -81,7 +98,7 @@ export function parseIcs(text: string): IcsEvent[] {
     if (line.startsWith('BEGIN:VEVENT')) {
       current = {
         uid: null, summary: null, description: null, url: null,
-        location: null, categories: null, startsAt: null, endsAt: null,
+        location: null, categories: null, imageUrl: null, startsAt: null, endsAt: null,
       };
       continue;
     }
@@ -107,6 +124,9 @@ export function parseIcs(text: string): IcsEvent[] {
       case 'URL': current.url = value.trim(); break;
       case 'LOCATION': current.location = unescapeIcsText(value); break;
       case 'CATEGORIES': current.categories = unescapeIcsText(value); break;
+      // The first picture wins: it is the featured image, and later ones are
+      // gallery shots.
+      case 'ATTACH': current.imageUrl ??= attachedImage(params, value); break;
       case 'DTSTART': current.startsAt = icsInstant(params, value); break;
       case 'DTEND': current.endsAt = icsInstant(params, value); break;
     }
@@ -146,7 +166,7 @@ export function icsEventsToShows(text: string, feedUrl: string, now = Date.now()
       priceText: null,
       priceCents: null,
       currency: 'CLP',
-      imageUrl: null,
+      imageUrl: e.imageUrl,
     });
   }
   return [...new Map(shows.map((s) => [s.externalId, s])).values()];
