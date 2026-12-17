@@ -115,7 +115,11 @@
     "priceUnknown": "Price TBA",
     "free": "Free",
     "tba": "Date TBA",
-    "backToListings": "See all listings"
+    "backToListings": "See all listings",
+    "finished": "Event finished",
+    "finishedNote": "This event is over. The page stays up as a record; tickets are no longer on sale.",
+    "seeUpcoming": "See what's coming up",
+    "moreAtVenue": "Coming up at {venue}"
   },
   "eventDetail": {
     "organizedBy": "Organized by {name}",

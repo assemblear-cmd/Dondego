@@ -115,7 +115,11 @@
     "priceUnknown": "Precio por confirmar",
     "free": "Gratis",
     "tba": "Fecha por confirmar",
-    "backToListings": "Ver toda la cartelera"
+    "backToListings": "Ver toda la cartelera",
+    "finished": "Evento finalizado",
+    "finishedNote": "Este evento ya pasó. Dejamos la página como registro; las entradas ya no están a la venta.",
+    "seeUpcoming": "Ver panoramas que vienen",
+    "moreAtVenue": "Lo que viene en {venue}"
   },
   "eventDetail": {
     "organizedBy": "Organizado por {name}",

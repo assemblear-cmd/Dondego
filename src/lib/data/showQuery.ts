@@ -33,6 +33,19 @@ export function hasDirectLink(show: { sourceUrl?: string | null }): boolean {
 // night. What remains below is the in-memory half, which has no counterpart
 // there.
 
+/**
+ * Whether a show has finished: its end has passed, or its start when no end
+ * was recorded. A show with no dates at all is never "over" — there is nothing
+ * to measure it against, and saying so would be inventing a date for it.
+ */
+export function isShowOver(
+  show: { startsAt: Date | null; endsAt?: Date | null },
+  now: Date
+): boolean {
+  const end = show.endsAt ?? show.startsAt;
+  return end != null && end.getTime() < now.getTime();
+}
+
 /** Same window rule, applied to already-loaded rows (used by the audit script). */
 export function isShowInWindow(
   show: { startsAt: Date | null; endsAt: Date | null },

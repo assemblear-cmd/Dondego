@@ -2,7 +2,19 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { hasDirectLink } from '@/lib/data/showQuery';
 
-export const DEFAULT_EVENT_CLEANUP_RETENTION_DAYS = 0;
+/**
+ * How long a finished show's row is kept.
+ *
+ * It used to be zero: a show was deleted the night it ended, and its page —
+ * which search engines had only just indexed — answered 404 from then on. The
+ * page now stays up marked as finished (src/app/[locale]/shows/[id]/page.tsx),
+ * so the row has to outlive the event. A year covers the period in which
+ * anyone still arrives looking for it; after that the row goes.
+ *
+ * No listing depends on this: every one of them filters on the dates itself
+ * (src/lib/data/showFilters.ts).
+ */
+export const DEFAULT_EVENT_CLEANUP_RETENTION_DAYS = 365;
 export const UNDATED_SHOW_RETENTION_DAYS = 30;
 
 export type EventCleanupOptions = {
@@ -18,7 +30,7 @@ export type EventCleanupResult = {
   shows: {
     matched: number;
     deleted: number;
-    /** Of `matched`: rows that are over (ended before the cutoff). */
+    /** Of `matched`: rows that ended before the cutoff, i.e. past retention. */
     pastMatched: number;
     /** Of `matched`: rows with no direct link to the event itself. */
     linklessMatched: number;
@@ -91,7 +103,10 @@ export async function runEventCleanup(options: EventCleanupOptions = {}): Promis
     options.retentionDays ?? process.env.EVENT_CLEANUP_RETENTION_DAYS
   );
   const cutoff = cleanupCutoff(now, retentionDays);
-  const undatedCutoff = cleanupCutoff(now, Math.max(retentionDays, UNDATED_SHOW_RETENTION_DAYS));
+  // Undated rows keep their own, shorter clock. They are not finished events —
+  // nothing says when they were — only entries the scraper stopped confirming,
+  // and the retention above is about pages worth keeping, which these are not.
+  const undatedCutoff = cleanupCutoff(now, UNDATED_SHOW_RETENTION_DAYS);
   const dryRun = options.dryRun ?? false;
   const showWhere = staleShowWhere(cutoff, undatedCutoff);
   const pastWhere = pastShowWhere(cutoff, undatedCutoff);

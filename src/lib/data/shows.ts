@@ -1,7 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { cachedListing } from '@/lib/data/cache';
-import { showsInRangeWhere, upcomingShowWhere } from '@/lib/data/showFilters';
+import { listableShowWhere, showsInRangeWhere, upcomingShowWhere } from '@/lib/data/showFilters';
 import { searchEventIds, searchShowIds } from '@/lib/data/searchSql';
 import { hasDirectLink } from '@/lib/data/showQuery';
 import { LEGACY_EVENT_CATEGORY_MAP } from '@/lib/event-categories';
@@ -663,11 +663,19 @@ export async function searchListedShows(params: ShowSearchParams): Promise<Liste
 }
 
 /** A scraped listing with the fields its own page prints, or null when there
- *  is nothing to show: gone from the source, or with no link back to it. */
+ *  is nothing to show: no such row, or no link back to the source. */
 export type ShowDetail = ListedShow & {
   description: string | null;
   endsAt: Date | null;
   city: string | null;
+  /**
+   * Whether the source still offers it. Not decided here: a show the source
+   * dropped after it happened is a finished event with a page worth keeping,
+   * one dropped beforehand is simply gone — and telling those apart takes the
+   * current time, which a cached loader must not bake in.
+   */
+  isActive: boolean;
+  theaterId: string;
 };
 
 async function loadShowDetail(id: string): Promise<ShowDetail | null> {
@@ -688,6 +696,7 @@ async function loadShowDetail(id: string): Promise<ShowDetail | null> {
       sourceUrl: true,
       imageUrl: true,
       isActive: true,
+      theaterId: true,
       theater: {
         select: { name: true, slug: true, website: true, city: true, categories: true },
       },
@@ -696,17 +705,46 @@ async function loadShowDetail(id: string): Promise<ShowDetail | null> {
 
   // The page exists to hand the reader on to the source, so a listing that no
   // source can be reached from has nothing to be a page about.
-  if (!show || !show.isActive || !hasDirectLink(show)) return null;
+  if (!show || !hasDirectLink(show)) return null;
 
   return {
     ...scrapedShowToListedShow(show),
     description: show.description,
     endsAt: show.endsAt,
     city: show.theater.city,
+    isActive: show.isActive,
+    theaterId: show.theaterId,
   };
 }
 
 export const getShowDetail = cachedListing('show-detail', loadShowDetail);
+
+/** How many "what's next here" links a finished show's page offers. */
+const UPCOMING_AT_THEATER_LIMIT = 6;
+
+// What the same venue has coming up, for the page of a show that is over: the
+// reader arrived for something they can no longer attend, and the nearest
+// thing to it is whatever that house is putting on next.
+async function loadUpcomingAtTheater(theaterId: string) {
+  const now = new Date();
+  const rows = await prisma.show.findMany({
+    // Dated shows only: an entry with no start time has nothing to print next
+    // to its title here.
+    where: { theaterId, ...listableShowWhere(), startsAt: { gte: now } },
+    select: { id: true, title: true, startsAt: true, sourceUrl: true },
+    orderBy: [{ startsAt: 'asc' }],
+    // Over-fetched because the direct-link rule is URL-aware and runs in
+    // memory; a row that fails it has no page to link to.
+    take: UPCOMING_AT_THEATER_LIMIT * 2,
+  });
+
+  return rows
+    .filter(hasDirectLink)
+    .slice(0, UPCOMING_AT_THEATER_LIMIT)
+    .map(({ id, title, startsAt }) => ({ id, title, startsAt }));
+}
+
+export const getUpcomingAtTheater = cachedListing('upcoming-at-theater', loadUpcomingAtTheater);
 
 // Theater-first view for the /teatros page: every active theater, each with its
 // own upcoming shows (date-sorted). Theaters with no shows yet are still

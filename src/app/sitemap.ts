@@ -30,7 +30,7 @@ async function loadSitemapRows(nowIso: string) {
     // crawler is never sent to a show the site has dropped.
     prisma.show.findMany({
       where: upcomingShowWhere(now),
-      select: { id: true, updatedAt: true },
+      select: { id: true, title: true, updatedAt: true },
       orderBy: { startsAt: 'asc' },
       take: SITEMAP_EVENT_LIMIT,
     }),
@@ -49,6 +49,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return buildSitemap({
     now,
     events: events.map((e) => ({ id: e.id, lastModified: e.createdAt })),
-    shows: shows.map((s) => ({ id: s.id, lastModified: s.updatedAt })),
+    shows: shows.map((s) => ({ id: s.id, title: s.title, lastModified: s.updatedAt })),
   });
 }

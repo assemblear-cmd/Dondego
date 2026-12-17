@@ -101,7 +101,7 @@ export default async function TeatrosPage({ params }: TeatrosPageProps) {
                       {/* The card opens the show's page on DondeGO; that page
                           carries the link out to the theater's own site. */}
                       <Link
-                        href={showDetailHref(s.id)}
+                        href={showDetailHref(s)}
                         className="mt-1 line-clamp-2 font-semibold leading-snug text-ink no-underline hover:text-coral hover:underline"
                       >
                         {s.title}
@@ -120,7 +120,7 @@ export default async function TeatrosPage({ params }: TeatrosPageProps) {
                         </span>
                         {s.sourceUrl && (
                           <Link
-                            href={showDetailHref(s.id)}
+                            href={showDetailHref(s)}
                             className="text-sm font-medium text-coral no-underline hover:underline"
                           >
                             {t.tickets} →

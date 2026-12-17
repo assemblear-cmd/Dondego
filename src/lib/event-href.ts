@@ -1,5 +1,6 @@
 import type { ListedShow } from '@/lib/data/shows';
 import { isNativeListedShow } from '@/lib/mobile/events';
+import { showDetailHref } from '@/lib/show-slug';
 
 // Where a listing goes when a reader clicks it.
 //
@@ -9,10 +10,9 @@ import { isNativeListedShow } from '@/lib/mobile/events';
 // is before deciding to leave for the ticketing site. Native events keep
 // their existing /events/<id> page.
 
-/** The DondeGO page for a scraped show. */
-export function showDetailHref(id: string): string {
-  return `/shows/${id}`;
-}
+// The scraped show's address carries its title; how it is built and read back
+// lives in src/lib/show-slug.ts.
+export { showDetailHref };
 
 /** The DondeGO page for a native organizer event. */
 export function eventDetailHref(id: string): string {
@@ -20,8 +20,10 @@ export function eventDetailHref(id: string): string {
 }
 
 /** The DondeGO page for a listing of either kind. */
-export function listedShowHref(show: Pick<ListedShow, 'id' | 'sourceUrl'>): string {
-  return isNativeListedShow(show) ? eventDetailHref(show.id) : showDetailHref(show.id);
+export function listedShowHref(
+  show: Pick<ListedShow, 'id' | 'sourceUrl'> & { title?: string | null }
+): string {
+  return isNativeListedShow(show) ? eventDetailHref(show.id) : showDetailHref(show);
 }
 
 /**

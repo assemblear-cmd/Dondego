@@ -1,5 +1,7 @@
 import { minorUnitsToAmount, sourcePriceIsFree } from '@/lib/money';
 import { absoluteUrl } from '@/lib/seo';
+import { showDetailHref } from '@/lib/show-slug';
+import { santiagoDateKey } from '@/lib/weekend';
 
 // schema.org descriptions of the two kinds of event page, kept apart from the
 // pages so what a search engine is told can be tested without rendering one.
@@ -59,11 +61,27 @@ export type ShowJsonLdInput = {
   theater: { name: string };
 };
 
-/** An aggregated listing (`/shows/<id>`), or null when it has no start time. */
+/**
+ * When a listing ends, as far as that is actually known.
+ *
+ * An end on the same day as the start is the source's own closing time and is
+ * passed on whole. An end on a later day is a different thing: the scrapers
+ * record a run's last day stamped with the hour its functions *begin*
+ * (src/lib/scrapers/index.ts, src/lib/scrapers/puntoticket.ts), so the date is
+ * real and the time of day is not an ending at all. Published as an instant it
+ * told search engines a two-day fair closes at noon on its second day. The date
+ * alone is what is known, and schema.org accepts a date here.
+ */
+function endDate(startsAt: Date, endsAt: Date): string {
+  const lastDay = santiagoDateKey(endsAt);
+  return lastDay === santiagoDateKey(startsAt) ? endsAt.toISOString() : lastDay;
+}
+
+/** An aggregated listing (`/shows/<title>-<id>`), or null when it has no start time. */
 export function showJsonLd(show: ShowJsonLdInput): JsonLd | null {
   if (!show.startsAt) return null;
 
-  const url = absoluteUrl(`/shows/${show.id}`);
+  const url = absoluteUrl(showDetailHref(show));
   const currency = show.currency.toUpperCase();
   const free = show.isFree || (show.priceCents == null && sourcePriceIsFree(show.priceText));
   const price =
@@ -82,7 +100,7 @@ export function showJsonLd(show: ShowJsonLdInput): JsonLd | null {
     url,
     startDate: show.startsAt.toISOString(),
     ...(show.endsAt && show.endsAt.getTime() > show.startsAt.getTime()
-      ? { endDate: show.endsAt.toISOString() }
+      ? { endDate: endDate(show.startsAt, show.endsAt) }
       : {}),
     eventStatus: `${SCHEMA}/EventScheduled`,
     eventAttendanceMode: `${SCHEMA}/OfflineEventAttendanceMode`,

@@ -21,7 +21,7 @@ describe('listedShowHref', () => {
 
 describe('showDetailHref', () => {
   it('is the /shows route', () => {
-    expect(showDetailHref('abc')).toBe('/shows/abc');
+    expect(showDetailHref({ id: 'abc' })).toBe('/shows/abc');
   });
 });
 

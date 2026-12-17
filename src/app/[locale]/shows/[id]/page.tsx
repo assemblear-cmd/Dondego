@@ -1,14 +1,21 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { Badge, buttonClasses, Card, Container, TitlePoster } from '@/components/ui';
 import { LISTING_REVALIDATE_SECONDS } from '@/lib/data/cache';
 import { getDictionary, type Locale } from '@/i18n/config';
 import { eventCategoryLabel } from '@/i18n/homeNav';
 import { fill } from '@/i18n/fill';
-import { getShowDetail, isEventCategory, type ShowDetail } from '@/lib/data/shows';
+import {
+  getShowDetail,
+  getUpcomingAtTheater,
+  isEventCategory,
+  type ShowDetail,
+} from '@/lib/data/shows';
+import { isShowOver } from '@/lib/data/showQuery';
 import { EVENT_CATEGORY_EMOJI } from '@/lib/event-categories';
-import { sourceSiteName } from '@/lib/event-href';
+import { showDetailHref, sourceSiteName } from '@/lib/event-href';
+import { showIdFromSegment } from '@/lib/show-slug';
 import { formatDate, formatShowDateTime } from '@/lib/format';
 import { formatPriceLabel } from '@/lib/money';
 import { showJsonLd } from '@/lib/structured-data';
@@ -37,19 +44,37 @@ function summarize(description: string | null): string | undefined {
   return text.length > 200 ? `${text.slice(0, 197)}…` : text;
 }
 
+/**
+ * The listing a path segment names.
+ *
+ * The segment is `<words>-<id>`, or the bare id that every link carried before
+ * addresses had words in them. Null when there is no such listing — and when
+ * the source withdrew it before it happened: that is not a finished event, it
+ * is one that may never have taken place, and it has no page.
+ */
+async function resolveShow(segment: string): Promise<ShowDetail | null> {
+  const show =
+    (await getShowDetail(showIdFromSegment(segment))) ??
+    // An id with a hyphen of its own is addressed bare (see showDetailHref).
+    (segment.includes('-') ? await getShowDetail(segment) : null);
+  if (!show) return null;
+  if (!show.isActive && !isShowOver(show, new Date())) return null;
+  return show;
+}
+
 export async function generateMetadata({ params }: ShowPageProps): Promise<Metadata> {
-  const show = await getShowDetail(params.id);
+  const show = await resolveShow(params.id);
   if (!show) return { title: 'Evento' };
 
   const description = summarize(show.description);
   return {
     title: show.title,
     description,
-    alternates: { canonical: `/shows/${show.id}` },
+    alternates: { canonical: showDetailHref(show) },
     openGraph: {
       title: show.title,
       description,
-      url: `/shows/${show.id}`,
+      url: showDetailHref(show),
       type: 'article',
       images: show.imageUrl ? [show.imageUrl] : undefined,
     },
@@ -68,8 +93,22 @@ function dateLine(show: ShowDetail, locale: string, tba: string): string {
 }
 
 export default async function ShowPage({ params }: ShowPageProps) {
-  const show = await getShowDetail(params.id);
+  const show = await resolveShow(params.id);
   if (!show) notFound();
+
+  // One address per listing. A bare id, a title the source has since changed,
+  // someone's hand-edited link: each is sent on, permanently, to the current
+  // spelling, so search engines fold them into a single page.
+  const href = showDetailHref(show);
+  if (`/shows/${params.id}` !== href) permanentRedirect(href);
+
+  // A show that is over keeps its page — people still arrive from search, and
+  // a 404 tells them nothing — but it stops offering tickets and points at
+  // what the same venue has next.
+  const over = isShowOver(show, new Date());
+  const upcoming = over
+    ? (await getUpcomingAtTheater(show.theaterId)).filter((next) => next.id !== show.id)
+    : [];
 
   const locale = params.locale;
   const t = getDictionary(locale).showDetail;
@@ -108,6 +147,13 @@ export default async function ShowPage({ params }: ShowPageProps) {
       <Container className="mt-8">
         <div className="grid gap-8 lg:grid-cols-3">
           <div className="flex flex-col gap-6 lg:col-span-2">
+            {over && (
+              <Card className="p-4">
+                <p className="font-bold text-ink">{t.finished}</p>
+                <p className="mt-1 text-sm leading-relaxed text-body">{t.finishedNote}</p>
+              </Card>
+            )}
+
             <div>
               {categories.length > 0 && (
                 <div className="mb-3 flex flex-wrap gap-2">
@@ -155,6 +201,31 @@ export default async function ShowPage({ params }: ShowPageProps) {
               </div>
             )}
 
+            {upcoming.length > 0 && (
+              <div>
+                <h2 className="mb-3 text-xl font-bold text-ink">
+                  {fill(t.moreAtVenue, { venue: show.theater.name })}
+                </h2>
+                <ul className="flex list-none flex-col gap-3 p-0">
+                  {upcoming.map((next) => (
+                    <li key={next.id}>
+                      <Link
+                        href={showDetailHref(next)}
+                        className="font-semibold text-ink no-underline hover:text-coral hover:underline"
+                      >
+                        {next.title}
+                      </Link>
+                      {next.startsAt && (
+                        <p className="text-sm text-muted">
+                          {formatShowDateTime(next.startsAt, locale)}
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             <Link
               href="/calendario"
               className="text-sm font-semibold text-coral no-underline hover:underline"
@@ -163,30 +234,50 @@ export default async function ShowPage({ params }: ShowPageProps) {
             </Link>
           </div>
 
-          {/* The way out to the source. It is the page's one action, so it sits
-              alone in its own card rather than among the metadata. */}
           <div className="flex flex-col gap-4 self-start lg:sticky lg:top-24">
-            <Card className="p-5">
-              <p className="text-sm font-semibold uppercase tracking-wide text-muted">{t.price}</p>
-              <p className="mt-1 text-2xl font-extrabold text-ink">{priceLabel}</p>
-
-              {show.sourceUrl && (
-                <a
-                  href={show.sourceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
+            {over ? (
+              // Nothing left to buy: the card says so, and its one action is
+              // the way back to what is still on.
+              <Card className="p-5">
+                <p className="text-sm font-semibold uppercase tracking-wide text-muted">
+                  {t.finished}
+                </p>
+                <Link
+                  href="/calendario"
                   className={buttonClasses('primary', 'lg', 'mt-4 w-full rounded-full no-underline')}
                 >
-                  {site ? fill(t.sourceCta, { site }) : t.sourceCtaGeneric}
-                </a>
-              )}
+                  {t.seeUpcoming}
+                </Link>
+              </Card>
+            ) : (
+              // The way out to the source. It is the page's one action, so it
+              // sits alone in its own card rather than among the metadata.
+              <Card className="p-5">
+                <p className="text-sm font-semibold uppercase tracking-wide text-muted">{t.price}</p>
+                <p className="mt-1 text-2xl font-extrabold text-ink">{priceLabel}</p>
 
-              {site && (
-                <p className="mt-3 text-xs leading-relaxed text-muted">
-                  {fill(t.sourceNote, { site })}
-                </p>
-              )}
-            </Card>
+                {show.sourceUrl && (
+                  <a
+                    href={show.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={buttonClasses(
+                      'primary',
+                      'lg',
+                      'mt-4 w-full rounded-full no-underline'
+                    )}
+                  >
+                    {site ? fill(t.sourceCta, { site }) : t.sourceCtaGeneric}
+                  </a>
+                )}
+
+                {site && (
+                  <p className="mt-3 text-xs leading-relaxed text-muted">
+                    {fill(t.sourceNote, { site })}
+                  </p>
+                )}
+              </Card>
+            )}
           </div>
         </div>
       </Container>
