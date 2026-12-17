@@ -26,6 +26,13 @@ import { JsonLd } from '@/components/seo/JsonLd';
 // the path segment, so nothing here reads a cookie.
 export const revalidate = LISTING_REVALIDATE_SECONDS;
 
+// Without this the line above did nothing: a route with a dynamic segment is
+// only cached on demand once it declares what to build ahead of time, even
+// when the answer is "nothing". Every visit to a listing was a fresh render.
+export function generateStaticParams() {
+  return [];
+}
+
 interface ShowPageProps {
   params: { id: string; locale: Locale };
 }

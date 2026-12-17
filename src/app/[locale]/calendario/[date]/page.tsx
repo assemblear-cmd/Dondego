@@ -1,158 +1,36 @@
-import Link from 'next/link';
-import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import { Container } from '@/components/ui';
-import { DateStrip, type DayChip } from '@/components/home/DateStrip';
-import { EventCategoryStrip } from '@/components/events/EventCategoryStrip';
-import { ShowTileGrid } from '@/components/shows/ShowTileGrid';
-import { getDictionary, type Locale } from '@/i18n/config';
-import { eventCategoryLabel } from '@/i18n/homeNav';
-import {
-  countListedShowCategories,
-  listedShowInCategory,
-  rankCategoryCounts,
-} from '@/lib/data/categoryCounts';
-import { getShowsForDate, isEventCategory } from '@/lib/data/shows';
-import { addDaysToKey, isDateKey } from '@/lib/weekend';
+import type { Locale } from '@/i18n/config';
+import { LISTING_REVALIDATE_SECONDS } from '@/lib/data/cache';
+import { DateListing, dateMetadata } from './DateListing';
 
-// `searchParams` makes this page dynamic whatever else it does, so the filters
-// are read per request. The locale still comes from the path rather than a
-// cookie, which is what keeps the shared header out of the dynamic path.
-export const dynamic = 'force-dynamic';
+// One day of the calendar.
+//
+// This page used to be rendered afresh for every request, because it read the
+// category filter out of the query string. It was also the most-requested page
+// on the site by a factor of twenty — crawlers walking from day to day — and
+// those renders are what ran the host's compute allowance out. So it reads
+// nothing from the request now: the locale and the date come from the path, the
+// filtered view lives one segment deeper (see ./[category]/page.tsx), and a
+// render is kept and served to everyone until it goes stale.
+export const revalidate = LISTING_REVALIDATE_SECONDS;
 
-const DISPLAY_TZ = 'America/Santiago';
-const LOCALE_TAGS: Record<string, string> = { es: 'es-CL', en: 'en-US' };
+// Nothing is built ahead of time, and that is said out loud: an empty list is
+// what lets Next cache each day the first time it is asked for.
+export function generateStaticParams() {
+  return [];
+}
 
 type DatePageProps = {
   params: {
     locale: Locale;
     date: string;
   };
-  searchParams: {
-    category?: string;
-  };
 };
 
-function localeTag(locale: string): string {
-  return LOCALE_TAGS[locale] ?? LOCALE_TAGS.es;
+export function generateMetadata({ params }: DatePageProps): Metadata {
+  return dateMetadata(params.locale, params.date);
 }
 
-function dateHeading(dateKey: string, locale: string): string {
-  const heading = new Intl.DateTimeFormat(localeTag(locale), {
-    day: 'numeric',
-    month: 'long',
-    weekday: 'long',
-    year: 'numeric',
-    timeZone: DISPLAY_TZ,
-  }).format(new Date(`${dateKey}T12:00:00Z`));
-
-  return heading.charAt(0).toLocaleUpperCase(localeTag(locale)) + heading.slice(1);
-}
-
-function dateStripDays(dateKey: string, locale: string): DayChip[] {
-  const tag = localeTag(locale);
-  const dayFmt = new Intl.DateTimeFormat(tag, { day: 'numeric', timeZone: DISPLAY_TZ });
-  const monthFmt = new Intl.DateTimeFormat(tag, { month: 'short', timeZone: DISPLAY_TZ });
-  const weekdayFmt = new Intl.DateTimeFormat(tag, { weekday: 'short', timeZone: DISPLAY_TZ });
-  const strip = (value: string) => value.replace(/\.$/, '');
-
-  return Array.from({ length: 7 }, (_, i) => {
-    const iso = addDaysToKey(dateKey, i - 3);
-    const date = new Date(`${iso}T12:00:00Z`);
-    const dow = date.getUTCDay();
-
-    return {
-      iso,
-      day: dayFmt.format(date),
-      month: strip(monthFmt.format(date)),
-      weekday: strip(weekdayFmt.format(date)),
-      isWeekend: dow === 0 || dow === 6,
-    };
-  });
-}
-
-export async function generateMetadata({ params }: DatePageProps): Promise<Metadata> {
-  const locale = params.locale;
-  const t = getDictionary(locale).datePage;
-  if (!isDateKey(params.date)) return { title: t.metaTitle };
-
-  return {
-    title: `${dateHeading(params.date, locale)} — ${t.metaTitle}`,
-    // The category filter is a view of the same day, not another page.
-    alternates: { canonical: `/calendario/${params.date}` },
-  };
-}
-
-export default async function DatePage({ params, searchParams }: DatePageProps) {
-  if (!isDateKey(params.date)) notFound();
-
-  const locale = params.locale;
-  const t = getDictionary(locale).datePage;
-  const activeCategory = isEventCategory(searchParams.category) ? searchParams.category : undefined;
-  const allShows = await getShowsForDate(params.date);
-  // The same rule the chips are counted with, so a category never advertises
-  // a number bigger than the page behind it — a listing that declares no
-  // category of its own is counted under "otros" and has to be found there.
-  const shows = activeCategory
-    ? allShows.filter((show) => listedShowInCategory(show, activeCategory))
-    : allShows;
-  const counts = countListedShowCategories(allShows);
-  const title = dateHeading(params.date, locale);
-  const days = dateStripDays(params.date, locale);
-
-  return (
-    <main className="min-h-screen bg-surface dark:bg-canvas">
-      <div className="bg-white py-7 text-[#1E0A3C] dark:bg-card dark:text-white">
-        <Container size="wide">
-          {/* Same row shape as the homepage's WhereToGo: heading on the left,
-              the 7-day strip on the right — so picking a date from the home
-              page leaves the strip where the eye already found it. */}
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <div className="min-w-0">
-              <p className="text-sm font-bold uppercase tracking-wide text-coral">{t.eyebrow}</p>
-              <h1 className="mt-2 font-serif text-3xl font-bold leading-tight text-[#1E0A3C] sm:text-4xl dark:text-white">
-                {title}
-              </h1>
-              <p className="mt-2 text-sm text-[#6F7287] dark:text-white/70">
-                {shows.length} {shows.length === 1 ? t.eventSingular : t.eventsCount}
-              </p>
-            </div>
-            <DateStrip days={days} ariaLabel={t.pickDateAria} selectedIso={params.date} />
-          </div>
-        </Container>
-      </div>
-
-      <EventCategoryStrip
-        locale={locale}
-        containerSize="wide"
-        ariaLabel={t.categoriesAria}
-        activeKey={activeCategory ?? 'all'}
-        items={[
-          { key: 'all', label: t.allCategories, href: `/calendario/${params.date}` },
-          ...rankCategoryCounts(counts, activeCategory).map(({ category, count }) => ({
-            key: category,
-            label: eventCategoryLabel(locale, category),
-            href: `/calendario/${params.date}?category=${category}`,
-            count,
-          })),
-        ]}
-      />
-
-      <Container size="wide" className="py-6">
-        {shows.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-[#1E0A3C]/15 bg-white/70 px-4 py-12 text-center dark:border-white/15 dark:bg-card">
-            <p className="text-lg font-semibold text-[#1E0A3C] dark:text-white">{t.emptyTitle}</p>
-            <p className="mt-2 text-sm text-[#6F7287] dark:text-white/70">{t.emptyText}</p>
-          </div>
-        ) : (
-          <ShowTileGrid
-            activeCategory={activeCategory}
-            freeLabel={t.free}
-            locale={locale}
-            shows={shows}
-          />
-        )}
-      </Container>
-    </main>
-  );
+export default function DatePage({ params }: DatePageProps) {
+  return <DateListing locale={params.locale} date={params.date} />;
 }

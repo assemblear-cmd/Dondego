@@ -142,7 +142,9 @@ describe('canonical addresses', () => {
   it.each([
     ['shows/[id]/page.tsx', 'canonical: `/shows/${show.id}`'],
     ['events/[id]/page.tsx', 'canonical: `/events/${params.id}`'],
-    ['calendario/[date]/page.tsx', 'canonical: `/calendario/${params.date}`'],
+    // Both routes of a day take their metadata from the one module that draws
+    // them, so the filtered view names the day as its canonical too.
+    ['calendario/[date]/DateListing.tsx', 'canonical: `/calendario/${date}`'],
   ])('%s names itself', (file, expected) => {
     expect(read(file)).toContain(expected);
   });
