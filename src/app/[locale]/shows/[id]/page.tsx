@@ -12,7 +12,9 @@ import {
   isEventCategory,
   type ShowDetail,
 } from '@/lib/data/shows';
+import { getPlaceRef } from '@/lib/data/places';
 import { isShowOver } from '@/lib/data/showQuery';
+import { placePath } from '@/lib/places';
 import { EVENT_CATEGORY_EMOJI } from '@/lib/event-categories';
 import { showDetailHref, sourceSiteName } from '@/lib/event-href';
 import { showIdFromSegment } from '@/lib/show-slug';
@@ -117,6 +119,9 @@ export default async function ShowPage({ params }: ShowPageProps) {
   const upcoming = over
     ? (await getUpcomingAtTheater(show.theaterId)).filter((next) => next.id !== show.id)
     : [];
+  // Everything else on at the same place. Not offered once the show is over:
+  // a venue known only from this listing may have no page left to open.
+  const place = over ? null : await getPlaceRef(show);
 
   const locale = params.locale;
   const t = getDictionary(locale).showDetail;
@@ -192,7 +197,20 @@ export default async function ShowPage({ params }: ShowPageProps) {
                   <span className="w-5 shrink-0 text-muted" aria-hidden>
                     📍
                   </span>
-                  <span>{location}</span>
+                  <span>
+                    {location}
+                    {place && (
+                      <>
+                        {' · '}
+                        <Link
+                          href={placePath(place.slug)}
+                          className="font-semibold text-coral no-underline hover:underline"
+                        >
+                          {fill(getDictionary(locale).places.seeCartelera, { name: place.name })}
+                        </Link>
+                      </>
+                    )}
+                  </span>
                 </div>
               )}
               {show.organizer?.name && (

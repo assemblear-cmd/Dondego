@@ -7,6 +7,7 @@ import { eventCategoryEmoji } from '@/lib/event-categories';
 import { showDetailHref } from '@/lib/event-href';
 import { getTheatersWithShows } from '@/lib/data/shows';
 import { LISTING_REVALIDATE_SECONDS } from '@/lib/data/cache';
+import { isAggregator, placePath } from '@/lib/places';
 import { getDictionary, type Locale } from '@/i18n/config';
 
 // Theater-first cartelera: lists every theater in the DB, each with its own
@@ -51,7 +52,19 @@ export default async function TeatrosPage({ params }: TeatrosPageProps) {
         {orderedTheaters.map((theater) => (
           <section key={theater.id}>
             <div className="mb-3 flex items-baseline justify-between gap-4">
-              <h2 className="text-lg font-bold text-ink">{theater.name}</h2>
+              <h2 className="text-lg font-bold text-ink">
+                {/* A platform is a source, not a place: it has no page of its own. */}
+                {isAggregator(theater.categories) ? (
+                  theater.name
+                ) : (
+                  <Link
+                    href={placePath(theater.slug)}
+                    className="text-ink no-underline hover:text-coral hover:underline"
+                  >
+                    {theater.name}
+                  </Link>
+                )}
+              </h2>
               {theater.website && (
                 <a
                   href={theater.website}

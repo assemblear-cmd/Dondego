@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { sitemapLandingPaths } from '@/lib/landings';
+import { placePath } from '@/lib/places';
 import { showDetailHref } from '@/lib/show-slug';
 import { addDaysToKey, santiagoDateKey } from '@/lib/weekend';
 
@@ -52,6 +53,8 @@ export type SitemapOptions = {
   events: SitemapEvent[];
   /** Scraped listings, each with its own page at /shows/<title>-<id>. */
   shows?: SitemapEvent[];
+  /** Venues with something coming up, each with a page at /lugares/<slug>. */
+  places?: { slug: string }[];
   calendarDays?: number;
 };
 
@@ -61,13 +64,13 @@ export type SitemapOptions = {
  * listings are indexed shows up as that file's numbers instead of being
  * averaged into the whole site's.
  */
-export const SITEMAP_SECTIONS = ['pages', 'events', 'shows'] as const;
+export const SITEMAP_SECTIONS = ['pages', 'events', 'shows', 'places'] as const;
 export type SitemapSection = (typeof SITEMAP_SECTIONS)[number];
 
 export function sitemapSections(
   options: SitemapOptions
 ): Record<SitemapSection, MetadataRoute.Sitemap> {
-  const { now, events, shows = [] } = options;
+  const { now, events, shows = [], places = [] } = options;
   const calendarDays = options.calendarDays ?? SITEMAP_CALENDAR_DAYS;
 
   const staticEntries: MetadataRoute.Sitemap = STATIC_ROUTES.map((route) => ({
@@ -118,6 +121,14 @@ export function sitemapSections(
     pages: [...staticEntries, ...landingEntries, ...dayEntries],
     events: eventEntries,
     shows: showEntries,
+    // A venue's cartelera changes with every scrape. The index of them leads
+    // the part, so the part is never empty.
+    places: ['/lugares', ...places.map((place) => placePath(place.slug))].map((path) => ({
+      url: absoluteUrl(path),
+      lastModified: now,
+      changeFrequency: 'daily' as const,
+      priority: 0.7,
+    })),
   };
 }
 

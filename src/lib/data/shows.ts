@@ -339,6 +339,55 @@ async function loadUpcomingShows() {
 
 export const getUpcomingShows = cachedListing('upcoming-shows', loadUpcomingShows);
 
+/** Far above what the catalogue holds; a bound, not a page size. */
+const ALL_UPCOMING_LIMIT = 3000;
+
+// The whole upcoming catalogue, not its nearest 200. The place pages group by
+// venue, and a venue's page has to hold everything that venue has coming —
+// cut to the nearest 200, a theatre whose season opens next month would have
+// no page at all.
+async function loadAllUpcomingShows() {
+  const now = new Date();
+
+  const [shows, organizerEvents] = await Promise.all([
+    prisma.show.findMany({
+      where: upcomingShowWhere(now),
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        startsAt: true,
+        endsAt: true,
+        venue: true,
+        category: true,
+        categories: true,
+        priceText: true,
+        priceCents: true,
+        currency: true,
+        sourceUrl: true,
+        imageUrl: true,
+        theater: {
+          select: {
+            name: true,
+            slug: true,
+            website: true,
+            eventSources: true,
+            city: true,
+            categories: true,
+          },
+        },
+      },
+      orderBy: [{ startsAt: 'asc' }],
+      take: ALL_UPCOMING_LIMIT,
+    }),
+    getPublishedOrganizerEvents({ startsAtGte: now, take: 200 }),
+  ]);
+
+  return [...shows.map(scrapedShowToListedShow), ...organizerEvents].sort(sortListedShows);
+}
+
+export const getAllUpcomingShows = cachedListing('all-upcoming-shows', loadAllUpcomingShows);
+
 export { isEventCategory };
 
 // "Otros" is not a slug a row carries — it is where a listing that declares no

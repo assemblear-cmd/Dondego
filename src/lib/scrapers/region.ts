@@ -18,7 +18,7 @@ const REGION_NAMES = ['region metropolitana', 'metropolitana de santiago'];
 // the opening of San Pedro de Atacama) and "El Monte". Both are rural comunas
 // that put on no ticketed events, so leaving them out costs nothing and stops a
 // Norte Grande festival from reading as Santiago.
-const RM_COMUNAS = [
+export const RM_COMUNAS = [
   'santiago', 'cerrillos', 'cerro navia', 'conchali', 'el bosque', 'estacion central',
   'huechuraba', 'independencia', 'la cisterna', 'la florida', 'la granja', 'la pintana',
   'la reina', 'las condes', 'lo barnechea', 'lo espejo', 'lo prado', 'macul', 'maipu',
