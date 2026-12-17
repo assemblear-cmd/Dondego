@@ -47,13 +47,26 @@ export type SitemapEvent = {
   lastModified?: Date | null;
 };
 
-export function buildSitemap(options: {
+export type SitemapOptions = {
   now: Date;
   events: SitemapEvent[];
   /** Scraped listings, each with its own page at /shows/<title>-<id>. */
   shows?: SitemapEvent[];
   calendarDays?: number;
-}): MetadataRoute.Sitemap {
+};
+
+/**
+ * The sitemap is served in parts, one per kind of page, behind an index at
+ * /sitemap.xml. Search Console reports coverage per file, so a fault in how
+ * listings are indexed shows up as that file's numbers instead of being
+ * averaged into the whole site's.
+ */
+export const SITEMAP_SECTIONS = ['pages', 'events', 'shows'] as const;
+export type SitemapSection = (typeof SITEMAP_SECTIONS)[number];
+
+export function sitemapSections(
+  options: SitemapOptions
+): Record<SitemapSection, MetadataRoute.Sitemap> {
   const { now, events, shows = [] } = options;
   const calendarDays = options.calendarDays ?? SITEMAP_CALENDAR_DAYS;
 
@@ -101,5 +114,75 @@ export function buildSitemap(options: {
     priority: 0.8,
   }));
 
-  return [...staticEntries, ...landingEntries, ...dayEntries, ...eventEntries, ...showEntries];
+  return {
+    pages: [...staticEntries, ...landingEntries, ...dayEntries],
+    events: eventEntries,
+    shows: showEntries,
+  };
+}
+
+/** Every indexable address as one list, in the order the sections are served. */
+export function buildSitemap(options: SitemapOptions): MetadataRoute.Sitemap {
+  const sections = sitemapSections(options);
+  return SITEMAP_SECTIONS.flatMap((section) => sections[section]);
+}
+
+/** The address one section is served at: /sitemaps/shows.xml. */
+export function sitemapSectionPath(section: SitemapSection): string {
+  return `/sitemaps/${section}.xml`;
+}
+
+/** The section a /sitemaps/<file> request names, or null when it names none. */
+export function sitemapSectionFromFile(file: string): SitemapSection | null {
+  const name = file.endsWith('.xml') ? file.slice(0, -4) : '';
+  return (SITEMAP_SECTIONS as readonly string[]).includes(name) ? (name as SitemapSection) : null;
+}
+
+function xmlText(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function isoDate(value: string | Date | undefined): string | undefined {
+  if (!value) return undefined;
+  return value instanceof Date ? value.toISOString() : value;
+}
+
+/** One section as the XML a crawler reads. */
+export function sitemapXml(entries: MetadataRoute.Sitemap): string {
+  const urls = entries.map((entry) => {
+    const lastModified = isoDate(entry.lastModified);
+    return [
+      '<url>',
+      `<loc>${xmlText(entry.url)}</loc>`,
+      lastModified ? `<lastmod>${lastModified}</lastmod>` : '',
+      entry.changeFrequency ? `<changefreq>${entry.changeFrequency}</changefreq>` : '',
+      entry.priority != null ? `<priority>${entry.priority}</priority>` : '',
+      '</url>',
+    ].join('');
+  });
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...urls,
+    '</urlset>',
+  ].join('\n');
+}
+
+/** /sitemap.xml itself: nothing but the addresses of the sections. */
+export function sitemapIndexXml(now: Date): string {
+  const lastModified = now.toISOString();
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...SITEMAP_SECTIONS.map(
+      (section) =>
+        `<sitemap><loc>${xmlText(absoluteUrl(sitemapSectionPath(section)))}</loc><lastmod>${lastModified}</lastmod></sitemap>`
+    ),
+    '</sitemapindex>',
+  ].join('\n');
 }

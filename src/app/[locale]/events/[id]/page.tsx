@@ -4,7 +4,8 @@ import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { EventPublicView } from '@/components/events/EventPublicView';
 import { getLocale } from '@/i18n/getLocale';
-import { nativeEventJsonLd } from '@/lib/structured-data';
+import { breadcrumbJsonLd, nativeEventJsonLd } from '@/lib/structured-data';
+import { listingBreadcrumbs } from '@/lib/landing-copy';
 import { JsonLd } from '@/components/seo/JsonLd';
 
 export const dynamic = 'force-dynamic';
@@ -43,11 +44,20 @@ export default async function EventPage({ params }: EventPageProps) {
   // Free tickets are rationed by DondeGO account, so the widget needs to know
   // whether anyone is signed in (and can prefill their details).
   const viewer = await getCurrentUser();
+  const locale = getLocale();
 
   return (
     <>
       <JsonLd data={nativeEventJsonLd(event)} />
-      <EventPublicView event={event} viewer={viewer} locale={getLocale()} />
+      <JsonLd
+        data={breadcrumbJsonLd(
+          listingBreadcrumbs(locale, [event.category], {
+            name: event.title,
+            path: `/events/${event.id}`,
+          })
+        )}
+      />
+      <EventPublicView event={event} viewer={viewer} locale={locale} />
     </>
   );
 }

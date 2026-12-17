@@ -1,5 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { SITEMAP_CALENDAR_DAYS, STATIC_ROUTES, buildSitemap, siteUrl } from '@/lib/seo';
+import {
+  SITEMAP_CALENDAR_DAYS,
+  SITEMAP_SECTIONS,
+  STATIC_ROUTES,
+  buildSitemap,
+  siteUrl,
+  sitemapIndexXml,
+  sitemapSectionFromFile,
+  sitemapSectionPath,
+  sitemapSections,
+  sitemapXml,
+} from '@/lib/seo';
 
 const NOW = new Date('2026-08-01T15:00:00.000Z');
 const SITE = 'https://dondego.cl';
@@ -88,5 +99,62 @@ describe('buildSitemap', () => {
 
   it('emits no duplicate URLs', () => {
     expect(new Set(urls).size).toBe(urls.length);
+  });
+});
+
+describe('sitemap sections', () => {
+  const original = process.env.NEXT_PUBLIC_SITE_URL;
+  const options = {
+    now: NOW,
+    events: [{ id: 'evt-1', lastModified: null }],
+    shows: [{ id: 'abc', title: 'Rock & Roll <en vivo>', lastModified: NOW }],
+  };
+
+  beforeEach(() => {
+    process.env.NEXT_PUBLIC_SITE_URL = SITE;
+  });
+
+  afterEach(() => restore('NEXT_PUBLIC_SITE_URL', original));
+
+  it('files every address under exactly one section', () => {
+    const sections = sitemapSections(options);
+    expect(sections.events.map((e) => e.url)).toEqual([`${SITE}/events/evt-1`]);
+    expect(sections.shows.map((e) => e.url)).toEqual([`${SITE}/shows/rock-roll-en-vivo-abc`]);
+    expect(sections.pages.map((e) => e.url)).toContain(`${SITE}/hoy`);
+    expect(sections.pages.some((e) => /\/(events|shows)\//.test(e.url))).toBe(false);
+
+    const whole = buildSitemap(options).map((e) => e.url);
+    const parts = SITEMAP_SECTIONS.flatMap((s) => sections[s].map((e) => e.url));
+    expect(parts).toEqual(whole);
+    expect(new Set(whole).size).toBe(whole.length);
+  });
+
+  it('reads a section back from its file name and nothing else', () => {
+    for (const section of SITEMAP_SECTIONS) {
+      expect(sitemapSectionFromFile(sitemapSectionPath(section).split('/').pop()!)).toBe(section);
+    }
+    expect(sitemapSectionFromFile('shows')).toBeNull();
+    expect(sitemapSectionFromFile('nada.xml')).toBeNull();
+    expect(sitemapSectionFromFile('.xml')).toBeNull();
+  });
+
+  it('indexes each section by its absolute address', () => {
+    const xml = sitemapIndexXml(NOW);
+    expect(xml).toContain('<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
+    for (const section of SITEMAP_SECTIONS) {
+      expect(xml).toContain(`<loc>${SITE}/sitemaps/${section}.xml</loc>`);
+    }
+    expect(xml.trimEnd().endsWith('</sitemapindex>')).toBe(true);
+  });
+
+  it('writes a section as escaped XML', () => {
+    const xml = sitemapXml([
+      { url: `${SITE}/events?a=1&b=<2>`, lastModified: NOW, changeFrequency: 'daily', priority: 0.8 },
+      { url: `${SITE}/bare` },
+    ]);
+    expect(xml).toContain(`<loc>${SITE}/events?a=1&amp;b=&lt;2&gt;</loc>`);
+    expect(xml).toContain('<lastmod>2026-08-01T15:00:00.000Z</lastmod>');
+    expect(xml).toContain('<changefreq>daily</changefreq><priority>0.8</priority>');
+    expect(xml).toContain(`<url><loc>${SITE}/bare</loc></url>`);
   });
 });

@@ -18,7 +18,8 @@ import { showDetailHref, sourceSiteName } from '@/lib/event-href';
 import { showIdFromSegment } from '@/lib/show-slug';
 import { formatDate, formatShowDateTime } from '@/lib/format';
 import { formatPriceLabel } from '@/lib/money';
-import { showJsonLd } from '@/lib/structured-data';
+import { breadcrumbJsonLd, showJsonLd } from '@/lib/structured-data';
+import { listingBreadcrumbs } from '@/lib/landing-copy';
 import { JsonLd } from '@/components/seo/JsonLd';
 
 // The DondeGO page for a listing we aggregate.
@@ -137,6 +138,11 @@ export default async function ShowPage({ params }: ShowPageProps) {
   return (
     <main className="min-h-screen bg-surface pb-16">
       {structuredData && <JsonLd data={structuredData} />}
+      <JsonLd
+        data={breadcrumbJsonLd(
+          listingBreadcrumbs(locale, show.categories, { name: show.title, path: href })
+        )}
+      />
       {/* Poster banner — the artwork is the reason a reader stopped here. */}
       <div className="relative aspect-[16/9] w-full overflow-hidden bg-neutral-900 sm:aspect-[21/9]">
         {show.imageUrl ? (
