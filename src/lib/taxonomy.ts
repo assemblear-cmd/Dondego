@@ -110,34 +110,38 @@ export type LocationCategory = (typeof LOCATION_CATEGORIES)[number];
 const EVENT_KEYWORDS: [RegExp, EventCategory][] = [
   // "Grandes estrellas" is Teatro Municipal's own series label for the visiting
   // soloists it programmes — a recital season, not a stage production.
-  [/concier|recital|sonata|m[úu]sica|musical|sinf[óo]nic|orquesta|c[áa]mara|\bjazz\b|\brock\b|\bpop\b|coral|grandes\s+estrellas/i, 'concierto'],
+  [/concier|recital|sonata|m[úu]sica|musical|sinf[óo]nic|orquesta|c[áa]mara|\bjazz\b|\brock\b|\bpop\b|coral|grandes\s+estrellas|\bin\s+concert\b|candlelight/i, 'concierto'],
   [/festival/i, 'festival'],
   // "muestra" only as the noun: "una muestra de fotografía", never the verb in
   // "una comedia que muestra cómo…", which is how plays became exhibitions.
-  [/exposici[óo]n|exhibici[óo]n|\bmuestras?\s+(?:de\s+)?(?:arte|artes|fotograf|pintura|cine|colectiva|itinerante|internacional)|galer[íi]a|artes?\s*visuales|pintura|fotograf|ilustraci[óo]n|ilustrad|dise[ñn]ador|mes\s+del\s+dise[ñn]o|feria\s+(?:de\s+)?(?:arte|libro|dise[ñn]o|editorial|discos)|\bart\s+stgo\b/i, 'exposicion'],
-  [/charla|conferencia|seminario|conversatorio|coloquio|lectura|ponencia|clase\s*magistral|lanzamiento\s+de\s+libro|presentaci[óo]n\s+de\s+libro|ideas?\s+y\s+pensamiento|convocatoria|\btalk\b|keynote|\blibros?\b|\bnovelas?\b|literari|narraci[óo]n\s+oral|cuentacuentos/i, 'charla'],
+  [/(?<!cuadros\s+de\s+una\s+)exposici[óo]n|exhibici[óo]n|\bmuestras?\s+(?:de\s+)?(?:arte|artes|fotograf|pintura|cine|colectiva|itinerante|internacional)|galer[íi]a|artes?\s*visuales|pintura|fotograf[íi]a\b|fotogr[áa]fic|fot[óo]graf[oa]s?\b|ilustraci[óo]n|ilustrad|dise[ñn]ador|mes\s+del\s+dise[ñn]o|feria\s+(?:de\s+)?(?:arte|libro|dise[ñn]o|editorial|discos)|\bart\s+stgo\b/i, 'exposicion'],
+  [/charla|conferencia|seminario|conversatorio|coloquio|lectura|ponencia|clase\s*magistral|lanzamiento\s+de\s+libro|presentaci[óo]n\s+de\s+libro|ideas?\s+y\s+pensamiento|convocatoria|\btalk\b|keynote|\blibros?\b|\bnovelas?\b|literari|conversaci[óo]n/i, 'charla'],
   [/interactiv|immersiv|inmersiv|experiencia|instalaci[óo]n|laboratorio|juegos?\s+de\s+mesa|b[úu]squeda\s+del\s+tesoro/i, 'evento-interactivo'],
   [/teatro|obras?\s+(?:de\s+)?teatro|obra\s+de\s+danza|drama|esc[ée]nic|[óo]pera|ballet|danza|circo|t[íi]teres/i, 'obra-de-teatro'],
-  [/stand[\s-]?up|comedy|comediante|humor|impro/i, 'comedia'],
-  [/\bparty\b|fiesta|nightlife|discoteca|club\s+night|\btechno\b|afterwork|after\s+office|\bmixer\b/i, 'fiesta-y-vida-nocturna'],
+  [/stand[\s-]?up|comedy|comediante|humor|\bimpro\b|improvisaci[óo]n/i, 'comedia'],
+  [/\bparty\b|fiesta|nightlife|discoteca|club\s+night|\btechno\b|afterwork|after\s+office|\bmixer\b|\bdj\s+set\b/i, 'fiesta-y-vida-nocturna'],
   [/networking|meetup|language\s+exchange|intercambio|alumni|make\s+new\s+friends|comunidad|community/i, 'networking'],
   [/business|professional|\bmba\b|finance|finanzas|emprend|startup|corporate|empresa|negocios|pyme|marketing|ventas/i, 'negocios'],
   // Spanish first: "tecnología" never contained the English "tech" stem, which
   // is why tech events landed in `otros` (or, with the old unanchored /ai/,
   // anywhere a word merely contained "ai").
   [/tecnolog|\btech\b|technolog|inform[áa]tic|digital|inteligencia\s+artificial|\bia\s+generativa\b|machine\s+learning|deep\s+learning|\bdata\s+science\b|big\s+data|software|hardware|programaci[óo]n|\bcoding\b|\bdev(?:ops|eloper)?\b|hackathon|blockchain|cripto|crypto|ciberseguridad|cybersecurity|\bcyber\b|videojuegos?|\bgaming\b|realidad\s+(?:virtual|aumentada)|rob[óo]tica|\bno[\s-]?code\b|science\s*&\s*technology/i, 'tecnologia'],
-  [/\bfood\b|drink|wine|vino|queso|pizzeria|gastronom|degustaci[óo]n|restaurante|cocina/i, 'gastronomia'],
-  [/workshop|\bclass\b|\bclases?\b|training|curso|certificaci[óo]n|taller|bootcamp|masterclass/i, 'curso-taller'],
+  [/\bfood\b|drink|wine|\bvinos\b|\bvino\s+(?:tinto|blanco|chileno)|(?:de|con|y)\s+vino\b|queso|pizzeria|gastronom|degustaci[óo]n|restaurante|cocina/i, 'gastronomia'],
+  // No bare "training": a run club's "THURSDAY RUN TRAINING" is a workout, and
+  // filing it as a course put it under the Intelectual collection.
+  [/workshop|\bclass\b|\bclases?\b|curso|certificaci[óo]n|taller|bootcamp|masterclass/i, 'curso-taller'],
   [/health|wellness|medical|mind\s+and\s+body|salud|bienestar|yoga|meditaci[óo]n/i, 'salud-y-bienestar'],
-  [/sport|deport|marathon|marat[óo]n|running|f[úu]tbol|\bformula\s*1\b|\bf1\b|\brace\b/i, 'deportes'],
+  // How a run club words itself — "5K RUN", "HIIT", "corre" — as well as the
+  // names of the sports.
+  [/sport|deport|marathon|marat[óo]n|running|\brun\b|\brunners?\b|\b(?:5|10|21|42)\s?k\b|\bhiit\b|\bcorre\b|corrida|\btrail\b|f[úu]tbol|voleibol|b[áa]squetbol|\brugby\b|fitness|crossfit|\bformula\s*1\b|\bf1\b|\brace\b/i, 'deportes'],
   // Who the event is *for*, not who is in it. A bare `niñ` stem matched "el niño
   // que descubre su virilidad" in a synopsis and filed an adults-only play under
   // family; "para toda la familia" — how listings actually word it — was missed
   // by the old `familiar` stem.
-  [/family|\bkids\b|para\s+(?:toda\s+la\s+)?famili|\bfamiliar(?:es)?\b|infantil|niños?\s+y\s+niñas|para\s+niñ|colegio|school/i, 'familia'],
-  [/cinema|\bcine\b|cinemat|\bfilm|pel[ií]cula|cortometraje|documental/i, 'cine'],
+  [/family|\bkids\b|para\s+(?:toda\s+la\s+)?famili|\bfamiliar(?:es)?\b|infantil|niños?\s+y\s+niñas|para\s+niñ|colegio|school|cuentacuentos|narraci[óo]n\s+oral/i, 'familia'],
+  [/cinema|\bcine\b|cinemat|\bfilm|pel[ií]cula|cortometraje|documental|ficha\s+t[ée]cnica/i, 'cine'],
   [/charity|causes|benefic|fundaci[óo]n|fraternal|solidari/i, 'beneficencia'],
-  [/relig|spiritual|espiritual|\bdios\b|iglesia|cristian/i, 'religion-espiritualidad'],
+  [/relig|spiritual|espiritual|\bdios\b|\biglesia\b|cristian/i, 'religion-espiritualidad'],
 ];
 
 // Normalize a raw source label into one or more controlled event slugs. Returns
@@ -210,7 +214,13 @@ const VENUE_KIND_EVENT_CATEGORY: [LocationCategory, EventCategory][] = [
  * the venue is too general to imply one.
  */
 export function venueKindCategory(categories: readonly string[] = []): EventCategory | undefined {
-  return VENUE_KIND_EVENT_CATEGORY.find(([kind]) => categories.includes(kind))?.[1];
+  return VENUE_KIND_EVENT_CATEGORY.find(
+    ([kind]) =>
+      categories.includes(kind) &&
+      // A sports facility that is one of several things a venue runs says
+      // nothing about its cultural programme.
+      (!SPORT_VENUE_KINDS.includes(kind) || categories[0] === kind)
+  )?.[1];
 }
 
 /**
@@ -231,9 +241,48 @@ const SINGLE_PURPOSE_VENUE_KINDS: LocationCategory[] = [
 ];
 
 function decisiveVenueCategory(categories: readonly string[] = []): EventCategory | undefined {
-  const kind = SINGLE_PURPOSE_VENUE_KINDS.find((candidate) => categories.includes(candidate));
+  // Only what the venue is *first*. A municipality that lists a cultural
+  // centre, a park and a sports centre is not a sports venue, and reading it
+  // as one filed a painting retrospective under Deportes.
+  const [first] = categories;
+  const kind = SINGLE_PURPOSE_VENUE_KINDS.find((candidate) => candidate === first);
   return kind ? venueKindCategory([kind]) : undefined;
 }
+
+/**
+ * What an event *is*, as opposed to what it is about. A synopsis is written to
+ * sell a story, so its vocabulary is the story's: a play about a family facing
+ * artificial intelligence is not a technology event, a film in which someone
+ * gives private lessons is not a course. Across the whole opening the
+ * description is therefore believed about form only — it does say "concierto",
+ * "fiesta", "película". Topic it may state in its first breath ("Una jornada
+ * sobre inteligencia artificial…"), which is where a listing that describes
+ * itself does so and a plot has not started yet.
+ */
+const FORM_CATEGORIES: readonly EventCategory[] = [
+  'concierto',
+  'festival',
+  'exposicion',
+  'obra-de-teatro',
+  'comedia',
+  'fiesta-y-vida-nocturna',
+  'cine',
+];
+
+/**
+ * The little a hall's own name can say. "Teatro del Puente" and "Casa Comedia"
+ * describe their programming; "CV Galería" hosting a disco night, "Iglesia de
+ * San Ignacio" lending its nave to a tribute concert and "Fundación CorpArtes"
+ * do not — those names filed a party under exhibitions, a pop tribute under
+ * religion and a whole season under charity.
+ */
+/** How much of a description counts as its first breath. */
+const DESCRIPTION_TOPIC_CHARS = 100;
+
+const VENUE_NAME_CATEGORIES: readonly EventCategory[] = ['obra-de-teatro', 'cine', 'comedia'];
+
+/** Kinds that only speak for a venue when they are the first thing it is. */
+const SPORT_VENUE_KINDS: readonly LocationCategory[] = ['centro-deportivo', 'hipodromo', 'estadio'];
 
 /**
  * Listing platforms that only index one kind of event, keyed by Theater.slug.
@@ -288,10 +337,15 @@ export function eventCategoriesFrom(signals: CategorySignals): EventCategory[] {
   // a story, so anything it says is worth less than what the source states, and
   // pooling let one stray word in it outvote the label above.
 
-  // 1. What the source states: its own genre label, the title, the venue name.
-  const stated = [signals.category, signals.title, signals.keywords, signals.venue]
-    .filter(Boolean)
-    .join(' \n ');
+  // 0. A platform that lists one kind of event has answered before the listing
+  //    is read. Songkick's titles are "Artist @ Venue", and reading them made a
+  //    gig at Teatro Coliseo a stage play and one at Galería CIMA an exhibition.
+  const fromPlatform = sourceDefaultCategory(signals.sourceSlug);
+  if (fromPlatform) return [fromPlatform];
+
+  // 1. What the source states about the event: its own genre label and the
+  //    title. The venue's name is not part of this — see step 4.
+  const stated = [signals.category, signals.title, signals.keywords].filter(Boolean).join(' \n ');
   const fromStated = [
     ...new Set([
       ...schemaTypeCategories(signals.schemaTypes ?? []),
@@ -305,16 +359,26 @@ export function eventCategoriesFrom(signals: CategorySignals): EventCategory[] {
   if (decisive) return [decisive];
 
   // 3. The opening of the description — the last place an event describes
-  //    itself, and the first place false matches live.
-  const fromDescription = normalizeEventCategories(
-    signals.description?.slice(0, CATEGORY_DESCRIPTION_CHARS)
-  ).filter((c) => c !== 'otros');
+  //    itself, and the first place false matches live. Past its first
+  //    sentence it is read for form only: see FORM_CATEGORIES.
+  const fromDescription = [
+    ...new Set([
+      ...normalizeEventCategories(signals.description?.slice(0, DESCRIPTION_TOPIC_CHARS)),
+      ...normalizeEventCategories(
+        signals.description?.slice(0, CATEGORY_DESCRIPTION_CHARS)
+      ).filter((c) => FORM_CATEGORIES.includes(c)),
+    ]),
+  ].filter((c) => c !== 'otros');
   if (fromDescription.length > 0) return fromDescription;
 
-  // 4. Nothing in the listing said what it was. Ask where it came from: a
-  //    single-subject platform knows, and a venue implies.
-  const fromSource =
-    sourceDefaultCategory(signals.sourceSlug) ?? venueKindCategory(signals.venueCategories);
+  // 4. The name of the hall, for the few kinds a name really gives away.
+  const fromVenueName = normalizeEventCategories(signals.venue).filter((c) =>
+    VENUE_NAME_CATEGORIES.includes(c)
+  );
+  if (fromVenueName.length > 0) return fromVenueName;
+
+  // 5. Nothing in the listing said what it was. Ask what the venue programmes.
+  const fromSource = venueKindCategory(signals.venueCategories);
 
   return fromSource ? [fromSource] : ['otros'];
 }
