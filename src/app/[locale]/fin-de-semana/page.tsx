@@ -4,7 +4,9 @@ import { Container } from '@/components/ui';
 import { EventCategoryStrip } from '@/components/events/EventCategoryStrip';
 import { ShowTileGrid } from '@/components/shows/ShowTileGrid';
 import { getDictionary, type Locale } from '@/i18n/config';
+import { fill } from '@/i18n/fill';
 import { eventCategoryLabel } from '@/i18n/homeNav';
+import { dateRangeLabel } from '@/lib/landings';
 import {
   countListedShowCategories,
   listedShowInCategory,
@@ -49,8 +51,14 @@ function primaryCategory(show: WeekendShow): EventCategory {
 }
 
 export async function generateMetadata({ params }: WeekendPageProps): Promise<Metadata> {
+  const weekend = weekendWindow();
   return {
-    title: getDictionary(params.locale).weekend.metaTitle,
+    // With the dates in it: "panoramas fin de semana 19 al 20 de diciembre" is
+    // the search this page answers, and the dates are what show a reader the
+    // result is this weekend's.
+    title: fill(getDictionary(params.locale).weekend.metaTitle, {
+      dates: dateRangeLabel(weekend.start, weekend.end, params.locale),
+    }),
     alternates: { canonical: '/fin-de-semana' },
   };
 }

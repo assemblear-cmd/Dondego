@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { sitemapLandingPaths } from '@/lib/landings';
 import { showDetailHref } from '@/lib/show-slug';
 import { addDaysToKey, santiagoDateKey } from '@/lib/weekend';
 
@@ -90,5 +91,15 @@ export function buildSitemap(options: {
     priority: 0.6,
   }));
 
-  return [...staticEntries, ...dayEntries, ...eventEntries, ...showEntries];
+  // The pages built for what people search: a moment, a price, a kind of
+  // outing. Their listings change every day, and they are worth more to a
+  // searcher than any single event page.
+  const landingEntries: MetadataRoute.Sitemap = sitemapLandingPaths().map((path) => ({
+    url: absoluteUrl(path),
+    lastModified: now,
+    changeFrequency: 'daily' as const,
+    priority: 0.8,
+  }));
+
+  return [...staticEntries, ...landingEntries, ...dayEntries, ...eventEntries, ...showEntries];
 }

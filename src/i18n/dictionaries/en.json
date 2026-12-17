@@ -189,7 +189,7 @@
     "free": "Free"
   },
   "weekend": {
-    "metaTitle": "This Weekend in Santiago",
+    "metaTitle": "Things to do in Santiago this weekend: {dates}",
     "title": "This Weekend in Santiago",
     "eventSingular": "event",
     "eventsCount": "events",
@@ -224,7 +224,62 @@
     "submit": "Search",
     "all": "All"
   },
+  "landings": {
+    "eyebrow": "Things to do in Santiago",
+    "subjectAll": "Things to do",
+    "subjectFree": "Free things to do",
+    "subjects": {
+      "concierto": "Concerts",
+      "obra-de-teatro": "Theatre shows",
+      "comedia": "Comedy and stand-up shows",
+      "exposicion": "Exhibitions",
+      "festival": "Festivals",
+      "fiesta-y-vida-nocturna": "Parties",
+      "familia": "Things to do with kids",
+      "cine": "Films and screenings",
+      "gastronomia": "Food and drink events",
+      "curso-taller": "Workshops and classes",
+      "charla": "Talks",
+      "deportes": "Sports events"
+    },
+    "heading": "{subject} in Santiago",
+    "headingPeriod": "{subject} in Santiago {period}",
+    "periods": {
+      "hoy": "today, {dates}",
+      "manana": "tomorrow, {dates}",
+      "fin-de-semana": "this weekend, {dates}",
+      "esta-semana": "this week, {dates}"
+    },
+    "periodNames": {
+      "hoy": "Today",
+      "manana": "Tomorrow",
+      "fin-de-semana": "Weekend",
+      "esta-semana": "This week"
+    },
+    "anyTime": "Upcoming",
+    "allKinds": "All",
+    "free": "Free",
+    "whenAria": "Choose when",
+    "whatAria": "Choose what kind",
+    "count": "{count} listings",
+    "countOne": "1 listing",
+    "description": "{heading}: {count} listings with date, time, venue and price, and the link to buy tickets. Updated every day.",
+    "descriptionEmpty": "{heading}. Nothing is listed for this search yet; see the full calendar.",
+    "emptyTitle": "Nothing listed for this search yet.",
+    "emptyText": "Try another date or another kind of outing.",
+    "fullCalendar": "See the full calendar",
+    "faqTitle": "Frequently asked questions",
+    "faqWhatQ": "What's on in Santiago{period}: {subject}?",
+    "faqWhatA": "{count} listed. Coming up first: {titles}.",
+    "faqWhatAEmpty": "Nothing is listed right now. The listings are updated every day.",
+    "faqFreeQ": "Is anything free?",
+    "faqFreeA": "Yes: {free} of the {count} are free. Look for the \"Free\" label on the card.",
+    "faqFreeANone": "Nothing in this list is free right now. Free listings are gathered on the free page.",
+    "faqTicketsQ": "Where do I buy tickets?",
+    "faqTicketsA": "On each organiser's or ticketing site. DondeGO gathers listings from more than 200 venues, ticket sellers and cultural centres, and each one links to the page where its tickets are sold."
+  },
   "footer": {
+    "panoramas": "Things to do",
     "tagline": "Discover events that move you.",
     "organize": "Organize",
     "createEvent": "Create an event",

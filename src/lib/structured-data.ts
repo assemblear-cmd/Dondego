@@ -62,6 +62,41 @@ export type ShowJsonLdInput = {
 };
 
 /**
+ * A listing page as an ordered list of the pages it links to. Names and
+ * addresses only: each item's own page carries its full Event description, and
+ * repeating dates and prices here would be a second copy to keep in step.
+ */
+export function itemListJsonLd(name: string, items: readonly { name: string; url: string }[]): JsonLd {
+  return {
+    '@context': SCHEMA,
+    '@type': 'ItemList',
+    name,
+    numberOfItems: items.length,
+    itemListElement: items.map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.name,
+      url: item.url,
+    })),
+  };
+}
+
+/** The questions printed under a listing, word for word as they appear there. */
+export function faqJsonLd(
+  questions: readonly { question: string; answer: string }[]
+): JsonLd {
+  return {
+    '@context': SCHEMA,
+    '@type': 'FAQPage',
+    mainEntity: questions.map(({ question, answer }) => ({
+      '@type': 'Question',
+      name: question,
+      acceptedAnswer: { '@type': 'Answer', text: answer },
+    })),
+  };
+}
+
+/**
  * When a listing ends, as far as that is actually known.
  *
  * An end on the same day as the start is the source's own closing time and is

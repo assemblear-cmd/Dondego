@@ -88,7 +88,7 @@
     "checkoutFailed": "No se pudo completar la compra."
   },
   "events": {
-    "metaTitle": "Explorar eventos",
+    "metaTitle": "Buscar panoramas y eventos en Santiago",
     "eventSingular": "evento",
     "eventsCount": "eventos",
     "filteredBy": "Filtrado por",
@@ -179,8 +179,8 @@
     "tba": "Fecha por confirmar"
   },
   "calendar": {
-    "metaTitle": "Calendario de eventos en Santiago",
-    "title": "Calendario de eventos en Santiago",
+    "metaTitle": "Calendario de panoramas en Santiago",
+    "title": "Calendario de panoramas en Santiago",
     "categoriesAria": "Filtrar calendario por categoría",
     "pickDate": "Elegir fecha",
     "more": "Más",
@@ -189,8 +189,8 @@
     "free": "Gratis"
   },
   "weekend": {
-    "metaTitle": "Eventos este fin de semana en Santiago",
-    "title": "Eventos este fin de semana",
+    "metaTitle": "Panoramas fin de semana en Santiago: {dates}",
+    "title": "Panoramas este fin de semana en Santiago",
     "eventSingular": "evento",
     "eventsCount": "eventos",
     "fullCalendar": "Ver calendario completo",
@@ -201,8 +201,8 @@
     "free": "Gratis"
   },
   "datePage": {
-    "metaTitle": "Eventos por día",
-    "eyebrow": "Eventos por fecha",
+    "metaTitle": "Panoramas en Santiago",
+    "eyebrow": "Panoramas por fecha",
     "eventSingular": "evento",
     "eventsCount": "eventos",
     "fullCalendar": "Ver calendario completo",
@@ -224,7 +224,62 @@
     "submit": "Buscar",
     "all": "Todos"
   },
+  "landings": {
+    "eyebrow": "Panoramas en Santiago",
+    "subjectAll": "Panoramas",
+    "subjectFree": "Panoramas gratis",
+    "subjects": {
+      "concierto": "Conciertos",
+      "obra-de-teatro": "Obras de teatro",
+      "comedia": "Shows de comedia y stand-up",
+      "exposicion": "Exposiciones",
+      "festival": "Festivales",
+      "fiesta-y-vida-nocturna": "Fiestas",
+      "familia": "Panoramas para niños",
+      "cine": "Películas y ciclos de cine",
+      "gastronomia": "Panoramas gastronómicos",
+      "curso-taller": "Talleres y cursos",
+      "charla": "Charlas",
+      "deportes": "Eventos deportivos"
+    },
+    "heading": "{subject} en Santiago",
+    "headingPeriod": "{subject} en Santiago {period}",
+    "periods": {
+      "hoy": "hoy, {dates}",
+      "manana": "mañana, {dates}",
+      "fin-de-semana": "este fin de semana, {dates}",
+      "esta-semana": "esta semana, {dates}"
+    },
+    "periodNames": {
+      "hoy": "Hoy",
+      "manana": "Mañana",
+      "fin-de-semana": "Fin de semana",
+      "esta-semana": "Esta semana"
+    },
+    "anyTime": "Próximos",
+    "allKinds": "Todos",
+    "free": "Gratis",
+    "whenAria": "Elegir cuándo",
+    "whatAria": "Elegir tipo de panorama",
+    "count": "{count} panoramas",
+    "countOne": "1 panorama",
+    "description": "{heading}: {count} panoramas con fecha, hora, lugar y precio, y el enlace para comprar entradas. Se actualiza todos los días.",
+    "descriptionEmpty": "{heading}. Todavía no hay panoramas publicados para esta búsqueda; revisa el calendario completo.",
+    "emptyTitle": "Todavía no hay panoramas para esta búsqueda.",
+    "emptyText": "Prueba otra fecha u otro tipo de panorama.",
+    "fullCalendar": "Ver calendario completo",
+    "faqTitle": "Preguntas frecuentes",
+    "faqWhatQ": "¿Qué {subject} hay en Santiago{period}?",
+    "faqWhatA": "Hay {count} en cartelera. Los más próximos: {titles}.",
+    "faqWhatAEmpty": "Por ahora no hay ninguno publicado. La cartelera se actualiza todos los días.",
+    "faqFreeQ": "¿Hay opciones gratis?",
+    "faqFreeA": "Sí: {free} de los {count} son gratis. Se reconocen por la etiqueta «Gratis» en la tarjeta.",
+    "faqFreeANone": "En este listado no hay opciones gratis por ahora. Están reunidas en la página de panoramas gratis.",
+    "faqTicketsQ": "¿Dónde se compran las entradas?",
+    "faqTicketsA": "En el sitio de cada organizador o ticketera. DondeGO reúne la cartelera de más de 200 salas, ticketeras y centros culturales, y cada panorama enlaza a la página donde se venden sus entradas."
+  },
   "footer": {
+    "panoramas": "Panoramas",
     "tagline": "Descubre eventos que te mueven.",
     "organize": "Organizar",
     "createEvent": "Crear un evento",
@@ -233,8 +288,8 @@
     "copyright": "© 2026 DondeGO"
   },
   "meta": {
-    "title": "DondeGO — Todos los eventos en Santiago",
-    "description": "Conciertos, exposiciones, eventos, charlas y conferencias. Crea tus eventos."
+    "title": "DondeGO — Panoramas en Santiago: qué hacer hoy y el fin de semana",
+    "description": "Panoramas en Santiago: conciertos, teatro, exposiciones, fiestas y planes gratis, con fecha, precio y entradas. Actualizado todos los días."
   },
   "checkout": {
     "paidTitle": "Entradas confirmadas 🎟️",
