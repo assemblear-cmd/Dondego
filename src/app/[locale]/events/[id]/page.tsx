@@ -3,7 +3,8 @@ import type { Metadata } from 'next';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { EventPublicView } from '@/components/events/EventPublicView';
-import { getLocale } from '@/i18n/getLocale';
+import type { Locale } from '@/i18n/config';
+import { localeAlternates } from '@/lib/seo';
 import { breadcrumbJsonLd, nativeEventJsonLd } from '@/lib/structured-data';
 import { listingBreadcrumbs } from '@/lib/landing-copy';
 import { JsonLd } from '@/components/seo/JsonLd';
@@ -11,7 +12,7 @@ import { JsonLd } from '@/components/seo/JsonLd';
 export const dynamic = 'force-dynamic';
 
 interface EventPageProps {
-  params: { id: string };
+  params: { id: string; locale: Locale };
 }
 
 export async function generateMetadata({ params }: EventPageProps): Promise<Metadata> {
@@ -23,7 +24,7 @@ export async function generateMetadata({ params }: EventPageProps): Promise<Meta
   return {
     title: event.title,
     description: event.shortDescription?.trim() || undefined,
-    alternates: { canonical: `/events/${params.id}` },
+    alternates: localeAlternates(`/events/${params.id}`, params.locale),
   };
 }
 
@@ -44,7 +45,9 @@ export default async function EventPage({ params }: EventPageProps) {
   // Free tickets are rationed by DondeGO account, so the widget needs to know
   // whether anyone is signed in (and can prefill their details).
   const viewer = await getCurrentUser();
-  const locale = getLocale();
+  // From the path, not the cookie: /en/events/<id> has to be in English for a
+  // reader — or a crawler — arriving with no cookie at all.
+  const locale = params.locale;
 
   return (
     <>

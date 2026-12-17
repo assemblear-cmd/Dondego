@@ -3,6 +3,7 @@ import { HomeFeed } from '@/components/home/HomeFeed';
 import { LISTING_REVALIDATE_SECONDS } from '@/lib/data/cache';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { getDictionary, type Locale } from '@/i18n/config';
+import { localeAlternates } from '@/lib/seo';
 import { webSiteJsonLd } from '@/lib/structured-data';
 
 // The public homepage: generated once per language and served to everyone from
@@ -18,7 +19,9 @@ export const revalidate = LISTING_REVALIDATE_SECONDS;
 
 // The title and description come from the layout; only the address is the
 // homepage's own.
-export const metadata: Metadata = { alternates: { canonical: '/' } };
+export function generateMetadata({ params }: { params: { locale: Locale } }): Metadata {
+  return { alternates: localeAlternates('/', params.locale) };
+}
 
 export default async function HomePage({ params }: { params: { locale: Locale } }) {
   return (

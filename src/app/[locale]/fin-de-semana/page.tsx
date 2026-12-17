@@ -10,7 +10,7 @@ import { eventCategoryLabel } from '@/i18n/homeNav';
 import { listedShowHref } from '@/lib/event-href';
 import { HOME_CRUMB, landingCopy } from '@/lib/landing-copy';
 import { dateRangeLabel, type Landing } from '@/lib/landings';
-import { absoluteUrl } from '@/lib/seo';
+import { absoluteUrl, localeAlternates } from '@/lib/seo';
 import { breadcrumbJsonLd, faqJsonLd, itemListJsonLd } from '@/lib/structured-data';
 import {
   countListedShowCategories,
@@ -70,7 +70,7 @@ export async function generateMetadata({ params }: WeekendPageProps): Promise<Me
     title: fill(getDictionary(params.locale).weekend.metaTitle, {
       dates: dateRangeLabel(weekend.start, weekend.end, params.locale),
     }),
-    alternates: { canonical: '/fin-de-semana' },
+    alternates: localeAlternates('/fin-de-semana', params.locale),
   };
 }
 

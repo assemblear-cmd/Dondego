@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { Badge, buttonClasses, Card, Container, TitlePoster } from '@/components/ui';
 import { LISTING_REVALIDATE_SECONDS } from '@/lib/data/cache';
 import { getDictionary, type Locale } from '@/i18n/config';
+import { localeAlternates, localePath } from '@/lib/seo';
 import { eventCategoryLabel } from '@/i18n/homeNav';
 import { fill } from '@/i18n/fill';
 import {
@@ -80,11 +81,11 @@ export async function generateMetadata({ params }: ShowPageProps): Promise<Metad
   return {
     title: show.title,
     description,
-    alternates: { canonical: showDetailHref(show) },
+    alternates: localeAlternates(showDetailHref(show), params.locale),
     openGraph: {
       title: show.title,
       description,
-      url: showDetailHref(show),
+      url: localePath(showDetailHref(show), params.locale),
       type: 'article',
       images: show.imageUrl ? [show.imageUrl] : undefined,
     },
@@ -110,7 +111,7 @@ export default async function ShowPage({ params }: ShowPageProps) {
   // someone's hand-edited link: each is sent on, permanently, to the current
   // spelling, so search engines fold them into a single page.
   const href = showDetailHref(show);
-  if (`/shows/${params.id}` !== href) permanentRedirect(href);
+  if (`/shows/${params.id}` !== href) permanentRedirect(localePath(href, params.locale));
 
   // A show that is over keeps its page — people still arrive from search, and
   // a 404 tells them nothing — but it stops offering tickets and points at

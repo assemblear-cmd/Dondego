@@ -25,6 +25,15 @@ export function getDictionary(locale: Locale): Dictionary {
   return dictionaries[locale] ?? dictionaries[defaultLocale];
 }
 
+/**
+ * A path without its language: `/en/hoy` is `/hoy`, `/en` is `/`. One that
+ * names no language comes back as it was.
+ */
+export function stripLocalePrefix(pathname: string): string {
+  const prefix = locales.find((l) => pathname === `/${l}` || pathname.startsWith(`/${l}/`));
+  return prefix ? pathname.slice(prefix.length + 1) || '/' : pathname;
+}
+
 export function isLocale(value: string | undefined | null): value is Locale {
   return !!value && (locales as readonly string[]).includes(value);
 }

@@ -11,6 +11,7 @@ import {
 import { searchListedShows } from '@/lib/data/shows';
 import { localizedEventCategories, toEventCategory } from '@/lib/event-categories';
 import { getDictionary, type Locale } from '@/i18n/config';
+import { localeAlternates } from '@/lib/seo';
 import { eventCategoryLabel } from '@/i18n/homeNav';
 import { fill } from '@/i18n/fill';
 
@@ -22,7 +23,7 @@ export const dynamic = 'force-dynamic';
 export function generateMetadata({ params }: EventsPageProps): Metadata {
   return {
     title: getDictionary(params.locale).events.metaTitle,
-    alternates: { canonical: '/events' },
+    alternates: localeAlternates('/events', params.locale),
   };
 }
 

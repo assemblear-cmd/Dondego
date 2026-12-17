@@ -10,8 +10,13 @@ import { isEventCategory } from '@/lib/taxonomy';
 // `[locale]` segment, so a page can read its language from its own params
 // instead of calling `cookies()` — and a render that reads no per-visitor state
 // is one Next can generate once and the edge can serve to everyone. The prefix
-// stays invisible: this rewrites internally, so the address bar, every link and
-// every indexed URL still read dondego.cl/events.
+// stays invisible: this rewrites internally, so the address bar and every link
+// still read dondego.cl/events.
+//
+// The prefix can also be written out. dondego.cl/en/events is the English
+// edition as an address of its own — the one each page names in its hreflang,
+// and so the one a search engine indexes and sends English readers to. Such a
+// request already points at the segment it renders and passes straight through.
 //
 // The homepage also exists twice, and this picks which edition a reader gets.
 // The public one is generated per language and cached; the one under /para-ti
@@ -68,14 +73,26 @@ export function middleware(req: NextRequest) {
   const target =
     filtered ?? (path === '/' && req.cookies.has(COOKIE_NAME) ? PERSONAL_HOME : path);
 
-  if (prefix && target === path) return NextResponse.next({ request: { headers } });
+  // A language in the address is a choice, the same as one made in the menu.
+  // /en/hoy is where a search engine sends an English reader, and the links on
+  // that page carry no prefix — without this the first click would drop them
+  // back into Spanish. Written only when it would change something, so a
+  // reader already in that language gets a response with no cookie on it.
+  const remember = (res: NextResponse) => {
+    if (prefix && req.cookies.get(LOCALE_COOKIE)?.value !== prefix) {
+      res.cookies.set(LOCALE_COOKIE, prefix, { path: '/', maxAge: 31536000, sameSite: 'lax' });
+    }
+    return res;
+  };
+
+  if (prefix && target === path) return remember(NextResponse.next({ request: { headers } }));
 
   const url = req.nextUrl.clone();
   url.pathname = target === '/' ? `/${locale}` : `/${locale}${target}`;
   // The filter has moved into the path; left in the query as well it would be
   // one more thing for a cache to key on.
   if (filtered) url.searchParams.delete('category');
-  return NextResponse.rewrite(url, { request: { headers } });
+  return remember(NextResponse.rewrite(url, { request: { headers } }));
 }
 
 export const config = {

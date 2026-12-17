@@ -138,20 +138,22 @@ describe('canonical addresses', () => {
   const read = (file: string) => readFileSync(join(app, file), 'utf8');
 
   it('are never set by the shared layout', () => {
-    expect(read('layout.tsx')).not.toMatch(/canonical\s*:/);
+    expect(read('layout.tsx')).not.toMatch(/canonical\s*:|localeAlternates\(/);
   });
 
   it.each(STATIC_ROUTES.map((route) => route.path))('%s names itself', (path) => {
     const file = path === '/' ? 'page.tsx' : `${path.slice(1)}/page.tsx`;
-    expect(read(file)).toContain(`canonical: '${path}'`);
+    // localeAlternates is what writes the canonical now, together with the
+    // page's other-language editions (see locale-alternates.test.ts).
+    expect(read(file)).toContain(`alternates: localeAlternates('${path}', params.locale)`);
   });
 
   it.each([
-    ['shows/[id]/page.tsx', 'canonical: showDetailHref(show)'],
-    ['events/[id]/page.tsx', 'canonical: `/events/${params.id}`'],
+    ['shows/[id]/page.tsx', 'alternates: localeAlternates(showDetailHref(show), params.locale)'],
+    ['events/[id]/page.tsx', 'alternates: localeAlternates(`/events/${params.id}`, params.locale)'],
     // Both routes of a day take their metadata from the one module that draws
     // them, so the filtered view names the day as its canonical too.
-    ['calendario/[date]/DateListing.tsx', 'canonical: `/calendario/${date}`'],
+    ['calendario/[date]/DateListing.tsx', 'alternates: localeAlternates(`/calendario/${date}`, locale)'],
   ])('%s names itself', (file, expected) => {
     expect(read(file)).toContain(expected);
   });

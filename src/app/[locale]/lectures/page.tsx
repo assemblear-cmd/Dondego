@@ -3,6 +3,7 @@ import { Container, Card, Badge } from '@/components/ui';
 import { formatDate, formatTime } from '@/lib/format';
 import { afishaFetch, AFISHA_API_URL } from '@/lib/content/afisha';
 import { getDictionary, type Locale } from '@/i18n/config';
+import { localeAlternates } from '@/lib/seo';
 import { fill } from '@/i18n/fill';
 
 // Lectures / talks come from the Afisha backend (FastAPI + Postgres) read-API,
@@ -17,7 +18,7 @@ type LecturesPageProps = { params: { locale: Locale } };
 export function generateMetadata({ params }: LecturesPageProps): Metadata {
   return {
     title: getDictionary(params.locale).lectures.metaTitle,
-    alternates: { canonical: '/lectures' },
+    alternates: localeAlternates('/lectures', params.locale),
   };
 }
 
