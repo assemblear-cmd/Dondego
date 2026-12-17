@@ -122,27 +122,40 @@ export function ticketmasterEventToShow(
   };
 }
 
-async function search(term: string): Promise<TicketmasterApiEvent[]> {
+/** One search's answer, or why there was none. */
+type SearchAnswer = { events: TicketmasterApiEvent[]; error: string | null };
+
+async function search(term: string): Promise<SearchAnswer> {
   try {
     const data = await fetchJson<SearchResponse>(`${SEARCH_API}/${encodeURIComponent(term)}`, {
       timeoutMs: 12000,
     });
-    return Array.isArray(data.eventList) ? data.eventList : [];
-  } catch {
-    // One term failing never blocks the sweep.
-    return [];
+    return { events: Array.isArray(data.eventList) ? data.eventList : [], error: null };
+  } catch (e) {
+    // One term failing never blocks the sweep — but the reason is kept, because
+    // every term failing is a different thing from a term matching nothing.
+    return { events: [], error: e instanceof Error ? e.message : String(e) };
   }
 }
 
 /**
  * The catalogue, merged by event id: seeded with every single character, then
  * narrowing whichever terms the server truncated until the budget is spent.
+ *
+ * Throws when not one search was answered. From 8 October 2026 the API met
+ * every request with `403 {"error":"request_rejected"}`; with each failure
+ * swallowed term by term the sweep came back empty, the scan filed that as a
+ * clean run that happened to find nothing, and the source sat in the report as
+ * healthy for ten weeks while its last eighteen rows aged on the calendar. A
+ * door shut on the whole sweep has to read as a failed source.
  */
 export async function ticketmasterCatalog(): Promise<TicketmasterApiEvent[]> {
   const found = new Map<number, TicketmasterApiEvent>();
   const queue = [...TERM_ALPHABET];
   const queued = new Set(queue);
   let spent = 0;
+  let answered = 0;
+  let firstError: string | null = null;
 
   while (queue.length > 0 && spent < MAX_SEARCHES) {
     const batch = queue.splice(0, Math.min(SEARCH_CONCURRENCY, MAX_SEARCHES - spent));
@@ -152,7 +165,9 @@ export async function ticketmasterCatalog(): Promise<TicketmasterApiEvent[]> {
       batch.map(async (term) => [term, await search(term)] as const)
     );
 
-    for (const [term, events] of answers) {
+    for (const [term, { events, error }] of answers) {
+      if (error) firstError ??= error;
+      else answered++;
       for (const event of events) {
         if (typeof event?.id === 'number') found.set(event.id, event);
       }
@@ -169,6 +184,9 @@ export async function ticketmasterCatalog(): Promise<TicketmasterApiEvent[]> {
     }
   }
 
+  if (answered === 0 && firstError) {
+    throw new Error(`all ${spent} catalogue searches refused — ${firstError}`);
+  }
   return [...found.values()];
 }
 
