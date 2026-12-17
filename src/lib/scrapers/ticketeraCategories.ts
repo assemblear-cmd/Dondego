@@ -26,10 +26,10 @@ const TICKETERA_GENRES: [RegExp, EventCategory][] = [
   // Live music by genre. Every one of these is a gig; the audience filters by
   // "concierto", not by "post-hardcore".
   [
-    /m[úu]sica|concierto|recital|\bpop\b|\brock\b|\bmetal\b|\bpunk\b|\bska\b|hardcore|metalcore|deathcore|grunge|indie|\bjazz\b|\bblues\b|\bsoul\b|\bfunk\b|\br&b\b|\brap\b|\btrap\b|hip[\s-]?hop|urbano|reggae|\bdub\b|reggaet[óo]n|cumbia|salsa|bachata|merengue|flamenco|tango|folclor|folklor|\bfolk\b|ranchera|corrido|bolero|balada|rom[áa]ntic|nueva\s+ola|cl[áa]sic|sinf[óo]nic|orquesta|coral|c[áa]mara|k-?pop|j-?pop|electro\s+pop|cantautor|tributo|homenaje/i,
+    /m[úu]sica|concierto|recital|\bpop\b|\brock\b|\bmetal\b|\bpunk\b|\bska\b|hardcore|metalcore|deathcore|grunge|indie|\bjazz\b|\bblues\b|\bsoul\b|\bfunk\b|\br&b\b|\brap\b|\btrap\b|hip[\s-]?hop|urbano|reggae|\bdub\b|reggaet[óo]n|cumbia|salsa|bachata|merengue|flamenco|tango|folclor|folklor|\bfolk\b|ranchera|corrido|bolero|balada|rom[áa]ntic|nueva\s+ola|cl[áa]sic|sinf[óo]nic|orquesta|coral|c[áa]mara|k-?pop|j-?pop|electro\s+pop|cantautor|tributo|homenaje|vallenato|regional\s+mexicano|samba|pagode|afrobeat|alternativ|\belectro\b|show\s+en\s+vivo/i,
     'concierto',
   ],
-  [/charla|conferencia|podcast|conversatorio|seminario|congreso/i, 'charla'],
+  [/charla|conferencia|podcast|conversatorio|seminario|congreso|encuentro/i, 'charla'],
   [/taller|curso|masterclass|\bclase/i, 'curso-taller'],
   [/infantil|familia|\bkids\b|ni[ñn]os/i, 'familia'],
   [/gamer|gaming|videojuego|cosplay|anime|fan\s+meeting/i, 'evento-interactivo'],
