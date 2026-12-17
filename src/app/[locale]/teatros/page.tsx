@@ -9,6 +9,7 @@ import { getTheatersWithShows } from '@/lib/data/shows';
 import { LISTING_REVALIDATE_SECONDS } from '@/lib/data/cache';
 import { isAggregator, placePath } from '@/lib/places';
 import { getDictionary, type Locale } from '@/i18n/config';
+import { localeAlternates } from '@/lib/seo';
 
 // Theater-first cartelera: lists every theater in the DB, each with its own
 // afisha (upcoming shows scraped into the Show table), or a "coming soon"
@@ -22,7 +23,7 @@ export const revalidate = LISTING_REVALIDATE_SECONDS;
 export async function generateMetadata({ params }: TeatrosPageProps): Promise<Metadata> {
   return {
     title: getDictionary(params.locale).teatros.metaTitle,
-    alternates: { canonical: '/teatros' },
+    alternates: localeAlternates('/teatros', params.locale),
   };
 }
 

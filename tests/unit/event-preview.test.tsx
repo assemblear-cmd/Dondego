@@ -130,6 +130,8 @@ describe('the draft preview', () => {
   it('keeps the draft itself off the public URL', async () => {
     stubEvent('DRAFT');
 
-    await expect(EventPage({ params: { id: 'evt-1' } })).rejects.toThrow('NEXT_NOT_FOUND');
+    await expect(EventPage({ params: { id: 'evt-1', locale: 'es' } })).rejects.toThrow(
+      'NEXT_NOT_FOUND'
+    );
   });
 });

@@ -8,7 +8,7 @@ import { LISTING_REVALIDATE_SECONDS } from '@/lib/data/cache';
 import { getPlaces } from '@/lib/data/places';
 import { HOME_CRUMB } from '@/lib/landing-copy';
 import { placePath } from '@/lib/places';
-import { absoluteUrl } from '@/lib/seo';
+import { absoluteUrl, localeAlternates } from '@/lib/seo';
 import { breadcrumbJsonLd, itemListJsonLd } from '@/lib/structured-data';
 
 // /lugares — every place with something coming up, busiest first. It is the
@@ -23,7 +23,7 @@ export function generateMetadata({ params }: PlacesPageProps): Metadata {
   return {
     title: t.indexMetaTitle,
     description: t.indexDescription,
-    alternates: { canonical: '/lugares' },
+    alternates: localeAlternates('/lugares', params.locale),
   };
 }
 

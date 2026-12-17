@@ -11,7 +11,7 @@ import { getPlace, type ListedPlace } from '@/lib/data/places';
 import { listedShowHref } from '@/lib/event-href';
 import { HOME_CRUMB } from '@/lib/landing-copy';
 import { placePath } from '@/lib/places';
-import { absoluteUrl } from '@/lib/seo';
+import { absoluteUrl, localeAlternates, localePath } from '@/lib/seo';
 import { breadcrumbJsonLd, itemListJsonLd } from '@/lib/structured-data';
 
 // /lugares/<slug> — one venue's cartelera: everything it has coming up,
@@ -53,8 +53,12 @@ export async function generateMetadata({ params }: PlacePageProps): Promise<Meta
   return {
     title,
     description: description(place, params.locale),
-    alternates: { canonical: path },
-    openGraph: { title, description: description(place, params.locale), url: path },
+    alternates: localeAlternates(path, params.locale),
+    openGraph: {
+      title,
+      description: description(place, params.locale),
+      url: localePath(path, params.locale),
+    },
     // A venue with nothing on keeps its address but is not a search result
     // worth showing; it indexes again the day its programme fills.
     ...(place.shows.length === 0 ? { robots: { index: false, follow: true } } : {}),

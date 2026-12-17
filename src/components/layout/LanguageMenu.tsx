@@ -2,7 +2,13 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { locales, localeNames, LOCALE_COOKIE, type Locale } from '@/i18n/config';
+import {
+  locales,
+  localeNames,
+  LOCALE_COOKIE,
+  stripLocalePrefix,
+  type Locale,
+} from '@/i18n/config';
 
 const localeFlags: Record<Locale, string> = {
   es: '🇨🇱',
@@ -40,7 +46,13 @@ export function LanguageMenu({
   function choose(loc: Locale) {
     document.cookie = `${LOCALE_COOKIE}=${loc}; path=/; max-age=31536000; samesite=lax`;
     setOpen(false);
-    router.refresh();
+    // An address that names its language (/en/hoy) keeps that language whatever
+    // the cookie says, so a refresh there would change nothing. Leave for the
+    // same page without the prefix, where the cookie just written decides.
+    const { pathname, search } = window.location;
+    const bare = stripLocalePrefix(pathname);
+    if (bare !== pathname) router.replace(`${bare}${search}`);
+    else router.refresh();
   }
 
   return (

@@ -6,6 +6,7 @@ import { EventCategoryStrip } from '@/components/events/EventCategoryStrip';
 import { HeaderCalendarPicker } from '@/components/layout/HeaderCalendarPicker';
 import { CATEGORY_GLYPHS } from '@/components/shows/ShowTileGrid';
 import { getDictionary, type Locale } from '@/i18n/config';
+import { localeAlternates } from '@/lib/seo';
 import { eventCategoryLabel, eventVibeLabel } from '@/i18n/homeNav';
 import { calendarFilterHref, readCalendarFilter } from '@/lib/calendar-filters';
 import { countListedShowCategories, listedShowInCategory } from '@/lib/data/categoryCounts';
@@ -95,7 +96,7 @@ const BUTTON_HIDE = ['hidden', 'sm:hidden', 'md:hidden', 'lg:hidden'];
 export async function generateMetadata({ params }: CalendarPageProps): Promise<Metadata> {
   return {
     title: getDictionary(params.locale).calendar.metaTitle,
-    alternates: { canonical: '/calendario' },
+    alternates: localeAlternates('/calendario', params.locale),
   };
 }
 

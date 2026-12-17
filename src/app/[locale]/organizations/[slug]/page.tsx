@@ -6,6 +6,7 @@ import { VerifiedBadge } from '@/components/ui/VerifiedBadge';
 import { EventGrid } from '@/components/events/EventGrid';
 import { getOrganizerCopy } from '@/i18n/organizer';
 import type { Locale } from '@/i18n/config';
+import { localeAlternates } from '@/lib/seo';
 import { LISTING_REVALIDATE_SECONDS } from '@/lib/data/cache';
 
 // The public organization page: who they are, and everything they have
@@ -29,7 +30,7 @@ export async function generateMetadata({ params }: OrganizationPageProps): Promi
   return {
     title: organization.name,
     description: organization.description ?? undefined,
-    alternates: { canonical: `/organizations/${params.slug}` },
+    alternates: localeAlternates(`/organizations/${params.slug}`, params.locale),
   };
 }
 

@@ -6,6 +6,7 @@ import {
   locales,
   localeNames,
   LOCALE_COOKIE,
+  stripLocalePrefix,
   type Dictionary,
   type Locale,
 } from '@/i18n/config';
@@ -45,7 +46,12 @@ export function OrganizerSettingsMenu({
   function chooseLanguage(locale: Locale) {
     document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=31536000; samesite=lax`;
     setOpen(false);
-    router.refresh();
+    // Same rule as the header's menu: a language in the address outranks the
+    // cookie, so from /en/… the switch has to leave for the bare address.
+    const { pathname, search } = window.location;
+    const bare = stripLocalePrefix(pathname);
+    if (bare !== pathname) router.replace(`${bare}${search}`);
+    else router.refresh();
   }
 
   function chooseTheme(dark: boolean) {

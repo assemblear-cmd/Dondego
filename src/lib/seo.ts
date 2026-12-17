@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { defaultLocale, locales, type Locale } from '@/i18n/config';
 import { sitemapLandingPaths } from '@/lib/landings';
 import { placePath } from '@/lib/places';
 import { showDetailHref } from '@/lib/show-slug';
@@ -18,6 +19,35 @@ export function siteUrl(): string {
 
 export function absoluteUrl(path: string): string {
   return `${siteUrl()}${path.startsWith('/') ? path : `/${path}`}`;
+}
+
+/** The same page in another language: `/hoy` is `/en/hoy` in English. */
+export function localePath(path: string, locale: Locale): string {
+  if (locale === defaultLocale) return path;
+  return path === '/' ? `/${locale}` : `/${locale}${path}`;
+}
+
+/**
+ * What a page tells a search engine about its own address and its twins.
+ *
+ * Spanish is the site as it has always been addressed; every other language
+ * is the same path under its code. A page names itself as canonical in the
+ * language it was rendered in, and lists every edition — itself included, as
+ * hreflang requires — so the English one is indexed as a translation rather
+ * than discarded as a copy. `x-default` is where a reader of neither language
+ * is sent: the Spanish page, since the events are in Santiago either way.
+ */
+export function localeAlternates(
+  path: string,
+  locale: Locale
+): { canonical: string; languages: Record<string, string> } {
+  return {
+    canonical: localePath(path, locale),
+    languages: {
+      ...Object.fromEntries(locales.map((code) => [code, localePath(path, code)])),
+      'x-default': path,
+    },
+  };
 }
 
 /**

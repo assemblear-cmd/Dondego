@@ -16,7 +16,7 @@ import {
   landingPath,
   type Landing,
 } from '@/lib/landings';
-import { absoluteUrl } from '@/lib/seo';
+import { absoluteUrl, localeAlternates, localePath } from '@/lib/seo';
 import { breadcrumbJsonLd, faqJsonLd, itemListJsonLd } from '@/lib/structured-data';
 import { santiagoDateKey } from '@/lib/weekend';
 
@@ -48,8 +48,12 @@ export async function landingMetadata(locale: Locale, landing: Landing): Promise
   return {
     title: copy.heading,
     description: copy.description,
-    alternates: { canonical: path },
-    openGraph: { title: copy.heading, description: copy.description, url: path },
+    alternates: localeAlternates(path, locale),
+    openGraph: {
+      title: copy.heading,
+      description: copy.description,
+      url: localePath(path, locale),
+    },
     // An empty listing is a real state — a Tuesday with no stand-up — but it
     // is not a page worth a place in a search result. The links on it are
     // still followed, and the page indexes again the day it fills.

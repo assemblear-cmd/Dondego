@@ -38,6 +38,25 @@ describe('the locale prefix', () => {
     expect(rewrittenTo(middleware(request('/en/events')))).toBeNull();
   });
 
+  it('remembers a language named in the address', () => {
+    // /en/hoy is where a search engine sends an English reader. The links on
+    // that page carry no prefix, so the choice has to outlive the first click.
+    const res = middleware(request('/en/hoy'));
+    expect(res.cookies.get('NEXT_LOCALE')?.value).toBe('en');
+  });
+
+  it('lets the address outrank a cookie that says otherwise', () => {
+    const res = middleware(request('/en/hoy', { NEXT_LOCALE: 'es' }));
+    expect(res.cookies.get('NEXT_LOCALE')?.value).toBe('en');
+  });
+
+  it('writes no cookie when there is nothing to change', () => {
+    expect(middleware(request('/en/hoy', { NEXT_LOCALE: 'en' })).cookies.get('NEXT_LOCALE')).toBeUndefined();
+    // An address with no language in it never touches the cookie at all.
+    expect(middleware(request('/hoy')).cookies.get('NEXT_LOCALE')).toBeUndefined();
+    expect(middleware(request('/hoy', { NEXT_LOCALE: 'en' })).cookies.get('NEXT_LOCALE')).toBeUndefined();
+  });
+
   it('keeps the reader on the address they typed', () => {
     // A rewrite, never a redirect — the browser is not told to go anywhere, so
     // dondego.cl/events stays dondego.cl/events and stays indexed as itself.

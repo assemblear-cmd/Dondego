@@ -5,6 +5,7 @@ import { DateStrip, type DayChip } from '@/components/home/DateStrip';
 import { EventCategoryStrip } from '@/components/events/EventCategoryStrip';
 import { ShowTileGrid } from '@/components/shows/ShowTileGrid';
 import { getDictionary, type Locale } from '@/i18n/config';
+import { localeAlternates } from '@/lib/seo';
 import { eventCategoryLabel } from '@/i18n/homeNav';
 import { isDatePageKey } from '@/lib/calendar-window';
 import {
@@ -75,7 +76,7 @@ export function dateMetadata(locale: Locale, date: string): Metadata {
   return {
     title: `${dateHeading(date, locale)} — ${t.metaTitle}`,
     // The category filter is a view of the same day, not another page.
-    alternates: { canonical: `/calendario/${date}` },
+    alternates: localeAlternates(`/calendario/${date}`, locale),
   };
 }
 
