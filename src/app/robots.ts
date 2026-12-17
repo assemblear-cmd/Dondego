@@ -9,7 +9,19 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: ['/admin/', '/organizer/', '/dashboard/', '/account/', '/orders/', '/checkout/', '/api/'],
+      disallow: [
+        '/admin/',
+        '/organizer/',
+        '/dashboard/',
+        '/account/',
+        '/orders/',
+        '/checkout/',
+        '/api/',
+        // A day's category filter is a view of that day, not another page: its
+        // canonical is the day itself. Crawling every day times every category
+        // indexes nothing new and is paid for in compute.
+        '/calendario/*?',
+      ],
     },
     sitemap: absoluteUrl('/sitemap.xml'),
   };

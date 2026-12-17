@@ -55,6 +55,43 @@ describe('the locale prefix', () => {
   });
 });
 
+describe("a day's category filter", () => {
+  // The day pages are cached, and a page that reads its query string cannot
+  // be. So the filter a reader sees in the query is handed to the page as a
+  // path segment, and this is the only place that hand-over happens.
+
+  it('reaches the page as a path segment, not a query', () => {
+    const res = middleware(request('/calendario/2026-12-20?category=concierto'));
+    const destination = new URL(res.headers.get('x-middleware-rewrite')!);
+    expect(destination.pathname).toBe('/es/calendario/2026-12-20/concierto');
+    expect(destination.searchParams.has('category')).toBe(false);
+  });
+
+  it('follows the language cookie like any other page', () => {
+    const res = middleware(
+      request('/calendario/2026-12-20?category=concierto', { NEXT_LOCALE: 'en' })
+    );
+    expect(rewrittenTo(res)).toBe('/en/calendario/2026-12-20/concierto');
+  });
+
+  it('applies to a path that already names its locale', () => {
+    const res = middleware(request('/en/calendario/2026-12-20?category=concierto'));
+    expect(rewrittenTo(res)).toBe('/en/calendario/2026-12-20/concierto');
+  });
+
+  it('shows the whole day for a category the site does not have', () => {
+    const res = middleware(request('/calendario/2026-12-20?category=nope'));
+    expect(rewrittenTo(res)).toBe('/es/calendario/2026-12-20');
+  });
+
+  it('leaves the calendar index and its own filters alone', () => {
+    const res = middleware(request('/calendario?category=concierto'));
+    const destination = new URL(res.headers.get('x-middleware-rewrite')!);
+    expect(destination.pathname).toBe('/es/calendario');
+    expect(destination.searchParams.get('category')).toBe('concierto');
+  });
+});
+
 describe('the two editions of the homepage', () => {
   it('gives a reader with no session the cacheable one', () => {
     expect(rewrittenTo(middleware(request('/')))).toBe('/es');

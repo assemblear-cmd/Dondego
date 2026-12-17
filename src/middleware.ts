@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { PATHNAME_HEADER } from '@/lib/request-path';
 import { COOKIE_NAME } from '@/lib/auth';
 import { LOCALE_COOKIE, defaultLocale, isLocale, locales } from '@/i18n/config';
+import { isEventCategory } from '@/lib/taxonomy';
 
 // Two jobs, both of which have to happen before a page renders.
 //
@@ -28,6 +29,20 @@ import { LOCALE_COOKIE, defaultLocale, isLocale, locales } from '@/i18n/config';
 /** Where a signed-in reader's homepage actually lives. */
 const PERSONAL_HOME = '/para-ti';
 
+/** A single day of the calendar, and nothing beneath it. */
+const DAY_PAGE = /^\/calendario\/\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Where a day's category filter is actually rendered, or null when the request
+ * is not one. The reader's address keeps `?category=…`; the page behind it
+ * takes the category as a path segment, because a page that reads its query
+ * string cannot be cached and this one is the busiest on the site. An unknown
+ * category is left alone and the day is shown whole, as it always was.
+ */
+function categoryView(path: string, category: string | null): string | null {
+  return DAY_PAGE.test(path) && isEventCategory(category) ? `${path}/${category}` : null;
+}
+
 function localeFrom(req: NextRequest) {
   const saved = req.cookies.get(LOCALE_COOKIE)?.value;
   return isLocale(saved) ? saved : defaultLocale;
@@ -49,12 +64,17 @@ export function middleware(req: NextRequest) {
   // Only the homepage has a personal edition, and only a reader carrying a
   // session gets it. An expired cookie still lands there and simply gets the
   // public order back, which costs a render and nothing else.
-  const target = path === '/' && req.cookies.has(COOKIE_NAME) ? PERSONAL_HOME : path;
+  const filtered = categoryView(path, req.nextUrl.searchParams.get('category'));
+  const target =
+    filtered ?? (path === '/' && req.cookies.has(COOKIE_NAME) ? PERSONAL_HOME : path);
 
   if (prefix && target === path) return NextResponse.next({ request: { headers } });
 
   const url = req.nextUrl.clone();
   url.pathname = target === '/' ? `/${locale}` : `/${locale}${target}`;
+  // The filter has moved into the path; left in the query as well it would be
+  // one more thing for a cache to key on.
+  if (filtered) url.searchParams.delete('category');
   return NextResponse.rewrite(url, { request: { headers } });
 }
 

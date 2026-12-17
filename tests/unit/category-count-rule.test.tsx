@@ -31,7 +31,8 @@ vi.mock('next/navigation', () => ({
 }));
 
 import CalendarPage from '@/app/[locale]/calendario/page';
-import DatePage from '@/app/[locale]/calendario/[date]/page';
+import { DateListing } from '@/app/[locale]/calendario/[date]/DateListing';
+import { isEventCategory } from '@/lib/taxonomy';
 import EventsPage from '@/app/[locale]/events/page';
 import WeekendPage from '@/app/[locale]/fin-de-semana/page';
 
@@ -113,9 +114,15 @@ const PAGES: { name: string; render: (searchParams: Record<string, string>) => P
     },
     {
       name: '/calendario/[date]',
-      render: async (searchParams) =>
+      // The reader's address carries the filter in its query; the middleware
+      // hands it to the page as a path segment, and this does the same.
+      render: async ({ category }) =>
         renderToStaticMarkup(
-          await DatePage({ params: { locale: 'es', date: DATE }, searchParams })
+          await DateListing({
+            locale: 'es',
+            date: DATE,
+            category: isEventCategory(category) ? category : undefined,
+          })
         ),
     },
     {
