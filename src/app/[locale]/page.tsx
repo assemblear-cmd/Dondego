@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import { HomeFeed } from '@/components/home/HomeFeed';
 import { LISTING_REVALIDATE_SECONDS } from '@/lib/data/cache';
-import type { Locale } from '@/i18n/config';
+import { JsonLd } from '@/components/seo/JsonLd';
+import { getDictionary, type Locale } from '@/i18n/config';
+import { webSiteJsonLd } from '@/lib/structured-data';
 
 // The public homepage: generated once per language and served to everyone from
 // the edge, because nothing in it depends on who is asking. A signed-in reader
@@ -19,5 +21,11 @@ export const revalidate = LISTING_REVALIDATE_SECONDS;
 export const metadata: Metadata = { alternates: { canonical: '/' } };
 
 export default async function HomePage({ params }: { params: { locale: Locale } }) {
-  return <HomeFeed locale={params.locale} prefs={null} />;
+  return (
+    <>
+      {/* Only here, not on the signed-in edition: that one is never indexed. */}
+      <JsonLd data={webSiteJsonLd(getDictionary(params.locale).meta.description)} />
+      <HomeFeed locale={params.locale} prefs={null} />
+    </>
+  );
 }

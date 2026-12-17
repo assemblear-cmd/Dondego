@@ -81,6 +81,50 @@ export function itemListJsonLd(name: string, items: readonly { name: string; url
   };
 }
 
+/**
+ * The site itself, with the address its search answers at. Printed once, on
+ * the homepage: it is what lets a search engine offer a search box for the
+ * site under its result, pointed at our own results page.
+ */
+export function webSiteJsonLd(description?: string): JsonLd {
+  return {
+    '@context': SCHEMA,
+    '@type': 'WebSite',
+    name: 'DondeGO',
+    url: absoluteUrl('/'),
+    inLanguage: 'es-CL',
+    ...(description ? { description } : {}),
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: {
+        '@type': 'EntryPoint',
+        urlTemplate: `${absoluteUrl('/events')}?query={search_term_string}`,
+      },
+      'query-input': 'required name=search_term_string',
+    },
+  };
+}
+
+export type Breadcrumb = { name: string; path: string };
+
+/**
+ * Where a page sits in the site, outermost first and the page itself last.
+ * This is what replaces the bare address under a search result with
+ * "DondeGO › Conciertos".
+ */
+export function breadcrumbJsonLd(trail: readonly Breadcrumb[]): JsonLd {
+  return {
+    '@context': SCHEMA,
+    '@type': 'BreadcrumbList',
+    itemListElement: trail.map((crumb, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: crumb.name,
+      item: absoluteUrl(crumb.path),
+    })),
+  };
+}
+
 /** The questions printed under a listing, word for word as they appear there. */
 export function faqJsonLd(
   questions: readonly { question: string; answer: string }[]

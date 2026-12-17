@@ -32,6 +32,19 @@ const nextConfig = {
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },
+  // A path whose first segment carries a dot is a file as far as the middleware
+  // is concerned, so it is never given a locale. The ones that exist — the
+  // icons, robots.txt, the sitemap, anything in /public — are answered before
+  // this runs. The ones that do not used to fall through to the `[locale]`
+  // segment, which took "missing.png" for a language and answered with the
+  // homepage and a 200. `afterFiles` is checked after every real file and
+  // static route and before the dynamic ones, so only the missing reach it;
+  // they are sent to an address no landing claims, which is the site's 404.
+  async rewrites() {
+    return {
+      afterFiles: [{ source: '/:file([^/]*\\.[^/]*)/:rest*', destination: '/es/-' }],
+    };
+  },
 };
 
 export default nextConfig;

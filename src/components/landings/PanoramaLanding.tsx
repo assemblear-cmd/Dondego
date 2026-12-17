@@ -8,7 +8,7 @@ import { fill } from '@/i18n/fill';
 import { eventCategoryLabel } from '@/i18n/homeNav';
 import { getLandingShows } from '@/lib/data/landingShows';
 import { listedShowHref } from '@/lib/event-href';
-import { landingCopy } from '@/lib/landing-copy';
+import { landingBreadcrumbs, landingCopy } from '@/lib/landing-copy';
 import {
   CATEGORY_LANDINGS,
   FREE_LANDING,
@@ -17,7 +17,7 @@ import {
   type Landing,
 } from '@/lib/landings';
 import { absoluteUrl } from '@/lib/seo';
-import { faqJsonLd, itemListJsonLd } from '@/lib/structured-data';
+import { breadcrumbJsonLd, faqJsonLd, itemListJsonLd } from '@/lib/structured-data';
 import { santiagoDateKey } from '@/lib/weekend';
 
 // A landing page: one answer to one search — "panoramas hoy", "conciertos en
@@ -39,7 +39,7 @@ const ITEM_LIST_LIMIT = 30;
 async function loadLanding(locale: Locale, landing: Landing) {
   const todayKey = santiagoDateKey(new Date());
   const shows = await getLandingShows(landing, todayKey);
-  return { shows, copy: landingCopy(locale, landing, todayKey, shows) };
+  return { shows, todayKey, copy: landingCopy(locale, landing, todayKey, shows) };
 }
 
 export async function landingMetadata(locale: Locale, landing: Landing): Promise<Metadata> {
@@ -75,7 +75,7 @@ function Pill({ href, active, children }: { href: string; active: boolean; child
 
 export async function PanoramaLanding({ locale, landing }: { locale: Locale; landing: Landing }) {
   const t = getDictionary(locale).landings;
-  const { shows, copy } = await loadLanding(locale, landing);
+  const { shows, todayKey, copy } = await loadLanding(locale, landing);
   const periodNames = t.periodNames as Record<string, string>;
 
   return (
@@ -90,6 +90,7 @@ export async function PanoramaLanding({ locale, landing }: { locale: Locale; lan
         )}
       />
       <JsonLd data={faqJsonLd(copy.questions)} />
+      <JsonLd data={breadcrumbJsonLd(landingBreadcrumbs(locale, landing, todayKey))} />
 
       <div className="bg-card py-7">
         <Container size="wide">

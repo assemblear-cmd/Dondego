@@ -2,11 +2,16 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { Container } from '@/components/ui';
 import { EventCategoryStrip } from '@/components/events/EventCategoryStrip';
+import { JsonLd } from '@/components/seo/JsonLd';
 import { ShowTileGrid } from '@/components/shows/ShowTileGrid';
 import { getDictionary, type Locale } from '@/i18n/config';
 import { fill } from '@/i18n/fill';
 import { eventCategoryLabel } from '@/i18n/homeNav';
-import { dateRangeLabel } from '@/lib/landings';
+import { listedShowHref } from '@/lib/event-href';
+import { HOME_CRUMB, landingCopy } from '@/lib/landing-copy';
+import { dateRangeLabel, type Landing } from '@/lib/landings';
+import { absoluteUrl } from '@/lib/seo';
+import { breadcrumbJsonLd, faqJsonLd, itemListJsonLd } from '@/lib/structured-data';
 import {
   countListedShowCategories,
   listedShowInCategory,
@@ -14,7 +19,7 @@ import {
 } from '@/lib/data/categoryCounts';
 import { getWeekendShows, isEventCategory, type WeekendShow } from '@/lib/data/shows';
 import { type EventCategory } from '@/lib/taxonomy';
-import { weekendWindow } from '@/lib/weekend';
+import { santiagoDateKey, weekendWindow } from '@/lib/weekend';
 
 // `searchParams` makes this page dynamic whatever else it does, so the filters
 // are read per request. The locale still comes from the path rather than a
@@ -22,6 +27,12 @@ import { weekendWindow } from '@/lib/weekend';
 export const dynamic = 'force-dynamic';
 
 const DISPLAY_TZ = 'America/Santiago';
+
+/** This page as the landings see it: no filter, this weekend. */
+const WEEKEND_LANDING: Landing = { free: false, period: 'fin-de-semana' };
+
+/** How many listings the ItemList names; the page itself shows all of them. */
+const ITEM_LIST_LIMIT = 30;
 const LOCALE_TAGS: Record<string, string> = { es: 'es-CL', en: 'en-US' };
 
 type WeekendPageProps = {
@@ -75,9 +86,32 @@ export default async function WeekendPage({ params, searchParams }: WeekendPageP
     ? allShows.filter((show) => listedShowInCategory(show, activeCategory))
     : allShows;
   const counts = countListedShowCategories(allShows);
+  // The questions and the structured data describe the whole weekend, which is
+  // what this address is indexed as: a category filter is a view of it whose
+  // canonical points back here, so it carries neither.
+  const questions = activeCategory
+    ? []
+    : landingCopy(locale, WEEKEND_LANDING, santiagoDateKey(new Date()), allShows).questions;
 
   return (
     <main className="min-h-screen bg-surface">
+      {!activeCategory && (
+        <>
+          <JsonLd
+            data={itemListJsonLd(
+              t.title,
+              allShows.slice(0, ITEM_LIST_LIMIT).map((show) => ({
+                name: show.title,
+                url: absoluteUrl(listedShowHref(show)),
+              }))
+            )}
+          />
+          <JsonLd data={faqJsonLd(questions)} />
+          <JsonLd
+            data={breadcrumbJsonLd([HOME_CRUMB, { name: t.title, path: '/fin-de-semana' }])}
+          />
+        </>
+      )}
       <div className="bg-card py-7">
         <Container size="wide">
           <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
@@ -128,6 +162,20 @@ export default async function WeekendPage({ params, searchParams }: WeekendPageP
             locale={locale}
             shows={shows}
           />
+        )}
+
+        {questions.length > 0 && (
+          <section className="mt-12 max-w-3xl">
+            <h2 className="text-xl font-bold text-ink">{getDictionary(locale).landings.faqTitle}</h2>
+            <dl className="mt-4 flex flex-col gap-5">
+              {questions.map(({ question, answer }) => (
+                <div key={question}>
+                  <dt className="font-semibold text-ink">{question}</dt>
+                  <dd className="mt-1 text-sm leading-relaxed text-body">{answer}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
         )}
       </Container>
     </main>

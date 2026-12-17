@@ -1,6 +1,13 @@
 import { getDictionary, type Locale } from '@/i18n/config';
 import { fill } from '@/i18n/fill';
-import { dateRangeLabel, landingWindow, type Landing } from '@/lib/landings';
+import {
+  CATEGORY_LANDINGS,
+  dateRangeLabel,
+  landingPath,
+  landingWindow,
+  type Landing,
+} from '@/lib/landings';
+import type { Breadcrumb } from '@/lib/structured-data';
 
 // The words on a landing page: its heading, its description for the search
 // result, and the three questions under the listing. All of it is assembled
@@ -89,4 +96,41 @@ export function landingCopy(
       count > 0 ? fill(t.description, { heading, count }) : fill(t.descriptionEmpty, { heading }),
     questions,
   };
+}
+
+/** Where every trail starts. The brand, since that is what a result shows. */
+export const HOME_CRUMB: Breadcrumb = { name: 'DondeGO', path: '/' };
+
+/**
+ * A landing's place in the site. A filter narrowed to a moment sits under the
+ * filter itself — /conciertos/hoy under /conciertos — and everything else
+ * hangs directly off the homepage.
+ */
+export function landingBreadcrumbs(locale: Locale, landing: Landing, todayKey: string): Breadcrumb[] {
+  const trail = [HOME_CRUMB];
+  if (landing.filter && landing.period) {
+    const parent: Landing = { ...landing, period: undefined };
+    trail.push({ name: landingSubject(locale, parent), path: landingPath(parent) });
+  }
+  trail.push({ name: landingHeading(locale, landing, todayKey), path: landingPath(landing) });
+  return trail;
+}
+
+/**
+ * A single listing's place in the site: under the landing of the first of its
+ * categories that has one, or straight under the homepage when none does.
+ */
+export function listingBreadcrumbs(
+  locale: Locale,
+  categories: readonly string[],
+  page: Breadcrumb
+): Breadcrumb[] {
+  const home = CATEGORY_LANDINGS.find(({ category }) => categories.includes(category));
+  if (!home) return [HOME_CRUMB, page];
+  const landing: Landing = { filter: home.slug, free: false, category: home.category };
+  return [
+    HOME_CRUMB,
+    { name: landingSubject(locale, landing), path: landingPath(landing) },
+    page,
+  ];
 }
