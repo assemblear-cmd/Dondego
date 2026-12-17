@@ -15,7 +15,10 @@ export const dynamic = 'force-dynamic';
 type LecturesPageProps = { params: { locale: Locale } };
 
 export function generateMetadata({ params }: LecturesPageProps): Metadata {
-  return { title: getDictionary(params.locale).lectures.metaTitle };
+  return {
+    title: getDictionary(params.locale).lectures.metaTitle,
+    alternates: { canonical: '/lectures' },
+  };
 }
 
 interface Lecture {

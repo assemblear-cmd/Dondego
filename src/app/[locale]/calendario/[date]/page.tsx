@@ -76,7 +76,11 @@ export async function generateMetadata({ params }: DatePageProps): Promise<Metad
   const t = getDictionary(locale).datePage;
   if (!isDateKey(params.date)) return { title: t.metaTitle };
 
-  return { title: `${dateHeading(params.date, locale)} — ${t.metaTitle}` };
+  return {
+    title: `${dateHeading(params.date, locale)} — ${t.metaTitle}`,
+    // The category filter is a view of the same day, not another page.
+    alternates: { canonical: `/calendario/${params.date}` },
+  };
 }
 
 export default async function DatePage({ params, searchParams }: DatePageProps) {

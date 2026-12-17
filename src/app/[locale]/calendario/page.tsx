@@ -93,7 +93,10 @@ const TILE_REVEAL = ['', 'hidden sm:block', 'hidden md:block', 'hidden lg:block'
 const BUTTON_HIDE = ['hidden', 'sm:hidden', 'md:hidden', 'lg:hidden'];
 
 export async function generateMetadata({ params }: CalendarPageProps): Promise<Metadata> {
-  return { title: getDictionary(params.locale).calendar.metaTitle };
+  return {
+    title: getDictionary(params.locale).calendar.metaTitle,
+    alternates: { canonical: '/calendario' },
+  };
 }
 
 export default async function CalendarPage({ params, searchParams }: CalendarPageProps) {

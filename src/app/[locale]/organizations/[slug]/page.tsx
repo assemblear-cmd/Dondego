@@ -29,6 +29,7 @@ export async function generateMetadata({ params }: OrganizationPageProps): Promi
   return {
     title: organization.name,
     description: organization.description ?? undefined,
+    alternates: { canonical: `/organizations/${params.slug}` },
   };
 }
 

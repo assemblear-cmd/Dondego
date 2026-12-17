@@ -19,7 +19,10 @@ type TeatrosPageProps = { params: { locale: Locale } };
 export const revalidate = LISTING_REVALIDATE_SECONDS;
 
 export async function generateMetadata({ params }: TeatrosPageProps): Promise<Metadata> {
-  return { title: getDictionary(params.locale).teatros.metaTitle };
+  return {
+    title: getDictionary(params.locale).teatros.metaTitle,
+    alternates: { canonical: '/teatros' },
+  };
 }
 
 export default async function TeatrosPage({ params }: TeatrosPageProps) {

@@ -11,6 +11,8 @@ import { EVENT_CATEGORY_EMOJI } from '@/lib/event-categories';
 import { sourceSiteName } from '@/lib/event-href';
 import { formatDate, formatShowDateTime } from '@/lib/format';
 import { formatPriceLabel } from '@/lib/money';
+import { showJsonLd } from '@/lib/structured-data';
+import { JsonLd } from '@/components/seo/JsonLd';
 
 // The DondeGO page for a listing we aggregate.
 //
@@ -43,9 +45,11 @@ export async function generateMetadata({ params }: ShowPageProps): Promise<Metad
   return {
     title: show.title,
     description,
+    alternates: { canonical: `/shows/${show.id}` },
     openGraph: {
       title: show.title,
       description,
+      url: `/shows/${show.id}`,
       type: 'article',
       images: show.imageUrl ? [show.imageUrl] : undefined,
     },
@@ -82,9 +86,11 @@ export default async function ShowPage({ params }: ShowPageProps) {
     .map((part) => part?.trim())
     .filter((part, index, parts): part is string => !!part && parts.indexOf(part) === index)
     .join(' · ');
+  const structuredData = showJsonLd(show);
 
   return (
     <main className="min-h-screen bg-surface pb-16">
+      {structuredData && <JsonLd data={structuredData} />}
       {/* Poster banner — the artwork is the reason a reader stopped here. */}
       <div className="relative aspect-[16/9] w-full overflow-hidden bg-neutral-900 sm:aspect-[21/9]">
         {show.imageUrl ? (

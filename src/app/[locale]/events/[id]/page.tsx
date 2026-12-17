@@ -4,6 +4,8 @@ import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { EventPublicView } from '@/components/events/EventPublicView';
 import { getLocale } from '@/i18n/getLocale';
+import { nativeEventJsonLd } from '@/lib/structured-data';
+import { JsonLd } from '@/components/seo/JsonLd';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,9 +16,14 @@ interface EventPageProps {
 export async function generateMetadata({ params }: EventPageProps): Promise<Metadata> {
   const event = await prisma.event.findUnique({
     where: { id: params.id },
-    select: { title: true, status: true, isPublished: true },
+    select: { title: true, status: true, isPublished: true, shortDescription: true },
   });
-  return { title: event?.status === 'PUBLISHED' && event.isPublished ? event.title : 'Event' };
+  if (!event || event.status !== 'PUBLISHED' || !event.isPublished) return { title: 'Event' };
+  return {
+    title: event.title,
+    description: event.shortDescription?.trim() || undefined,
+    alternates: { canonical: `/events/${params.id}` },
+  };
 }
 
 export default async function EventPage({ params }: EventPageProps) {
@@ -37,5 +44,10 @@ export default async function EventPage({ params }: EventPageProps) {
   // whether anyone is signed in (and can prefill their details).
   const viewer = await getCurrentUser();
 
-  return <EventPublicView event={event} viewer={viewer} locale={getLocale()} />;
+  return (
+    <>
+      <JsonLd data={nativeEventJsonLd(event)} />
+      <EventPublicView event={event} viewer={viewer} locale={getLocale()} />
+    </>
+  );
 }
