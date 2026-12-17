@@ -278,6 +278,26 @@
     "faqTicketsQ": "¿Dónde se compran las entradas?",
     "faqTicketsA": "En el sitio de cada organizador o ticketera. DondeGO reúne la cartelera de más de 200 salas, ticketeras y centros culturales, y cada panorama enlaza a la página donde se venden sus entradas."
   },
+  "places": {
+    "crumb": "Lugares",
+    "indexMetaTitle": "Lugares en Santiago: cartelera por teatro, sala y centro cultural",
+    "indexTitle": "Lugares en Santiago",
+    "indexDescription": "La cartelera de cada teatro, sala de conciertos, club y centro cultural de Santiago: fechas, precios y entradas de lo que viene.",
+    "indexSubtitle": "{places} lugares con {shows} panoramas próximos",
+    "metaTitle": "Cartelera {name}: panoramas y entradas",
+    "title": "Cartelera {name}",
+    "description": "{count} panoramas próximos en {name}, Santiago: fechas, precios y entradas. Lo que viene: {titles}.",
+    "descriptionEmpty": "Cartelera de {name} en Santiago: fechas, precios y entradas de los próximos panoramas.",
+    "countOne": "1 panorama próximo",
+    "count": "{count} panoramas próximos",
+    "officialSite": "Sitio oficial",
+    "allPlaces": "Todos los lugares",
+    "seeCartelera": "Ver cartelera de {name}",
+    "emptyTitle": "Sin panoramas publicados por ahora.",
+    "emptyText": "Revisa el calendario completo o vuelve pronto.",
+    "fullCalendar": "Ver calendario completo",
+    "free": "Gratis"
+  },
   "footer": {
     "panoramas": "Panoramas",
     "tagline": "Descubre eventos que te mueven.",

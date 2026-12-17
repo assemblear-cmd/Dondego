@@ -278,6 +278,26 @@
     "faqTicketsQ": "Where do I buy tickets?",
     "faqTicketsA": "On each organiser's or ticketing site. DondeGO gathers listings from more than 200 venues, ticket sellers and cultural centres, and each one links to the page where its tickets are sold."
   },
+  "places": {
+    "crumb": "Venues",
+    "indexMetaTitle": "Venues in Santiago: what's on at each theatre, hall and cultural centre",
+    "indexTitle": "Venues in Santiago",
+    "indexDescription": "What's on at every theatre, concert hall, club and cultural centre in Santiago: dates, prices and tickets for what is coming up.",
+    "indexSubtitle": "{places} venues with {shows} upcoming things to do",
+    "metaTitle": "What's on at {name}: events and tickets",
+    "title": "What's on at {name}",
+    "description": "{count} upcoming events at {name}, Santiago: dates, prices and tickets. Coming up: {titles}.",
+    "descriptionEmpty": "What's on at {name} in Santiago: dates, prices and tickets for upcoming events.",
+    "countOne": "1 upcoming event",
+    "count": "{count} upcoming events",
+    "officialSite": "Official site",
+    "allPlaces": "All venues",
+    "seeCartelera": "See what's on at {name}",
+    "emptyTitle": "Nothing published for now.",
+    "emptyText": "Check the full calendar or come back soon.",
+    "fullCalendar": "See the full calendar",
+    "free": "Free"
+  },
   "footer": {
     "panoramas": "Things to do",
     "tagline": "Discover events that move you.",

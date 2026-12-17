@@ -18,6 +18,7 @@ export function Footer({ locale }: { locale: Locale }) {
       href: landingPath({ filter: slug }),
       label: eventCategoryLabel(locale, category),
     })),
+    { href: '/lugares', label: getDictionary(locale).places.crumb },
   ];
 
   return (
