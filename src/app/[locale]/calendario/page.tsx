@@ -53,9 +53,9 @@ function formatDayHeading(date: Date, locale: string): string {
 }
 
 /**
- * The date as the day's heading prints it: the number, then the month and the
- * weekday beside it. Three short tokens instead of the full sentence, so the
- * line stays one line on a phone.
+ * The date as the day's heading prints it: the weekday, the number, the month.
+ * Whole words, not abbreviations — the heading is the reader's only landmark
+ * in a list that runs for weeks, and "vie" is easy to read past.
  */
 function dayParts(date: Date, locale: string): { day: string; month: string; weekday: string } {
   const tag = localeTag(locale);
@@ -64,8 +64,8 @@ function dayParts(date: Date, locale: string): { day: string; month: string; wee
 
   return {
     day: part({ day: 'numeric' }),
-    month: part({ month: 'short' }),
-    weekday: part({ weekday: 'short' }),
+    month: part({ month: 'long' }),
+    weekday: part({ weekday: 'long' }),
   };
 }
 
@@ -153,6 +153,15 @@ export default async function CalendarPage({ params, searchParams }: CalendarPag
       })),
   ];
 
+  // The filter the reader is inside, in words. It is printed with the page
+  // title and again under every date, so it is still in sight after the bar of
+  // categories has scrolled away.
+  const activeFilterLabel = activeVibe
+    ? eventVibeLabel(locale, activeVibe)
+    : activeCategory
+      ? eventCategoryLabel(locale, activeCategory)
+      : null;
+
   return (
     <main className="min-h-screen bg-surface dark:bg-canvas">
       {/* Every white surface here needs its dark counterpart: the text colours
@@ -161,8 +170,8 @@ export default async function CalendarPage({ params, searchParams }: CalendarPag
       <div className="bg-white pb-4 pt-5 dark:bg-card">
         <Container size="wide">
           <h1 className="text-lg font-bold text-ink sm:text-2xl">{t.title}</h1>
-          {activeVibe && (
-            <p className="mt-0.5 text-sm text-muted">{eventVibeLabel(locale, activeVibe)}</p>
+          {activeFilterLabel && (
+            <p className="mt-0.5 text-sm font-semibold text-coral">{activeFilterLabel}</p>
           )}
         </Container>
       </div>
@@ -191,39 +200,73 @@ export default async function CalendarPage({ params, searchParams }: CalendarPag
                 <section
                   key={day.key}
                   aria-labelledby={`day-${day.key}`}
-                  className="scroll-mt-24"
+                  className="scroll-mt-16"
                 >
-                  {/* The date opens the day across the full width; the rail
-                      under it is the category's, not the date's. Only the day
-                      that opens the list carries the picker: repeating it down
-                      every date turned a reading column into a column of
+                  {/* The date sits in the middle of the page, over the day it
+                      names, and stays pinned under the site header for as long
+                      as that day is on screen: a day can run to several
+                      screens, and a date parked in the corner had scrolled
+                      away long before the reader wondered which one this was.
+                      The surface is solid, not blurred — a backdrop filter
+                      would turn this bar into the containing block of the
+                      picker's `fixed` panel and trap it on a phone. Only the
+                      day that opens the list carries the picker: repeating it
+                      down every date turned a reading column into a column of
                       buttons, and one door into the calendar is enough. */}
-                  <div className="flex items-center gap-2">
-                    <h2 id={`day-${day.key}`} className="min-w-0">
-                      <Link
-                        href={`/calendario/${day.key}`}
-                        className="flex items-baseline gap-2 no-underline hover:text-coral"
-                      >
-                        <span className="sr-only">{formatDayHeading(day.date, locale)}</span>
-                        <span aria-hidden className="text-2xl font-bold leading-none text-ink sm:text-3xl">
-                          {parts.day}
-                        </span>
-                        <span
-                          aria-hidden
-                          className="text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-muted"
-                        >
-                          {parts.month} · {parts.weekday}
-                        </span>
-                      </Link>
-                    </h2>
+                  <div
+                    className={`sticky top-16 -mx-4 bg-surface px-4 py-2 dark:bg-canvas sm:-mx-6 sm:px-6 ${
+                      index === 0 ? 'z-30' : 'z-20'
+                    }`}
+                  >
+                    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-4">
+                      <span aria-hidden className="h-px bg-ink/15 dark:bg-white/15" />
 
-                    {index === 0 && (
-                      <HeaderCalendarPicker
-                        locale={locale}
-                        label={t.pickDate}
-                        panelAlign="left"
-                        buttonClassName="grid h-8 w-8 place-items-center rounded-full text-muted transition hover:bg-white hover:text-coral dark:hover:bg-white/10 [&>svg]:h-[1.15rem] [&>svg]:w-[1.15rem]"
-                      />
+                      <div className="flex items-center gap-1">
+                        {/* Balances the picker on the other side, so it is the
+                            date that is centred and not the date plus a button. */}
+                        {index === 0 && <span aria-hidden className="w-8 shrink-0" />}
+
+                        <h2 id={`day-${day.key}`} className="min-w-0">
+                          <Link
+                            href={`/calendario/${day.key}`}
+                            className="flex items-baseline gap-2 text-ink no-underline hover:text-coral"
+                          >
+                            <span className="sr-only">{formatDayHeading(day.date, locale)}</span>
+                            <span
+                              aria-hidden
+                              className="text-xs font-bold uppercase tracking-[0.12em] sm:text-sm"
+                            >
+                              {parts.weekday}
+                            </span>
+                            <span aria-hidden className="text-3xl font-extrabold leading-none sm:text-4xl">
+                              {parts.day}
+                            </span>
+                            <span
+                              aria-hidden
+                              className="text-xs font-bold uppercase tracking-[0.12em] sm:text-sm"
+                            >
+                              {parts.month}
+                            </span>
+                          </Link>
+                        </h2>
+
+                        {index === 0 && (
+                          <HeaderCalendarPicker
+                            locale={locale}
+                            label={t.pickDate}
+                            panelAlign="center"
+                            buttonClassName="grid h-8 w-8 place-items-center rounded-full text-muted transition hover:bg-white hover:text-coral dark:hover:bg-white/10 [&>svg]:h-[1.15rem] [&>svg]:w-[1.15rem]"
+                          />
+                        )}
+                      </div>
+
+                      <span aria-hidden className="h-px bg-ink/15 dark:bg-white/15" />
+                    </div>
+
+                    {activeFilterLabel && (
+                      <p className="mt-1 text-center text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-coral">
+                        {activeFilterLabel}
+                      </p>
                     )}
                   </div>
 
@@ -237,12 +280,18 @@ export default async function CalendarPage({ params, searchParams }: CalendarPag
                       return (
                         // The category runs down the left edge, turned on its
                         // side, and the rule beside it draws the line every
-                        // event under it belongs to.
+                        // event under it belongs to. It rides just below the
+                        // pinned date, so the two together always say which
+                        // day and which kind of event is on screen.
                         <div
                           key={bucket.category}
                           className="grid grid-cols-[1.25rem_1fr] gap-x-3 sm:grid-cols-[1.5rem_1fr] sm:gap-x-4"
                         >
-                          <h3 className="sticky top-24 h-max self-start whitespace-nowrap rotate-180 text-[0.6875rem] font-semibold uppercase tracking-[0.18em] text-muted [writing-mode:vertical-rl]">
+                          <h3
+                            className={`sticky h-max self-start whitespace-nowrap rotate-180 text-xs font-bold uppercase tracking-[0.18em] text-ink [writing-mode:vertical-rl] sm:text-sm ${
+                              activeFilterLabel ? 'top-36' : 'top-32'
+                            }`}
+                          >
                             {eventCategoryLabel(locale, bucket.category)}
                           </h3>
 

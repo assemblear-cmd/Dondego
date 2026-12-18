@@ -14,9 +14,9 @@ type HeaderCalendarPickerProps = {
   /**
    * Which edge the panel hangs from on wide screens. A button sitting at the
    * left of the page needs the panel to open rightwards, or it opens off the
-   * side of the screen.
+   * side of the screen; one in the middle hangs it centred under itself.
    */
-  panelAlign?: 'left' | 'right';
+  panelAlign?: 'left' | 'right' | 'center';
   showLabel?: boolean;
 };
 
@@ -251,7 +251,11 @@ export function HeaderCalendarPicker({
             // ink flip with the theme, so the panel reads as part of the sheet
             // it opens over rather than a widget dropped on top of it.
             'fixed left-3 right-3 top-16 z-50 overflow-hidden rounded-2xl border border-ink/10 bg-card p-5 text-ink shadow-[0_24px_70px_rgba(30,10,60,0.18)] dark:border-white/10 dark:shadow-[0_24px_70px_rgba(0,0,0,0.6)] sm:absolute sm:top-full sm:mt-3 sm:w-[min(calc(100vw-2rem),24rem)] sm:p-6',
-            panelAlign === 'left' ? 'sm:left-0 sm:right-auto' : 'sm:left-auto sm:right-0'
+            panelAlign === 'left'
+              ? 'sm:left-0 sm:right-auto'
+              : panelAlign === 'center'
+                ? 'sm:left-1/2 sm:right-auto sm:-translate-x-1/2'
+                : 'sm:left-auto sm:right-0'
           )}
         >
           <div className="grid grid-cols-[2.25rem_1fr_2.25rem] items-center">
