@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { defaultLocale, locales, type Locale } from '@/i18n/config';
 import { landingPath, sitemapLandingPaths } from '@/lib/landings';
+import { artistPath } from '@/lib/artists';
 import { placePath } from '@/lib/places';
 import { showDetailHref } from '@/lib/show-slug';
 import { addDaysToKey, santiagoDateKey } from '@/lib/weekend';
@@ -85,6 +86,8 @@ export type SitemapOptions = {
   shows?: SitemapEvent[];
   /** Venues with something coming up, each with a page at /lugares/<slug>. */
   places?: { slug: string }[];
+  /** Artists with a date coming up, each with a page at /artistas/<slug>. */
+  artists?: { slug: string }[];
   /** Comunas with something coming up, each with a landing at /<slug>. */
   comunas?: string[];
   calendarDays?: number;
@@ -96,13 +99,13 @@ export type SitemapOptions = {
  * listings are indexed shows up as that file's numbers instead of being
  * averaged into the whole site's.
  */
-export const SITEMAP_SECTIONS = ['pages', 'events', 'shows', 'places'] as const;
+export const SITEMAP_SECTIONS = ['pages', 'events', 'shows', 'places', 'artists'] as const;
 export type SitemapSection = (typeof SITEMAP_SECTIONS)[number];
 
 export function sitemapSections(
   options: SitemapOptions
 ): Record<SitemapSection, MetadataRoute.Sitemap> {
-  const { now, events, shows = [], places = [], comunas = [] } = options;
+  const { now, events, shows = [], places = [], artists = [], comunas = [] } = options;
   const calendarDays = options.calendarDays ?? SITEMAP_CALENDAR_DAYS;
 
   const staticEntries: MetadataRoute.Sitemap = STATIC_ROUTES.map((route) => ({
@@ -163,6 +166,14 @@ export function sitemapSections(
     // A venue's cartelera changes with every scrape. The index of them leads
     // the part, so the part is never empty.
     places: ['/lugares', ...places.map((place) => placePath(place.slug))].map((path) => ({
+      url: absoluteUrl(path),
+      lastModified: now,
+      changeFrequency: 'daily' as const,
+      priority: 0.7,
+    })),
+    // An artist's page lists a tour as it is announced and loses dates as they
+    // pass. Led by its index for the same reason as the places.
+    artists: ['/artistas', ...artists.map((artist) => artistPath(artist.slug))].map((path) => ({
       url: absoluteUrl(path),
       lastModified: now,
       changeFrequency: 'daily' as const,

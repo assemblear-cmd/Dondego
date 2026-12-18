@@ -14,6 +14,8 @@ import {
   type ShowDetail,
 } from '@/lib/data/shows';
 import { getPlaceRef } from '@/lib/data/places';
+import { getArtist } from '@/lib/data/artists';
+import { artistOf, artistPath, performerOf } from '@/lib/artists';
 import { isShowOver } from '@/lib/data/showQuery';
 import { placePath } from '@/lib/places';
 import { EVENT_CATEGORY_EMOJI } from '@/lib/event-categories';
@@ -123,6 +125,11 @@ export default async function ShowPage({ params }: ShowPageProps) {
   // Everything else on at the same place. Not offered once the show is over:
   // a venue known only from this listing may have no page left to open.
   const place = over ? null : await getPlaceRef(show);
+  // Who it is billed under, and the page with all of their dates. The name is
+  // read from the title and holds either way; the page exists only while the
+  // artist has a date ahead, so it is looked up before it is linked.
+  const billed = artistOf(show);
+  const artist = billed && !over ? await getArtist(billed.slug) : null;
 
   const locale = params.locale;
   const t = getDictionary(locale).showDetail;
@@ -139,7 +146,7 @@ export default async function ShowPage({ params }: ShowPageProps) {
     .map((part) => part?.trim())
     .filter((part, index, parts): part is string => !!part && parts.indexOf(part) === index)
     .join(' · ');
-  const structuredData = showJsonLd(show);
+  const structuredData = showJsonLd({ ...show, performer: performerOf(show) });
 
   return (
     <main className="min-h-screen bg-surface pb-16">
@@ -212,6 +219,19 @@ export default async function ShowPage({ params }: ShowPageProps) {
                       </>
                     )}
                   </span>
+                </div>
+              )}
+              {artist && (
+                <div className="flex items-start gap-2">
+                  <span className="w-5 shrink-0 text-muted" aria-hidden>
+                    🎤
+                  </span>
+                  <Link
+                    href={artistPath(artist.slug)}
+                    className="font-semibold text-coral no-underline hover:underline"
+                  >
+                    {fill(getDictionary(locale).artists.seeDates, { name: artist.name })}
+                  </Link>
                 </div>
               )}
               {show.organizer?.name && (
