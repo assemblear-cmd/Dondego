@@ -180,9 +180,12 @@ export const SOURCE_VENUES: SourceVenue[] = [
   // Cinemas and film programming sources.
   { slug: 'cineteca-nacional-chile', name: 'Cineteca Nacional de Chile', website: 'https://cinetecanacional.gob.cl/', eventSources: ['https://cinetecanacional.gob.cl/cartelera/', 'https://www.cclm.cl/cineteca-nacional-de-chile/cartelera/'], adapter: null, categories: ['cine', 'centro-cultural'] },
   { slug: 'centro-arte-alameda', name: 'Centro Arte Alameda', website: 'https://centroartealameda.cl/', eventSources: ['https://centroartealameda.cl/', 'https://www.facebook.com/Centroartealameda/'], adapter: null, categories: ['cine', 'centro-cultural', 'teatro', 'sala-de-conciertos'] },
-  { slug: 'cine-arte-normandie', name: 'Cine Arte Normandie', website: 'https://normandie.cl/', eventSources: ['https://normandie.cl/cartelera/'], adapter: null, categories: ['cine', 'centro-cultural'] },
+  { slug: 'cine-arte-normandie', name: 'Cine Arte Normandie', website: 'https://normandie.cl/', eventSources: ['https://normandie.cl/cartelera/'], adapter: 'normandie', categories: ['cine', 'centro-cultural'] },
   { slug: 'cine-uc', name: 'Cine UC', website: 'https://extension.uc.cl/cine-uc/', eventSources: ['https://extension.uc.cl/cine-uc/', 'https://extension.uc.cl/cartelera/'], adapter: null, categories: ['cine', 'universidad', 'centro-cultural'] },
-  { slug: 'cinemark-chile', name: 'Cinemark Chile', website: 'https://www.cinemark.cl/', eventSources: ['https://www.cinemark.cl/'], adapter: null, categories: ['cine'] },
+  { slug: 'cinemark-chile', name: 'Cinemark Chile', website: 'https://www.cinemark.cl/', eventSources: ['https://bff.cinemark.cl/api/cinema/showtimes', 'https://www.cinemark.cl/'], adapter: 'cinemark', categories: ['cine'] },
+  // Single-screen houses, each read off its own programme page (scrapers/cineArte.ts).
+  { slug: 'cine-el-biografo', name: 'Cine El Biógrafo', website: 'https://elbiografo.cl/', eventSources: ['https://elbiografo.cl/'], adapter: 'biografo', categories: ['cine'] },
+  { slug: 'sala-nemesio', name: 'Sala Nemesio', website: 'https://salanemesio.cl/', eventSources: ['https://salanemesio.cl/'], adapter: 'nemesio', categories: ['cine'] },
   { slug: 'cinepolis-chile', name: 'Cinépolis Chile', website: 'https://cinepolischile.cl/', eventSources: ['https://cinepolischile.cl/'], adapter: null, categories: ['cine'] },
   { slug: 'cineplanet-chile', name: 'Cineplanet Chile', website: 'https://www.cineplanet.cl/', eventSources: ['https://www.cineplanet.cl/'], adapter: null, categories: ['cine'] },
 
@@ -276,7 +279,7 @@ export const SOURCE_VENUES: SourceVenue[] = [
   { slug: 'centro-nacional-de-arte-cerrillos', name: 'Centro Nacional de Arte Contemporáneo Cerrillos', website: 'https://centronacionaldearte.cl', eventSources: ['https://centronacionaldearte.cl'], adapter: null, categories: ['centro-cultural', 'galeria'] },
   { slug: 'balmaceda-arte-joven', name: 'Balmaceda Arte Joven', website: 'https://www.balmacedartejoven.cl', eventSources: ['https://www.balmacedartejoven.cl'], adapter: null, categories: ['centro-cultural', 'galeria'] },
   { slug: 'goethe-institut-santiago', name: 'Goethe-Institut Santiago', website: 'https://www.goethe.de/ins/cl/es/index.html', eventSources: ['https://www.goethe.de/ins/cl/es/index.html'], adapter: null, categories: ['centro-cultural'] },
-  { slug: 'sala-k', name: 'Sala K', website: 'https://www.salak.cl', eventSources: ['https://www.salak.cl'], adapter: null, categories: ['cine'] },
+  { slug: 'sala-k', name: 'Sala K', website: 'https://www.salak.cl', eventSources: ['https://salak.cl/wp-json/tribe/events/v1/events', 'https://www.salak.cl'], adapter: 'salak', categories: ['cine'] },
   { slug: 'nexo-cinema', name: 'Nexo Cinema', website: 'https://www.instagram.com/nexocinema', eventSources: ['https://www.instagram.com/nexocinema'], adapter: null, categories: ['cine'] },
 
   // Museums

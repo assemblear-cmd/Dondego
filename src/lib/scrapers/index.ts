@@ -38,6 +38,13 @@ import {
   type ShowOccurrence,
 } from '@/lib/scrapers/staleShows';
 import { cclmScraper } from '@/lib/scrapers/cclm';
+import {
+  biografoScraper,
+  nemesioScraper,
+  normandieScraper,
+  salaKScraper,
+} from '@/lib/scrapers/cineArte';
+import { cinemarkScraper } from '@/lib/scrapers/cinemark';
 import { culturalLasCondesScraper } from '@/lib/scrapers/culturalLasCondes';
 import { eventbriteScraper } from '@/lib/scrapers/eventbrite';
 import { feverScraper } from '@/lib/scrapers/fever';
@@ -1146,6 +1153,18 @@ function ticketplusFillFromVenue(shows: ScrapedShow[]): ScrapedShow[] {
   return shows;
 }
 
+/**
+ * Venues that sell through Ticketplus and are also scraped from their own
+ * site. Sala Nemesio's film pages carry each day's sessions (see
+ * scrapers/cineArte.ts); Ticketplus carries one row per film with no hour, plus
+ * the cinema's annual membership, which is not an event at all.
+ */
+const TICKETPLUS_VENUES_WITH_OWN_SOURCE = /\bsala\s+nemesio\b/i;
+
+export function ticketplusVenueHasOwnSource(venue: string | null | undefined): boolean {
+  return !!venue && TICKETPLUS_VENUES_WITH_OWN_SOURCE.test(venue);
+}
+
 export const ticketplusScraper: TheaterScraper = {
   key: 'ticketplus',
   async fetchShows(theater) {
@@ -1194,6 +1213,11 @@ export const ticketplusScraper: TheaterScraper = {
       ev.category = null;
       ev.title = ticketplusTitle(decodeEntities(ev.title), html);
       ev.venue = ev.venue ? decodeEntities(ev.venue) : null;
+
+      // A venue this site reads directly is left to its own adapter, which
+      // knows every session; the ticketera lists the same film once, as an
+      // hourless run, and the two would sit side by side.
+      if (ticketplusVenueHasOwnSource(ev.venue)) return;
 
       // Most listings publish "startDate": "2026-08-21" with no clock time,
       // which lands on midnight; the page prints the real one. A start already
@@ -1258,6 +1282,14 @@ export const SCRAPERS: Record<string, TheaterScraper> = {
   // Meetup is the exception in this block: its markup is fine, its artwork is
   // not — see the file for the per-event cover fetch.
   meetup: meetupScraper,
+  // Cinemas. A multiplex is read as "a film on a day" with the timetable in
+  // the description; the single-screen houses as one row per screening. See
+  // scrapers/cinemark.ts and scrapers/cineArte.ts.
+  cinemark: cinemarkScraper,
+  normandie: normandieScraper,
+  biografo: biografoScraper,
+  nemesio: nemesioScraper,
+  salak: salaKScraper,
   // Not a site but a format: any venue whose calendar plugin exposes .ics.
   ical: icalScraper,
   jsonld: genericJsonLdScraper,
