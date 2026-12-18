@@ -1,3 +1,4 @@
+import { comunaBySlug } from '@/lib/comunas';
 import type { EventCategory } from '@/lib/taxonomy';
 import { addDaysToKey, weekendWindow } from '@/lib/weekend';
 
@@ -44,11 +45,26 @@ export const CATEGORY_LANDINGS: readonly { slug: string; category: EventCategory
   { slug: 'deportes', category: 'deportes' },
 ];
 
+/**
+ * The other price filter: an evening for less than $10.000. The number is in
+ * the address because it is in the search ("panoramas por menos de 10 mil").
+ * The rule itself is `isCheapShow` in src/lib/event-vibes.ts, the one the
+ * homepage collection of the same name already uses.
+ */
+export const CHEAP_LANDING = 'menos-de-10000';
+
 export type Landing = {
-  /** The first path segment when it is a filter: `gratis` or a category slug. */
+  /**
+   * The first path segment when it is a filter: `gratis`, `menos-de-10000`, a
+   * category slug or a comuna slug.
+   */
   filter?: string;
   free: boolean;
+  /** Under $10.000, free included. */
+  cheap?: boolean;
   category?: EventCategory;
+  /** A comuna's slug (src/lib/comunas.ts): /providencia, /nunoa/hoy. */
+  comuna?: string;
   period?: LandingPeriod;
 };
 
@@ -58,8 +74,10 @@ function isPeriod(value: string | undefined): value is LandingPeriod {
 
 function filterLanding(slug: string): Landing | null {
   if (slug === FREE_LANDING) return { filter: slug, free: true };
+  if (slug === CHEAP_LANDING) return { filter: slug, free: false, cheap: true };
   const match = CATEGORY_LANDINGS.find((entry) => entry.slug === slug);
-  return match ? { filter: slug, free: false, category: match.category } : null;
+  if (match) return { filter: slug, free: false, category: match.category };
+  return comunaBySlug(slug) ? { filter: slug, free: false, comuna: slug } : null;
 }
 
 /**
@@ -154,13 +172,19 @@ export function dateRangeLabel(start: string, end: string, locale: string): stri
  * filter, and the free listing at each moment. The category-at-a-moment pages
  * are left to be found by the links between them — on a quiet Tuesday many of
  * those are empty, and an empty page marks itself noindex.
+ *
+ * The comunas are not here. Which of them has anything on is a question for
+ * the catalogue, and this file reads no database: the sitemap adds the ones
+ * that do (see `comunas` in src/lib/seo.ts).
  */
 export function sitemapLandingPaths(): string[] {
   const periods = LANDING_PERIODS.filter((period) => period !== 'fin-de-semana');
   return [
     ...periods.map((period) => landingPath({ period })),
-    landingPath({ filter: FREE_LANDING }),
-    ...LANDING_PERIODS.map((period) => landingPath({ filter: FREE_LANDING, period })),
+    ...[FREE_LANDING, CHEAP_LANDING].flatMap((filter) => [
+      landingPath({ filter }),
+      ...LANDING_PERIODS.map((period) => landingPath({ filter, period })),
+    ]),
     ...CATEGORY_LANDINGS.map(({ slug }) => landingPath({ filter: slug })),
   ];
 }

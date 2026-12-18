@@ -1,5 +1,6 @@
 import { getDictionary, type Locale } from '@/i18n/config';
 import { fill } from '@/i18n/fill';
+import { comunaName } from '@/lib/comunas';
 import {
   CATEGORY_LANDINGS,
   dateRangeLabel,
@@ -33,7 +34,17 @@ export function landingSubject(locale: Locale, landing: Landing): string {
   if (landing.category) {
     return (t.subjects as Record<string, string>)[landing.category] ?? t.subjectAll;
   }
-  return landing.free ? t.subjectFree : t.subjectAll;
+  if (landing.free) return t.subjectFree;
+  return landing.cheap ? t.subjectCheap : t.subjectAll;
+}
+
+/**
+ * Where the page is about: the comuna on a comuna's landing, the city on every
+ * other. A comuna is named on its own — "Panoramas en Providencia" — because
+ * that is how it is searched for; nobody adds "Santiago" to it.
+ */
+export function landingPlace(landing: Landing): string {
+  return landing.comuna ? comunaName(landing.comuna) : 'Santiago';
 }
 
 /** "hoy, 17 de diciembre" — or '' for a landing that is not about a moment. */
@@ -50,7 +61,10 @@ export function landingHeading(locale: Locale, landing: Landing, todayKey: strin
   const t = getDictionary(locale).landings;
   const subject = landingSubject(locale, landing);
   const period = landingPeriodText(locale, landing, todayKey);
-  return period ? fill(t.headingPeriod, { subject, period }) : fill(t.heading, { subject });
+  const place = landingPlace(landing);
+  return period
+    ? fill(t.headingPeriod, { subject, place, period })
+    : fill(t.heading, { subject, place });
 }
 
 export function landingCopy(
@@ -68,7 +82,11 @@ export function landingCopy(
 
   const questions: LandingQuestion[] = [
     {
-      question: fill(t.faqWhatQ, { subject, period: period ? ` ${period}` : '' }),
+      question: fill(t.faqWhatQ, {
+        subject,
+        place: landingPlace(landing),
+        period: period ? ` ${period}` : '',
+      }),
       answer:
         count > 0
           ? fill(t.faqWhatA, {
@@ -110,7 +128,10 @@ export function landingBreadcrumbs(locale: Locale, landing: Landing, todayKey: s
   const trail = [HOME_CRUMB];
   if (landing.filter && landing.period) {
     const parent: Landing = { ...landing, period: undefined };
-    trail.push({ name: landingSubject(locale, parent), path: landingPath(parent) });
+    // A comuna's own page is known by the comuna's name; "Panoramas" alone
+    // would say nothing about which of them this is.
+    const name = parent.comuna ? landingPlace(parent) : landingSubject(locale, parent);
+    trail.push({ name, path: landingPath(parent) });
   }
   trail.push({ name: landingHeading(locale, landing, todayKey), path: landingPath(landing) });
   return trail;

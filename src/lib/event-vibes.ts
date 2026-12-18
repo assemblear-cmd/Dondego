@@ -93,13 +93,20 @@ const KIDS_RE =
 const FOOD_RE =
   /gastron[óo]mic|culinari|\bcocina\b|\bchef\b|degustaci[óo]n|maridaje|\bvinos?\b|cerveza|cervecer|\bbrunch\b|\bfood\b|restaurant/i;
 
-function isFreeShow(show: VibeShow): boolean {
+function isFreeShow(show: Pick<VibeShow, 'isFree' | 'priceCents' | 'priceText'>): boolean {
   if (show.isFree) return true;
   if (show.priceCents != null && show.priceCents <= 0) return true;
   return sourcePriceIsFree(show.priceText);
 }
 
-function isCheapShow(show: VibeShow): boolean {
+/**
+ * Under $10.000, free included. The pieces of a listing the rule reads are
+ * named one by one so the landing of the same name (/menos-de-10000) can ask
+ * it of rows that are not a whole `VibeShow`.
+ */
+export function isCheapShow(
+  show: Pick<VibeShow, 'isFree' | 'priceCents' | 'priceText' | 'currency'>
+): boolean {
   if (isFreeShow(show)) return true;
   // Only CLP, and only a price we actually parsed: a "desde $8.000" that never
   // became a number is not a promise this collection can keep.
