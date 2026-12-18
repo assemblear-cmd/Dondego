@@ -2,7 +2,14 @@ import Link from 'next/link';
 import { Container } from '@/components/ui';
 import { getDictionary, type Locale } from '@/i18n/config';
 import { eventCategoryLabel } from '@/i18n/homeNav';
-import { CATEGORY_LANDINGS, FREE_LANDING, LANDING_PERIODS, landingPath } from '@/lib/landings';
+import { FEATURED_COMUNAS, comunaName } from '@/lib/comunas';
+import {
+  CATEGORY_LANDINGS,
+  CHEAP_LANDING,
+  FREE_LANDING,
+  LANDING_PERIODS,
+  landingPath,
+} from '@/lib/landings';
 
 export function Footer({ locale }: { locale: Locale }) {
   const t = getDictionary(locale).footer;
@@ -14,6 +21,7 @@ export function Footer({ locale }: { locale: Locale }) {
       label: periodNames[period],
     })),
     { href: landingPath({ filter: FREE_LANDING }), label: landings.free },
+    { href: landingPath({ filter: CHEAP_LANDING }), label: landings.cheap },
     ...CATEGORY_LANDINGS.map(({ slug, category }) => ({
       href: landingPath({ filter: slug }),
       label: eventCategoryLabel(locale, category),
@@ -42,6 +50,21 @@ export function Footer({ locale }: { locale: Locale }) {
                   <li key={link.href}>
                     <Link href={link.href} className="text-white/70 hover:text-white no-underline">
                       {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              {/* The same for the comunas with the most going on; the rest are
+                  reached from any one of these. */}
+              <h3 className="mt-6 text-sm font-semibold text-white">{t.comunas}</h3>
+              <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                {FEATURED_COMUNAS.map((slug) => (
+                  <li key={slug}>
+                    <Link
+                      href={landingPath({ filter: slug })}
+                      className="text-white/70 hover:text-white no-underline"
+                    >
+                      {comunaName(slug)}
                     </Link>
                   </li>
                 ))}

@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { defaultLocale, locales, type Locale } from '@/i18n/config';
-import { sitemapLandingPaths } from '@/lib/landings';
+import { landingPath, sitemapLandingPaths } from '@/lib/landings';
 import { placePath } from '@/lib/places';
 import { showDetailHref } from '@/lib/show-slug';
 import { addDaysToKey, santiagoDateKey } from '@/lib/weekend';
@@ -85,6 +85,8 @@ export type SitemapOptions = {
   shows?: SitemapEvent[];
   /** Venues with something coming up, each with a page at /lugares/<slug>. */
   places?: { slug: string }[];
+  /** Comunas with something coming up, each with a landing at /<slug>. */
+  comunas?: string[];
   calendarDays?: number;
 };
 
@@ -100,7 +102,7 @@ export type SitemapSection = (typeof SITEMAP_SECTIONS)[number];
 export function sitemapSections(
   options: SitemapOptions
 ): Record<SitemapSection, MetadataRoute.Sitemap> {
-  const { now, events, shows = [], places = [] } = options;
+  const { now, events, shows = [], places = [], comunas = [] } = options;
   const calendarDays = options.calendarDays ?? SITEMAP_CALENDAR_DAYS;
 
   const staticEntries: MetadataRoute.Sitemap = STATIC_ROUTES.map((route) => ({
@@ -140,7 +142,14 @@ export function sitemapSections(
   // The pages built for what people search: a moment, a price, a kind of
   // outing. Their listings change every day, and they are worth more to a
   // searcher than any single event page.
-  const landingEntries: MetadataRoute.Sitemap = sitemapLandingPaths().map((path) => ({
+  // A comuna is listed only while it has something on: an empty one marks
+  // itself noindex, and a sitemap should not send a crawler to a page that
+  // then asks not to be indexed.
+  const landingPaths = [
+    ...sitemapLandingPaths(),
+    ...comunas.map((slug) => landingPath({ filter: slug })),
+  ];
+  const landingEntries: MetadataRoute.Sitemap = landingPaths.map((path) => ({
     url: absoluteUrl(path),
     lastModified: now,
     changeFrequency: 'daily' as const,

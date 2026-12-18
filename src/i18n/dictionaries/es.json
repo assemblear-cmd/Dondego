@@ -228,6 +228,7 @@
     "eyebrow": "Panoramas en Santiago",
     "subjectAll": "Panoramas",
     "subjectFree": "Panoramas gratis",
+    "subjectCheap": "Panoramas por menos de $10.000",
     "subjects": {
       "concierto": "Conciertos",
       "obra-de-teatro": "Obras de teatro",
@@ -242,8 +243,8 @@
       "charla": "Charlas",
       "deportes": "Eventos deportivos"
     },
-    "heading": "{subject} en Santiago",
-    "headingPeriod": "{subject} en Santiago {period}",
+    "heading": "{subject} en {place}",
+    "headingPeriod": "{subject} en {place} {period}",
     "periods": {
       "hoy": "hoy, {dates}",
       "manana": "mañana, {dates}",
@@ -259,8 +260,11 @@
     "anyTime": "Próximos",
     "allKinds": "Todos",
     "free": "Gratis",
+    "cheap": "Menos de $10.000",
+    "allComunas": "Todo Santiago",
     "whenAria": "Elegir cuándo",
     "whatAria": "Elegir tipo de panorama",
+    "whereAria": "Elegir comuna",
     "count": "{count} panoramas",
     "countOne": "1 panorama",
     "description": "{heading}: {count} panoramas con fecha, hora, lugar y precio, y el enlace para comprar entradas. Se actualiza todos los días.",
@@ -269,7 +273,7 @@
     "emptyText": "Prueba otra fecha u otro tipo de panorama.",
     "fullCalendar": "Ver calendario completo",
     "faqTitle": "Preguntas frecuentes",
-    "faqWhatQ": "¿Qué {subject} hay en Santiago{period}?",
+    "faqWhatQ": "¿Qué {subject} hay en {place}{period}?",
     "faqWhatA": "Hay {count} en cartelera. Los más próximos: {titles}.",
     "faqWhatAEmpty": "Por ahora no hay ninguno publicado. La cartelera se actualiza todos los días.",
     "faqFreeQ": "¿Hay opciones gratis?",
@@ -300,6 +304,7 @@
   },
   "footer": {
     "panoramas": "Panoramas",
+    "comunas": "Por comuna",
     "tagline": "Descubre eventos que te mueven.",
     "organize": "Organizar",
     "createEvent": "Crear un evento",

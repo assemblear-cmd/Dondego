@@ -6,11 +6,13 @@ import { ShowTileGrid } from '@/components/shows/ShowTileGrid';
 import { getDictionary, type Locale } from '@/i18n/config';
 import { fill } from '@/i18n/fill';
 import { eventCategoryLabel } from '@/i18n/homeNav';
-import { getLandingShows } from '@/lib/data/landingShows';
+import { comunaName } from '@/lib/comunas';
+import { getComunaCounts, getLandingShows } from '@/lib/data/landingShows';
 import { listedShowHref } from '@/lib/event-href';
 import { landingBreadcrumbs, landingCopy } from '@/lib/landing-copy';
 import {
   CATEGORY_LANDINGS,
+  CHEAP_LANDING,
   FREE_LANDING,
   LANDING_PERIODS,
   landingPath,
@@ -81,6 +83,13 @@ export async function PanoramaLanding({ locale, landing }: { locale: Locale; lan
   const t = getDictionary(locale).landings;
   const { shows, todayKey, copy } = await loadLanding(locale, landing);
   const periodNames = t.periodNames as Record<string, string>;
+  // Where: offered on a comuna's own page, and on the pages that filter by
+  // nothing else. Under /conciertos a comuna would have to drop the concerts,
+  // since a kind and a comuna together have no address.
+  const showComunas = Boolean(landing.comuna) || !landing.filter;
+  const comunas = showComunas ? (await getComunaCounts()).map((comuna) => comuna.slug) : [];
+  // The comuna being read is in the row even on a week it has nothing on.
+  if (landing.comuna && !comunas.includes(landing.comuna)) comunas.unshift(landing.comuna);
 
   return (
     <main className="min-h-screen bg-surface">
@@ -123,26 +132,50 @@ export async function PanoramaLanding({ locale, landing }: { locale: Locale; lan
               </Pill>
             ))}
           </nav>
-          <nav aria-label={t.whatAria} className={`mt-2 ${PILL_ROW}`}>
-            <Pill href={landingPath({ period: landing.period })} active={!landing.filter}>
-              {t.allKinds}
-            </Pill>
-            <Pill
-              href={landingPath({ filter: FREE_LANDING, period: landing.period })}
-              active={landing.free}
-            >
-              {t.free}
-            </Pill>
-            {CATEGORY_LANDINGS.map(({ slug, category }) => (
-              <Pill
-                key={slug}
-                href={landingPath({ filter: slug, period: landing.period })}
-                active={landing.category === category}
-              >
-                {eventCategoryLabel(locale, category)}
+          {!landing.comuna && (
+            <nav aria-label={t.whatAria} className={`mt-2 ${PILL_ROW}`}>
+              <Pill href={landingPath({ period: landing.period })} active={!landing.filter}>
+                {t.allKinds}
               </Pill>
-            ))}
-          </nav>
+              <Pill
+                href={landingPath({ filter: FREE_LANDING, period: landing.period })}
+                active={landing.free}
+              >
+                {t.free}
+              </Pill>
+              <Pill
+                href={landingPath({ filter: CHEAP_LANDING, period: landing.period })}
+                active={Boolean(landing.cheap)}
+              >
+                {t.cheap}
+              </Pill>
+              {CATEGORY_LANDINGS.map(({ slug, category }) => (
+                <Pill
+                  key={slug}
+                  href={landingPath({ filter: slug, period: landing.period })}
+                  active={landing.category === category}
+                >
+                  {eventCategoryLabel(locale, category)}
+                </Pill>
+              ))}
+            </nav>
+          )}
+          {comunas.length > 0 && (
+            <nav aria-label={t.whereAria} className={`mt-2 ${PILL_ROW}`}>
+              <Pill href={landingPath({ period: landing.period })} active={!landing.comuna}>
+                {t.allComunas}
+              </Pill>
+              {comunas.map((slug) => (
+                <Pill
+                  key={slug}
+                  href={landingPath({ filter: slug, period: landing.period })}
+                  active={landing.comuna === slug}
+                >
+                  {comunaName(slug)}
+                </Pill>
+              ))}
+            </nav>
+          )}
         </Container>
       </div>
 

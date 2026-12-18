@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { cachedListing } from '@/lib/data/cache';
+import { getComunaCounts } from '@/lib/data/landingShows';
 import { getPlaces } from '@/lib/data/places';
 import { upcomingShowWhere } from '@/lib/data/showFilters';
 import {
@@ -53,13 +54,15 @@ async function sectionEntries(section: SitemapSection, now: Date) {
   // Passed as a raw instant it would differ by milliseconds on every request,
   // and each crawl would miss a cache that nothing could ever reuse.
   const hour = `${now.toISOString().slice(0, 13)}:00:00.000Z`;
-  // Each part reads only its own table; the static pages read none.
+  // Each part reads only its own table.
   const events = section === 'events' ? await cachedEventRows(hour) : [];
   const shows = section === 'shows' ? await cachedShowRows(hour) : [];
   // The places are worked out from the listings rather than stored, by the
   // same cached read their own pages use.
   const places = section === 'places' ? await getPlaces() : [];
-  return sitemapSections({ now, events, shows, places })[section];
+  // So are the comunas: only the ones with something on are worth a crawl.
+  const comunas = section === 'pages' ? (await getComunaCounts()).map((comuna) => comuna.slug) : [];
+  return sitemapSections({ now, events, shows, places, comunas })[section];
 }
 
 export async function GET(_request: Request, { params }: { params: { file: string } }) {

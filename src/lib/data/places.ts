@@ -1,11 +1,13 @@
 import { prisma } from '@/lib/prisma';
 import { cachedListing } from '@/lib/data/cache';
 import { getAllUpcomingShows, type ListedShow } from '@/lib/data/shows';
+import { comunaFromText, placeComuna } from '@/lib/comunas';
 import {
   canonicalPlaceSlug,
   groupPlaces,
   placeDirectory,
   placeOf,
+  splitVenue,
   type DirectoryVenue,
   type Place,
   type PlaceRef,
@@ -53,6 +55,43 @@ export async function getPlace(slug: string): Promise<ListedPlace | null> {
   return venue
     ? { slug, name: venue.name, comuna: null, website: venue.website || null, shows: [] }
     : null;
+}
+
+/**
+ * A way to ask which comuna a listing is in (its slug, or null when nothing
+ * says). Built once from the two cached reads and then asked per listing, so
+ * narrowing a whole day to one comuna costs no query of its own.
+ *
+ * A listing's own word comes first — the "- Providencia" a platform prints
+ * after the venue. Failing that it is in the comuna of the place it happens
+ * at, which is how a show the GAM publishes itself, with no address on it,
+ * still turns up under Santiago Centro.
+ */
+export async function getComunaResolver(): Promise<
+  (show: Pick<ListedShow, 'venue' | 'theater'>) => string | null
+> {
+  const [places, venues] = await Promise.all([getPlaces(), getVenueDirectory()]);
+  const directory = placeDirectory(venues);
+  const byPlace = new Map(places.map((place) => [place.slug, placeComuna(place)]));
+
+  return (show) => {
+    const ref = placeOf(show);
+    if (!ref) {
+      // No place to speak of, but the venue may be the comuna itself:
+      // "Providencia", or "Por confirmar - Ñuñoa".
+      if (!show.venue) return null;
+      const { name, comuna } = splitVenue(show.venue);
+      return comunaFromText(comuna) ?? comunaFromText(name);
+    }
+    const slug = canonicalPlaceSlug(ref.slug, directory);
+    return (
+      comunaFromText(ref.comuna) ??
+      byPlace.get(slug) ??
+      // A run already under way is on today's page without being "upcoming",
+      // so its place may not be among the ones grouped above.
+      placeComuna({ slug, name: directory.venues.get(slug)?.name ?? ref.name })
+    );
+  };
 }
 
 /** The place a listing's own page should link to, filed under its real slug. */
