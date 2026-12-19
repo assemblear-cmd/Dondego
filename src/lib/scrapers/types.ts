@@ -1,3 +1,5 @@
+import type { ShowScreenings } from '@/lib/film';
+
 // The shape every scraper adapter produces, kept in its own module so an
 // adapter can import it without pulling in the orchestrator (and the Prisma
 // client) that lives in scrapers/index.ts.
@@ -24,6 +26,10 @@ export interface ScrapedShow {
   currency?: string;
   sourceUrl?: string | null;
   imageUrl?: string | null;
+  // Films only: the row's sessions, cinema by cinema (see lib/film.ts). A row
+  // that is a single screening at the venue being read needs none — its start
+  // is the session.
+  screenings?: ShowScreenings | null;
 }
 
 export interface TheaterScraper {

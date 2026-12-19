@@ -14,6 +14,9 @@ import {
   type ShowDetail,
 } from '@/lib/data/shows';
 import { getPlaceRef } from '@/lib/data/places';
+import { getFilmDays } from '@/lib/data/film';
+import { hasMappableCinema, programmeDay } from '@/lib/film';
+import { FilmShowtimes } from '@/components/film/FilmShowtimes';
 import { isShowOver } from '@/lib/data/showQuery';
 import { placePath } from '@/lib/places';
 import { EVENT_CATEGORY_EMOJI } from '@/lib/event-categories';
@@ -92,6 +95,22 @@ export async function generateMetadata({ params }: ShowPageProps): Promise<Metad
   };
 }
 
+/** A programme day as its tab reads: "Hoy", "Mañana", then "sáb 20 dic". */
+function filmDayLabel(day: string, locale: string, today: string, labels: { today: string; tomorrow: string }): string {
+  const [y, m, d] = day.split('-').map(Number);
+  const at = Date.UTC(y, m - 1, d);
+  const [ty, tm, td] = today.split('-').map(Number);
+  const offset = Math.round((at - Date.UTC(ty, tm - 1, td)) / 86_400_000);
+  if (offset === 0) return labels.today;
+  if (offset === 1) return labels.tomorrow;
+  return new Intl.DateTimeFormat(locale === 'es' ? 'es-CL' : 'en-US', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  }).format(new Date(at));
+}
+
 /** When it runs: a single instant, or a run with an end date worth printing. */
 function dateLine(show: ShowDetail, locale: string, tba: string): string {
   if (!show.startsAt) return tba;
@@ -126,6 +145,12 @@ export default async function ShowPage({ params }: ShowPageProps) {
 
   const locale = params.locale;
   const t = getDictionary(locale).showDetail;
+
+  // A film is on at many cinemas, of which this listing is one. Its page
+  // answers for all of them: where it is showing, on a map, and when.
+  const filmDays = over ? [] : await getFilmDays(show.filmKey);
+  const showFilm = hasMappableCinema(filmDays);
+  const today = programmeDay(Date.now()).day;
   const categories = show.categories.filter(isEventCategory);
   const site = sourceSiteName(show.sourceUrl);
   const priceLabel =
@@ -223,6 +248,16 @@ export default async function ShowPage({ params }: ShowPageProps) {
                 </div>
               )}
             </div>
+
+            {showFilm && (
+              <FilmShowtimes
+                days={filmDays.map((day) => ({
+                  ...day,
+                  label: filmDayLabel(day.day, locale, today, t.film),
+                }))}
+                labels={t.film}
+              />
+            )}
 
             {show.description?.trim() && (
               <div>

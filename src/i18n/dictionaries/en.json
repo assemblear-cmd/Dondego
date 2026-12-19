@@ -119,7 +119,21 @@
     "finished": "Event finished",
     "finishedNote": "This event is over. The page stays up as a record; tickets are no longer on sale.",
     "seeUpcoming": "See what's coming up",
-    "moreAtVenue": "Coming up at {venue}"
+    "moreAtVenue": "Coming up at {venue}",
+    "film": {
+      "title": "Where to watch it in Santiago",
+      "hint": "Pick a showtime to buy the ticket on the cinema's site.",
+      "nearMe": "Near me",
+      "locating": "Locating…",
+      "locationFailed": "We could not get your location. Check the browser permission.",
+      "directions": "Directions",
+      "cinemaSite": "Cinema site",
+      "away": "{distance} km away",
+      "mapLabel": "Map of cinemas with showtimes",
+      "sessionLabel": "{time} at {cinema}",
+      "today": "Today",
+      "tomorrow": "Tomorrow"
+    }
   },
   "eventDetail": {
     "organizedBy": "Organized by {name}",

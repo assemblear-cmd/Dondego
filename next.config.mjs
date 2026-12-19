@@ -12,9 +12,10 @@ const securityHeaders = [
   },
   {
     key: 'Permissions-Policy',
-    // The web scanner uses the camera (same-origin); microphone/geolocation are
-    // not used and are denied outright.
-    value: 'camera=(self), microphone=(), geolocation=()',
+    // The web scanner uses the camera, and a film's page offers to sort its
+    // cinemas by distance from the reader (both same-origin, both only when
+    // asked); the microphone is not used and is denied outright.
+    value: 'camera=(self), microphone=(), geolocation=(self)',
   },
   {
     key: 'Content-Security-Policy',

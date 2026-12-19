@@ -1,4 +1,6 @@
 import { prisma } from '@/lib/prisma';
+import { Prisma } from '@prisma/client';
+import { filmKey } from '@/lib/film';
 import { hasDirectLink } from '@/lib/data/showQuery';
 import { scrapedCoverImage } from '@/lib/cover-image';
 import { amountToMinorUnits } from '@/lib/money';
@@ -38,6 +40,14 @@ import {
   type ShowOccurrence,
 } from '@/lib/scrapers/staleShows';
 import { cclmScraper } from '@/lib/scrapers/cclm';
+import {
+  biografoScraper,
+  nemesioScraper,
+  normandieScraper,
+  salaKScraper,
+} from '@/lib/scrapers/cineArte';
+import { cinemarkScraper } from '@/lib/scrapers/cinemark';
+import { vamosAlCineScraper } from '@/lib/scrapers/vamosAlCine';
 import { culturalLasCondesScraper } from '@/lib/scrapers/culturalLasCondes';
 import { eventbriteScraper } from '@/lib/scrapers/eventbrite';
 import { feverScraper } from '@/lib/scrapers/fever';
@@ -1146,6 +1156,18 @@ function ticketplusFillFromVenue(shows: ScrapedShow[]): ScrapedShow[] {
   return shows;
 }
 
+/**
+ * Venues that sell through Ticketplus and are also scraped from their own
+ * site. Sala Nemesio's film pages carry each day's sessions (see
+ * scrapers/cineArte.ts); Ticketplus carries one row per film with no hour, plus
+ * the cinema's annual membership, which is not an event at all.
+ */
+const TICKETPLUS_VENUES_WITH_OWN_SOURCE = /\bsala\s+nemesio\b/i;
+
+export function ticketplusVenueHasOwnSource(venue: string | null | undefined): boolean {
+  return !!venue && TICKETPLUS_VENUES_WITH_OWN_SOURCE.test(venue);
+}
+
 export const ticketplusScraper: TheaterScraper = {
   key: 'ticketplus',
   async fetchShows(theater) {
@@ -1194,6 +1216,11 @@ export const ticketplusScraper: TheaterScraper = {
       ev.category = null;
       ev.title = ticketplusTitle(decodeEntities(ev.title), html);
       ev.venue = ev.venue ? decodeEntities(ev.venue) : null;
+
+      // A venue this site reads directly is left to its own adapter, which
+      // knows every session; the ticketera lists the same film once, as an
+      // hourless run, and the two would sit side by side.
+      if (ticketplusVenueHasOwnSource(ev.venue)) return;
 
       // Most listings publish "startDate": "2026-08-21" with no clock time,
       // which lands on midnight; the page prints the real one. A start already
@@ -1258,6 +1285,16 @@ export const SCRAPERS: Record<string, TheaterScraper> = {
   // Meetup is the exception in this block: its markup is fine, its artwork is
   // not — see the file for the per-event cover fetch.
   meetup: meetupScraper,
+  // Cinemas. A multiplex is read as "a film on a day" with the timetable in
+  // the description; the single-screen houses as one row per screening. See
+  // scrapers/cinemark.ts and scrapers/cineArte.ts.
+  cinemark: cinemarkScraper,
+  // The chains that refuse to be read directly, from a public directory.
+  vamosalcine: vamosAlCineScraper,
+  normandie: normandieScraper,
+  biografo: biografoScraper,
+  nemesio: nemesioScraper,
+  salak: salaKScraper,
   // Not a site but a format: any venue whose calendar plugin exposes .ics.
   ical: icalScraper,
   jsonld: genericJsonLdScraper,
@@ -1526,6 +1563,10 @@ async function scrapeOne(
         const price = auditScrapedPrice(s);
         prices[price.verdict]++;
         if (price.reason) priceIssues.push(`${s.title}: ${price.reason}`);
+        const categories = scrapedShowCategories(s, theater);
+        // A film is filed under the key its rows at other cinemas share, so
+        // its page can answer for all of them. See lib/film.ts.
+        const film = (categories[0] === 'cine' || s.screenings ? filmKey(s.title) : '') || null;
         await prisma.show.upsert({
           where: { theaterId_externalId: { theaterId: theater.id, externalId } },
           create: {
@@ -1537,7 +1578,9 @@ async function scrapeOne(
             endsAt: s.endsAt ?? null,
             venue: s.venue ?? null,
             category: s.category ?? 'teatro',
-            categories: scrapedShowCategories(s, theater),
+            categories,
+            filmKey: film,
+            screenings: s.screenings ? (s.screenings as object) : Prisma.DbNull,
             priceText: price.priceText,
             priceCents: price.priceCents,
             currency: s.currency ?? 'CLP',
@@ -1553,7 +1596,9 @@ async function scrapeOne(
             startsAt: s.startsAt ?? null,
             endsAt: s.endsAt ?? null,
             venue: s.venue ?? null,
-            categories: scrapedShowCategories(s, theater),
+            categories,
+            filmKey: film,
+            screenings: s.screenings ? (s.screenings as object) : Prisma.DbNull,
             priceText: price.priceText,
             priceCents: price.priceCents,
             currency: s.currency ?? 'CLP',

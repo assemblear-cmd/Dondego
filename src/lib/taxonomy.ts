@@ -292,12 +292,12 @@ export function eventCategoriesFrom(signals: CategorySignals): EventCategory[] {
   const stated = [signals.category, signals.title, signals.keywords, signals.venue]
     .filter(Boolean)
     .join(' \n ');
-  const fromStated = [
+  const fromStated = filmFestivalAsFilm([
     ...new Set([
       ...schemaTypeCategories(signals.schemaTypes ?? []),
       ...normalizeEventCategories(stated).filter((c) => c !== 'otros'),
     ]),
-  ];
+  ]);
   if (fromStated.length > 0) return fromStated;
 
   // 2. A venue that only does one thing has already answered the question.
@@ -326,5 +326,18 @@ export function normalizeEventCategories(raw?: string | null): EventCategory[] {
   for (const [re, slug] of EVENT_KEYWORDS) {
     if (re.test(label)) hits.add(slug);
   }
-  return hits.size ? [...hits] : ['otros'];
+  return hits.size ? filmFestivalAsFilm([...hits]) : ['otros'];
+}
+
+/**
+ * A film festival is cinema first. The first category is the one a listing is
+ * filed under — it picks the calendar section and the tile's glyph — and the
+ * keyword table reads "festival" before "cine", so "Festival de Cine Las
+ * Condes" sat among the music festivals while the cinema section, where a
+ * reader looks for something to watch, went without it. It keeps both labels;
+ * only the order changes.
+ */
+function filmFestivalAsFilm(categories: EventCategory[]): EventCategory[] {
+  if (!categories.includes('cine') || !categories.includes('festival')) return categories;
+  return ['cine', ...categories.filter((category) => category !== 'cine')];
 }
