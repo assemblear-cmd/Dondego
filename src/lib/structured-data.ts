@@ -58,6 +58,8 @@ export type ShowJsonLdInput = {
   sourceUrl: string | null;
   imageUrl: string | null;
   organizer?: { name: string } | null;
+  /** Who is on stage, when the listing is billed by its act: `performerOf`. */
+  performer?: { name: string; type: 'MusicGroup' | 'Person' } | null;
   theater: { name: string };
 };
 
@@ -187,6 +189,9 @@ export function showJsonLd(show: ShowJsonLdInput): JsonLd | null {
     ...(description ? { description } : {}),
     ...(show.imageUrl ? { image: [show.imageUrl] } : {}),
     ...(organizer ? { organizer: { '@type': 'Organization', name: organizer } } : {}),
+    ...(show.performer
+      ? { performer: { '@type': show.performer.type, name: show.performer.name } }
+      : {}),
     ...(price != null
       ? {
           offers: {
