@@ -183,6 +183,8 @@ export const SOURCE_VENUES: SourceVenue[] = [
   { slug: 'cine-arte-normandie', name: 'Cine Arte Normandie', website: 'https://normandie.cl/', eventSources: ['https://normandie.cl/cartelera/'], adapter: 'normandie', categories: ['cine', 'centro-cultural'] },
   { slug: 'cine-uc', name: 'Cine UC', website: 'https://extension.uc.cl/cine-uc/', eventSources: ['https://extension.uc.cl/cine-uc/', 'https://extension.uc.cl/cartelera/'], adapter: null, categories: ['cine', 'universidad', 'centro-cultural'] },
   { slug: 'cinemark-chile', name: 'Cinemark Chile', website: 'https://www.cinemark.cl/', eventSources: ['https://bff.cinemark.cl/api/cinema/showtimes', 'https://www.cinemark.cl/'], adapter: 'cinemark', categories: ['cine'] },
+  // Cinépolis and Cineplanet refuse automated readers; their sessions come from this public directory (scrapers/vamosAlCine.ts).
+  { slug: 'vamos-al-cine', name: 'Vamos al Cine', website: 'https://vamosalcine.tri.cl/', eventSources: ['https://vamosalcine.tri.cl/cartelera/'], adapter: 'vamosalcine', categories: ['plataforma-cultural'] },
   // Single-screen houses, each read off its own programme page (scrapers/cineArte.ts).
   { slug: 'cine-el-biografo', name: 'Cine El Biógrafo', website: 'https://elbiografo.cl/', eventSources: ['https://elbiografo.cl/'], adapter: 'biografo', categories: ['cine'] },
   { slug: 'sala-nemesio', name: 'Sala Nemesio', website: 'https://salanemesio.cl/', eventSources: ['https://salanemesio.cl/'], adapter: 'nemesio', categories: ['cine'] },

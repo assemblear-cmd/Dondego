@@ -47,6 +47,7 @@ import {
   salaKScraper,
 } from '@/lib/scrapers/cineArte';
 import { cinemarkScraper } from '@/lib/scrapers/cinemark';
+import { vamosAlCineScraper } from '@/lib/scrapers/vamosAlCine';
 import { culturalLasCondesScraper } from '@/lib/scrapers/culturalLasCondes';
 import { eventbriteScraper } from '@/lib/scrapers/eventbrite';
 import { feverScraper } from '@/lib/scrapers/fever';
@@ -1288,6 +1289,8 @@ export const SCRAPERS: Record<string, TheaterScraper> = {
   // the description; the single-screen houses as one row per screening. See
   // scrapers/cinemark.ts and scrapers/cineArte.ts.
   cinemark: cinemarkScraper,
+  // The chains that refuse to be read directly, from a public directory.
+  vamosalcine: vamosAlCineScraper,
   normandie: normandieScraper,
   biografo: biografoScraper,
   nemesio: nemesioScraper,

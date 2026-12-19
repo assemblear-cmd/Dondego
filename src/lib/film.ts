@@ -208,7 +208,9 @@ function withRegistry(key: string, cinema: ScreeningCinema, registry: Record<str
   const known = registry[key];
   return {
     key,
-    name: cinema.name || known?.name || key,
+    // A cinema's name is the one spelling the registry is better at: the
+    // directory writes "Cinepolis Arauco Maipu".
+    name: known?.name || cinema.name || key,
     chain: cinema.chain ?? known?.chain ?? null,
     address: cinema.address ?? known?.address ?? null,
     comuna: cinema.comuna ?? known?.comuna ?? null,

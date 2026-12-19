@@ -213,3 +213,91 @@ describe('cinemarkShows screenings', () => {
     expect(readScreenings(show.screenings)?.sessions).toHaveLength(1);
   });
 });
+
+// ---- Vamos al Cine ------------------------------------------------------------
+
+import { vamosSessions, vamosShows } from '@/lib/scrapers/vamosAlCine';
+
+// The directory's day page, cut down to what the adapter reads.
+const pill = (time: string, href: string) =>
+  `<a href="${href}" title="x" class="time-pill time-pill--link" data-time="${time}" x-show="matchesShowtime({&#34;time&#34;:&#34;${time}&#34;})" target="_blank"> ${time} </a>`;
+const movie = (slug: string, title: string, label: string, pills: string) =>
+  `<div class="movie-block" x-show="y"> <a href="/pelicula/${slug}/" class="movie-poster-link"> <img src="https://img.example/${slug}.jpg" alt="${title}" class="movie-poster"> </a> <div class="movie-info"> <h3 class="movie-title" data-a> <a href="/pelicula/${slug}/" data-a>${title}</a> <span class="rating">14</span> <span class="duration" data-a>150 min</span> </h3> <div class="format-group" x-show="z"> <p class="format-label" data-a>${label}</p> <div class="time-pills"> ${pills} </div> </div> </div> </div>`;
+const cinema = (slug: string, name: string, movies: string) =>
+  `<section class="cinema-block" x-show="x"> <h2 class="cinema-name"> <a href="/cine/${slug}/" data-a>${name}</a> <span class="commune">Colina</span> </h2> ${movies} </section>`;
+
+const CP = 'https://cinepolis.com/cl/horarios?cinema=cinepolis-la-reina&#38;movie=duna';
+const PAGE = [
+  cinema('cinemark-alto-las-condes', 'Cinemark Alto Las Condes', movie('duna-parte-tres', 'Duna: Parte Tres', '2D — SUB', pill('20:00', 'https://www.cinemark.cl/x'))),
+  cinema('cinepolis-la-reina', 'Cinepolis La Reina', movie('duna-parte-tres', 'Duna: Parte Tres', '2D SP — SUB', pill('13:00', CP) + pill('21:30', CP))),
+  cinema('cinepolis-plaza-egana-premium', 'Cinepolis Plaza Egaña Premium', movie('duna-parte-tres', 'Duna: Parte Tres', '2D — SUB', pill('19:00', CP))),
+  cinema('muvix-muvix-la-fabrica', 'Muvix Muvix La Fabrica', movie('oldboy', 'Oldboy', '2D', pill('09:00', 'https://muvix.example/oldboy'))),
+].join('');
+
+describe('vamosSessions', () => {
+  const sessions = vamosSessions(PAGE, '2026-12-18');
+
+  it('reads every session of the chains that cannot be read at home', () => {
+    expect(sessions.map((s) => [s.cinema, s.format, s.at.getTime()])).toEqual([
+      ['cinepolis-la-reina', '2D SP SUB', at(18, 13)],
+      ['cinepolis-la-reina', '2D SP SUB', at(18, 21, 30)],
+      ['cinepolis-plaza-egana', 'Premium · 2D SUB', at(18, 19)],
+      ['muvix-muvix-la-fabrica', '2D', at(18, 9)],
+    ]);
+  });
+
+  it('leaves Cinemark to its own adapter', () => {
+    expect(sessions.some((s) => /cinemark/i.test(s.cinema))).toBe(false);
+  });
+
+  it('names a cinema properly and sends the reader to the chain', () => {
+    expect(sessions[0].cinemaName).toBe('Cinépolis La Reina');
+    expect(sessions[0].chain).toBe('Cinépolis');
+    expect(sessions[3].cinemaName).toBe('Muvix La Fabrica');
+    expect(sessions[0].url).toBe('https://cinepolis.com/cl/horarios?cinema=cinepolis-la-reina&movie=duna');
+  });
+});
+
+describe('vamosShows', () => {
+  const shows = vamosShows(vamosSessions(PAGE, '2026-12-18'), NOW);
+
+  it('stores a film on a day, without what has already started', () => {
+    expect(shows.map((s) => s.title)).toEqual(['Duna: Parte Tres']);
+    const [duna] = shows;
+    expect(duna.externalId).toBe('vamosalcine:duna-parte-3:2026-12-18');
+    expect(duna.startsAt?.getTime()).toBe(at(18, 13));
+    expect(duna.endsAt?.getTime()).toBe(at(18, 21, 30));
+    expect(duna.venue).toBeNull();
+    expect(duna.categories).toEqual(['cine']);
+  });
+
+  it('joins the film’s map beside the cinemas read directly', () => {
+    const [duna] = shows;
+    const days = filmDays(
+      [
+        chainRow(18),
+        {
+          id: 'directory',
+          title: duna.title,
+          startsAt: duna.startsAt!,
+          sourceUrl: duna.sourceUrl!,
+          venue: duna.venue ?? null,
+          screenings: duna.screenings,
+          theater: { name: 'Vamos al Cine', slug: 'vamos-al-cine', categories: ['plataforma-cultural'] },
+        },
+      ],
+      NOW
+    );
+    const names = days[0].cinemas.map((c) => c.name);
+    expect(names).toEqual([
+      'Cinemark Alto Las Condes',
+      'Cinemark Mallplaza Vespucio',
+      'Cinépolis La Reina',
+      'Cinépolis Plaza Egaña',
+    ]);
+    const reina = days[0].cinemas[2];
+    expect(reina.comuna).toBe('La Reina');
+    expect(reina.lat).toBeCloseTo(-33.4475, 3);
+    expect(reina.sessions[0].url).toContain('cinepolis.com/cl/horarios');
+  });
+});
