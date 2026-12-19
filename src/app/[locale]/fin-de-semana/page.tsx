@@ -10,7 +10,7 @@ import { eventCategoryLabel } from '@/i18n/homeNav';
 import { listedShowHref } from '@/lib/event-href';
 import { HOME_CRUMB, landingCopy } from '@/lib/landing-copy';
 import { dateRangeLabel, type Landing } from '@/lib/landings';
-import { absoluteUrl, localeAlternates } from '@/lib/seo';
+import { absoluteUrl, listingIndexing } from '@/lib/seo';
 import { breadcrumbJsonLd, faqJsonLd, itemListJsonLd } from '@/lib/structured-data';
 import {
   countListedShowCategories,
@@ -61,7 +61,10 @@ function primaryCategory(show: WeekendShow): EventCategory {
   return show.categories.find(isEventCategory) ?? 'otros';
 }
 
-export async function generateMetadata({ params }: WeekendPageProps): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+  searchParams,
+}: WeekendPageProps): Promise<Metadata> {
   const weekend = weekendWindow();
   return {
     // With the dates in it: "panoramas fin de semana 19 al 20 de diciembre" is
@@ -70,7 +73,11 @@ export async function generateMetadata({ params }: WeekendPageProps): Promise<Me
     title: fill(getDictionary(params.locale).weekend.metaTitle, {
       dates: dateRangeLabel(weekend.start, weekend.end, params.locale),
     }),
-    alternates: localeAlternates('/fin-de-semana', params.locale),
+    // One category of the weekend is a view of it, not a page: see
+    // `listingIndexing`.
+    ...listingIndexing('/fin-de-semana', params.locale, {
+      filtered: isEventCategory(searchParams.category),
+    }),
   };
 }
 
@@ -87,8 +94,8 @@ export default async function WeekendPage({ params, searchParams }: WeekendPageP
     : allShows;
   const counts = countListedShowCategories(allShows);
   // The questions and the structured data describe the whole weekend, which is
-  // what this address is indexed as: a category filter is a view of it whose
-  // canonical points back here, so it carries neither.
+  // what this address is indexed as: a category filter is a view of it that
+  // asks not to be indexed at all, so it carries neither.
   const questions = activeCategory
     ? []
     : landingCopy(locale, WEEKEND_LANDING, santiagoDateKey(new Date()), allShows).questions;

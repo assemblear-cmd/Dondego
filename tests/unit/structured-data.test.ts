@@ -144,8 +144,16 @@ describe('canonical addresses', () => {
   it.each(STATIC_ROUTES.map((route) => route.path))('%s names itself', (path) => {
     const file = path === '/' ? 'page.tsx' : `${path.slice(1)}/page.tsx`;
     // localeAlternates is what writes the canonical now, together with the
-    // page's other-language editions (see locale-alternates.test.ts).
-    expect(read(file)).toContain(`alternates: localeAlternates('${path}', params.locale)`);
+    // page's other-language editions (see locale-alternates.test.ts). A
+    // listing its query string can narrow reaches it through listingIndexing,
+    // which writes the same for the whole listing and withholds it from a
+    // filtered view (see filtered-listing-indexing.test.ts).
+    const source = read(file);
+    const namesItself = [
+      `alternates: localeAlternates('${path}', params.locale)`,
+      `...listingIndexing('${path}', `,
+    ].some((line) => source.includes(line));
+    expect(namesItself, `${file} does not name ${path} as its canonical`).toBe(true);
   });
 
   it.each([

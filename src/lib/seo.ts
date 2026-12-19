@@ -1,4 +1,4 @@
-import type { MetadataRoute } from 'next';
+import type { Metadata, MetadataRoute } from 'next';
 import { defaultLocale, locales, type Locale } from '@/i18n/config';
 import { landingPath, sitemapLandingPaths } from '@/lib/landings';
 import { placePath } from '@/lib/places';
@@ -48,6 +48,36 @@ export function localeAlternates(
       'x-default': path,
     },
   };
+}
+
+/**
+ * What a listing says about its own address when a request may have narrowed
+ * it: `/calendario`, or `/calendario?category=tecnologia`.
+ *
+ * Whole, it is a page — its own canonical, with its twin in the other
+ * language. Narrowed, it is a view of that page, and it is kept out of the
+ * index outright. Naming the whole listing as the view's canonical was not
+ * enough: a canonical is a request, and a search engine turns it down when the
+ * two addresses do not show the same thing. One category of the calendar is
+ * not the calendar, so the filter was indexed under the calendar's title and
+ * Google handed readers "the events calendar" at an address that showed the
+ * technology events and nothing else.
+ *
+ * The two never go out together. A view that named another page as its
+ * canonical and asked to be dropped would be saying "I am that page" and
+ * "forget me" at once, and which half wins would be the crawler's choice
+ * again. `follow` stays on: the events a view lists are pages worth reaching.
+ *
+ * These addresses must stay crawlable for any of this to be read — see the
+ * note in app/robots.ts.
+ */
+export function listingIndexing(
+  path: string,
+  locale: Locale,
+  { filtered }: { filtered: boolean }
+): Pick<Metadata, 'alternates' | 'robots'> {
+  if (filtered) return { robots: { index: false, follow: true } };
+  return { alternates: localeAlternates(path, locale) };
 }
 
 /**

@@ -11,7 +11,7 @@ import {
 import { searchListedShows } from '@/lib/data/shows';
 import { localizedEventCategories, toEventCategory } from '@/lib/event-categories';
 import { getDictionary, type Locale } from '@/i18n/config';
-import { localeAlternates } from '@/lib/seo';
+import { listingIndexing } from '@/lib/seo';
 import { eventCategoryLabel } from '@/i18n/homeNav';
 import { fill } from '@/i18n/fill';
 
@@ -20,10 +20,16 @@ import { fill } from '@/i18n/fill';
 // cookie, which is what keeps the shared header out of the dynamic path.
 export const dynamic = 'force-dynamic';
 
-export function generateMetadata({ params }: EventsPageProps): Metadata {
+export function generateMetadata({ params, searchParams }: EventsPageProps): Metadata {
+  const { query, city, date, period } = searchParams;
   return {
     title: getDictionary(params.locale).events.metaTitle,
-    alternates: localeAlternates('/events', params.locale),
+    // The catalogue is a page; a search of it is a view, and so is one category
+    // of it — see `listingIndexing`. The category is read the way the page
+    // reads it, so a slug that filters nothing leaves this the catalogue.
+    ...listingIndexing('/events', params.locale, {
+      filtered: Boolean(query || city || date || period || toEventCategory(searchParams.category)),
+    }),
   };
 }
 
