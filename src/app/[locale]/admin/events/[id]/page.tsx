@@ -10,6 +10,7 @@ import { StatusBadge } from '@/components/organizer/StatusBadge';
 import { ModerationActions } from '@/components/admin/ModerationActions';
 import { DeleteEventButton } from '@/components/admin/DeleteEventButton';
 import { DeletionRequestActions } from '@/components/admin/DeletionRequestActions';
+import { requireAdminPage } from '@/lib/admin/guard';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,6 +25,8 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 }
 
 export default async function AdminEventDetailPage({ params }: { params: { id: string } }) {
+  await requireAdminPage();
+
   const event = await prisma.event.findUnique({
     where: { id: params.id },
     include: {

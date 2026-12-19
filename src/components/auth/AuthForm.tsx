@@ -17,16 +17,30 @@ interface AuthFormProps {
   copy: Dictionary['auth'];
 }
 
+/** An origin nothing real can share, to resolve a redirect target against. */
+const REDIRECT_BASE = 'https://redirect.invalid';
+
 /**
  * `?redirect=` is attacker-controlled and ends up in `window.location.href`.
  * Only a same-origin *path* is safe there: an absolute URL turns the login page
  * into an open redirect for phishing, and a `javascript:` URI runs as the
- * visitor who just signed in. A leading `//` is rejected too — the browser
- * reads `//evil.com` as protocol-relative and leaves the site.
+ * visitor who just signed in.
+ *
+ * Looking at the first characters is not enough to tell. A browser reads
+ * `//evil.com` as protocol-relative, reads `/\evil.com` the same way because it
+ * treats a backslash as a slash, and drops tabs and newlines before it parses
+ * at all. So the value is resolved the way the browser will resolve it, and
+ * kept only if it is still on the origin it started from.
  */
 export function safeRedirect(value: string | null): string {
-  if (!value || !value.startsWith('/') || value.startsWith('//')) return '/';
-  return value;
+  if (!value || !value.startsWith('/')) return '/';
+  try {
+    const url = new URL(value, REDIRECT_BASE);
+    if (url.origin !== REDIRECT_BASE) return '/';
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch {
+    return '/';
+  }
 }
 
 export function AuthForm({ mode, copy }: AuthFormProps) {

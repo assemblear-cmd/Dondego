@@ -5,6 +5,7 @@ import { requireUser } from '@/lib/authz';
 import { consumeRateLimit, tooManyRequests } from '@/lib/rate-limit';
 import { canSubmitVerification } from '@/lib/organizations/verification';
 import { verificationRequestSchema } from '@/lib/organizations/validation';
+import { sanitizeDocumentName } from '@/lib/organizations/documents';
 
 // Applying for the blue check. The organization is always the caller's own —
 // looked up by ownerId, never taken from the body — so nobody can file an
@@ -56,7 +57,12 @@ export async function POST(req: NextRequest) {
           contactEmail: data.contactEmail,
           contactPhone: data.contactPhone?.trim() || null,
           documentPath: data.documentPath?.trim() || null,
-          documentName: data.documentName?.trim() || null,
+          // The name is echoed into a Content-Disposition header on download,
+          // and it arrives from the browser — so it is reduced to the same
+          // safe characters the upload route would have produced.
+          documentName: data.documentName?.trim()
+            ? sanitizeDocumentName(data.documentName.trim())
+            : null,
           documentType: data.documentType?.trim() || null,
           submittedById: user.id,
         },

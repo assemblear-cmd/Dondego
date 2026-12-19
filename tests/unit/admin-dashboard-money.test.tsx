@@ -23,6 +23,11 @@ vi.mock('@/lib/prisma', () => ({
   },
 }));
 vi.mock('next/navigation', () => ({ usePathname: () => '/admin' }));
+// The page asks for an admin before it reads anything (src/lib/admin/guard.ts).
+// That check has tests of its own, so here it simply lets the render through.
+vi.mock('@/lib/admin/guard', () => ({
+  requireAdminPage: vi.fn(async () => ({ id: 'admin_1', role: 'admin' })),
+}));
 
 import AdminDashboardPage from '@/app/[locale]/admin/page';
 import { AdminNav } from '@/components/admin/AdminNav';

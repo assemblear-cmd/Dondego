@@ -5,6 +5,12 @@ import { getCurrentUser } from '@/lib/auth';
 import { createEventSchema } from '@/lib/validations';
 import { amountToMinorUnits } from '@/lib/money';
 
+// Only the tiers a buyer can see on the event page. Draft, paused and archived
+// tiers are the organizer's working state.
+const PUBLIC_TICKET_TYPES: Prisma.TicketTypeWhereInput = {
+  status: { in: ['ACTIVE', 'SOLD_OUT'] },
+};
+
 // Public projection: never expose organizer contact details (contactName /
 // contactEmail / contactPhone) or internal moderationNotes to unauthenticated
 // callers. Mirrors the field whitelist used by the /api/v1 event routes.
@@ -25,7 +31,7 @@ const PUBLIC_EVENT_SELECT = {
   status: true,
   createdAt: true,
   organizer: { select: { id: true, name: true } },
-  ticketTypes: true,
+  ticketTypes: { where: PUBLIC_TICKET_TYPES },
 } as const;
 
 export async function GET(req: NextRequest) {

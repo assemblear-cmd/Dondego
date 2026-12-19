@@ -71,9 +71,11 @@ export async function POST(req: Request) {
     (typeof payload.name === 'string' && payload.name.trim()) || email.split('@')[0];
 
   // Find-or-create by verified email. An existing password account is linked by
-  // the same verified email (Google vouches for it), so its password stays
-  // intact. A brand-new Google account gets an unusable random password hash so
-  // the column stays non-null and no password can ever match it.
+  // the same verified email (Google vouches for it). If its owner had already
+  // confirmed the address themselves, the password stays intact; if nobody
+  // had, it is replaced below. A brand-new Google account gets an unusable
+  // random password hash so the column stays non-null and no password can ever
+  // match it.
   let user = await prisma.user.findUnique({ where: { email } });
   if (!user) {
     const passwordHash = await hashPassword(randomBytes(32).toString('hex'));
@@ -91,9 +93,18 @@ export async function POST(req: Request) {
   } else if (!user.emailVerifiedAt) {
     // A password account reached through the same verified address earns that
     // proof now — signing in with Google is as good as clicking the link.
+    //
+    // Its password does not survive the link. Registration asks for no proof of
+    // the address, so until this moment anyone could have created this row and
+    // chosen that password — and if it was not the person signing in now, they
+    // would keep a working key to an account its real owner has just started
+    // to use. From here on this account is entered through Google.
     user = await prisma.user.update({
       where: { id: user.id },
-      data: { emailVerifiedAt: new Date() },
+      data: {
+        emailVerifiedAt: new Date(),
+        passwordHash: await hashPassword(randomBytes(32).toString('hex')),
+      },
     });
   }
 

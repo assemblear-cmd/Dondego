@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { Card } from '@/components/ui';
 import { VerificationReviewActions } from '@/components/admin/VerificationReviewActions';
 import { formatDateTime } from '@/lib/format';
+import { requireAdminPage } from '@/lib/admin/guard';
 
 // Blue-check moderation queue. Admin access is enforced by the admin layout.
 // Pending applications first — those are the ones that need a decision — then
@@ -27,6 +28,8 @@ const REQUEST_FIELDS = {
 } as const;
 
 export default async function AdminOrganizationsPage() {
+  await requireAdminPage();
+
   const [pending, decided] = await Promise.all([
     prisma.organizationVerificationRequest.findMany({
       where: { status: 'PENDING' },

@@ -40,7 +40,10 @@ export async function GET() {
     const [events, shows] = await Promise.all([
       eventIds.length
         ? prisma.event.findMany({
-            where: { id: { in: eventIds } },
+            // A like can be recorded against any event id, so the list only
+            // answers with events that are public — otherwise liking the id of
+            // someone's draft would be a way to read it.
+            where: { id: { in: eventIds }, status: 'PUBLISHED', isPublished: true },
             select: {
               id: true, title: true, startsAt: true, venue: true, category: true,
               coverImage: true, isFree: true,
