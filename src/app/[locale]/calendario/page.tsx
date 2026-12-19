@@ -6,7 +6,7 @@ import { EventCategoryStrip } from '@/components/events/EventCategoryStrip';
 import { HeaderCalendarPicker } from '@/components/layout/HeaderCalendarPicker';
 import { CATEGORY_GLYPHS } from '@/components/shows/ShowTileGrid';
 import { getDictionary, type Locale } from '@/i18n/config';
-import { localeAlternates } from '@/lib/seo';
+import { listingIndexing } from '@/lib/seo';
 import { eventCategoryLabel, eventVibeLabel } from '@/i18n/homeNav';
 import { calendarFilterHref, readCalendarFilter } from '@/lib/calendar-filters';
 import { countListedShowCategories, listedShowInCategory } from '@/lib/data/categoryCounts';
@@ -93,10 +93,27 @@ const TILE_REVEAL = ['', 'hidden sm:block', 'hidden md:block', 'hidden lg:block'
 /** Where the More button stops: the first width whose band holds everything. */
 const BUTTON_HIDE = ['hidden', 'sm:hidden', 'md:hidden', 'lg:hidden'];
 
-export async function generateMetadata({ params }: CalendarPageProps): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+  searchParams,
+}: CalendarPageProps): Promise<Metadata> {
+  const { locale } = params;
+  const { metaTitle } = getDictionary(locale).calendar;
+  // Read with the page's own rule, so the address is described as exactly what
+  // it lists: a filter the page ignores leaves this the whole calendar.
+  const { vibe, category } = readCalendarFilter(searchParams);
+  const filterLabel = vibe
+    ? eventVibeLabel(locale, vibe)
+    : category
+      ? eventCategoryLabel(locale, category)
+      : null;
+
   return {
-    title: getDictionary(params.locale).calendar.metaTitle,
-    alternates: localeAlternates('/calendario', params.locale),
+    // A filtered view says so in its own name. Under the calendar's title it
+    // was the calendar to anything that read no further than that — which is
+    // how a link reading "the events calendar" came to open on one category.
+    title: filterLabel ? `${filterLabel} — ${metaTitle}` : metaTitle,
+    ...listingIndexing('/calendario', locale, { filtered: filterLabel !== null }),
   };
 }
 
