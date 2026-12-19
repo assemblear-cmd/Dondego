@@ -1,4 +1,6 @@
 import { prisma } from '@/lib/prisma';
+import { Prisma } from '@prisma/client';
+import { filmKey } from '@/lib/film';
 import { hasDirectLink } from '@/lib/data/showQuery';
 import { scrapedCoverImage } from '@/lib/cover-image';
 import { amountToMinorUnits } from '@/lib/money';
@@ -1558,6 +1560,10 @@ async function scrapeOne(
         const price = auditScrapedPrice(s);
         prices[price.verdict]++;
         if (price.reason) priceIssues.push(`${s.title}: ${price.reason}`);
+        const categories = scrapedShowCategories(s, theater);
+        // A film is filed under the key its rows at other cinemas share, so
+        // its page can answer for all of them. See lib/film.ts.
+        const film = (categories[0] === 'cine' || s.screenings ? filmKey(s.title) : '') || null;
         await prisma.show.upsert({
           where: { theaterId_externalId: { theaterId: theater.id, externalId } },
           create: {
@@ -1569,7 +1575,9 @@ async function scrapeOne(
             endsAt: s.endsAt ?? null,
             venue: s.venue ?? null,
             category: s.category ?? 'teatro',
-            categories: scrapedShowCategories(s, theater),
+            categories,
+            filmKey: film,
+            screenings: s.screenings ? (s.screenings as object) : Prisma.DbNull,
             priceText: price.priceText,
             priceCents: price.priceCents,
             currency: s.currency ?? 'CLP',
@@ -1585,7 +1593,9 @@ async function scrapeOne(
             startsAt: s.startsAt ?? null,
             endsAt: s.endsAt ?? null,
             venue: s.venue ?? null,
-            categories: scrapedShowCategories(s, theater),
+            categories,
+            filmKey: film,
+            screenings: s.screenings ? (s.screenings as object) : Prisma.DbNull,
             priceText: price.priceText,
             priceCents: price.priceCents,
             currency: s.currency ?? 'CLP',

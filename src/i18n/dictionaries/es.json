@@ -119,7 +119,21 @@
     "finished": "Evento finalizado",
     "finishedNote": "Este evento ya pasó. Dejamos la página como registro; las entradas ya no están a la venta.",
     "seeUpcoming": "Ver panoramas que vienen",
-    "moreAtVenue": "Lo que viene en {venue}"
+    "moreAtVenue": "Lo que viene en {venue}",
+    "film": {
+      "title": "Dónde verla en Santiago",
+      "hint": "Elige un horario para comprar la entrada en el sitio del cine.",
+      "nearMe": "Cerca de mí",
+      "locating": "Buscando…",
+      "locationFailed": "No pudimos obtener tu ubicación. Revisa el permiso del navegador.",
+      "directions": "Cómo llegar",
+      "cinemaSite": "Sitio del cine",
+      "away": "a {distance} km",
+      "mapLabel": "Mapa de cines con funciones",
+      "sessionLabel": "{time} en {cinema}",
+      "today": "Hoy",
+      "tomorrow": "Mañana"
+    }
   },
   "eventDetail": {
     "organizedBy": "Organizado por {name}",

@@ -725,6 +725,8 @@ export type ShowDetail = ListedShow & {
    */
   isActive: boolean;
   theaterId: string;
+  /** Set on films: the key its rows at other cinemas share (lib/film.ts). */
+  filmKey: string | null;
 };
 
 async function loadShowDetail(id: string): Promise<ShowDetail | null> {
@@ -746,6 +748,7 @@ async function loadShowDetail(id: string): Promise<ShowDetail | null> {
       imageUrl: true,
       isActive: true,
       theaterId: true,
+      filmKey: true,
       theater: {
         select: { name: true, slug: true, website: true, city: true, categories: true },
       },
@@ -763,6 +766,7 @@ async function loadShowDetail(id: string): Promise<ShowDetail | null> {
     city: show.theater.city,
     isActive: show.isActive,
     theaterId: show.theaterId,
+    filmKey: show.filmKey,
   };
 }
 

@@ -238,7 +238,7 @@ export function nemesioShowsFromPage(
   const title = metaContent(html, 'og:title')?.replace(/\s*\|\s*Sala Nemesio\s*$/i, '').trim();
   if (!title) return [];
 
-  const byDay = new Map<string, { at: Date; label: string }[]>();
+  const byDay = new Map<string, { at: Date; label: string; version: string | null }[]>();
   for (const block of html.matchAll(/<div data-date="(\d{2})\/(\d{2})\/(\d{4})">([\s\S]*?)<\/div>/gi)) {
     const day = isoDay(+block[3], +block[2] - 1, +block[1]);
     for (const badge of block[4].matchAll(
@@ -248,7 +248,7 @@ export function nemesioShowsFromPage(
       if (at.getTime() < now) continue;
       const version = decodeEntities(badge[3] ?? '');
       const label = `${pad(+badge[1])}:${badge[2]}${version ? ` ${version}` : ''}`;
-      byDay.set(day, [...(byDay.get(day) ?? []), { at, label }]);
+      byDay.set(day, [...(byDay.get(day) ?? []), { at, label, version: version || null }]);
     }
   }
 
@@ -268,6 +268,11 @@ export function nemesioShowsFromPage(
       priceCents: null,
       sourceUrl: url,
       imageUrl,
+      // Several sessions on one row: named one by one for the film's map.
+      screenings: {
+        cinemas: { 'sala-nemesio': { name: 'Sala Nemesio' } },
+        sessions: sessions.map((s) => ({ c: 'sala-nemesio', t: s.at.getTime(), f: s.version, u: url })),
+      },
     });
   });
 }

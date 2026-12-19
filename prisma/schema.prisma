@@ -744,6 +744,12 @@ model Show {
   currency    String    @default("CLP")
   sourceUrl   String?
   imageUrl    String?
+  // Films only. `filmKey` is the title reduced to what every cinema agrees on
+  // (see lib/film.ts), so one film's rows at different cinemas can be found
+  // together; `screenings` is the row's sessions, cinema by cinema, as the
+  // source gave them. Both null for anything that is not a screening.
+  filmKey     String?
+  screenings  Json?
   // Scan bookkeeping: when first/last seen, and whether still on the calendar.
   firstSeenAt DateTime  @default(now())
   lastSeenAt  DateTime  @default(now())
@@ -753,6 +759,7 @@ model Show {
 
   @@unique([theaterId, externalId])
   @@index([startsAt])
+  @@index([filmKey])
 }
 
 // One row per poster actually delivered to the Telegram channel. The poster

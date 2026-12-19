@@ -18,6 +18,7 @@
 
 import { santiagoParts, santiagoTime } from './dates';
 import { fetchJson } from './http';
+import type { ShowScreenings } from '@/lib/film';
 import type { ScrapedShow, TheaterScraper } from './types';
 
 const CINEMARK_API = 'https://bff.cinemark.cl/api';
@@ -29,8 +30,12 @@ const HEADERS = { country: 'CL' };
 export interface CinemarkTheater {
   id: number | string;
   name: string;
+  slug?: string | null;
   city?: string | null;
   address?: string | null;
+  /** Decimal degrees, as strings: "-33.3906". */
+  latitude?: string | number | null;
+  longitude?: string | number | null;
 }
 
 export interface CinemarkMovie {
@@ -197,6 +202,25 @@ export function cinemarkShows(
     ].filter(Boolean);
 
     const cinemas = [...byTheater.keys()].map((id) => theaterById.get(id)!);
+
+    // The same timetable as data, for the film's map (lib/film.ts). Cinemark
+    // keeps the chosen session in the browser, not in an address, so every
+    // session is sold from the film's own page.
+    const screenings: ShowScreenings = { cinemas: {}, sessions: [] };
+    for (const theater of theaters) {
+      if (!byTheater.has(String(theater.id))) continue;
+      screenings.cinemas[`cinemark:${theater.id}`] = {
+        name: theater.name,
+        chain: 'Cinemark',
+        address: theater.address ?? null,
+        lat: Number(theater.latitude) || null,
+        lng: Number(theater.longitude) || null,
+        url: theater.slug ? `${CINEMARK_SITE}/cartelera/${theater.slug}` : null,
+      };
+    }
+    for (const s of group.sessions) {
+      screenings.sessions.push({ c: `cinemark:${s.theaterId}`, t: s.at.getTime(), f: s.variant });
+    }
     const venue =
       cinemas.length === 1 ? cinemas[0].name : `Cinemark · ${cinemas.length} cines en Santiago`;
 
@@ -220,6 +244,7 @@ export function cinemarkShows(
       currency: 'CLP',
       sourceUrl: movie?.slug ? `${CINEMARK_SITE}/pelicula/${movie.slug}` : `${CINEMARK_SITE}/cartelera`,
       imageUrl: movie?.posterUrl ?? null,
+      screenings,
     });
   }
 

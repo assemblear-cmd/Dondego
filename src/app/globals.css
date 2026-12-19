@@ -92,3 +92,35 @@
       0 2px 18px rgba(0, 0, 0, 0.5);
   }
 }
+
+/* Film pages: a cinema's pin on the map, labelled with its next session.
+   Leaflet places a zero-sized anchor; the pill is centred on it and sits
+   above the point it marks. */
+.film-pin {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  margin-top: -6px;
+  padding: 3px 8px;
+  border-radius: 9999px;
+  border: 2px solid #fff;
+  background: #e21b2d;
+  color: #fff;
+  font: 700 12px/1.2 inherit;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+  cursor: pointer;
+}
+.film-pin::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: #fff;
+  border-bottom: 0;
+}
+.film-pin-active {
+  background: #171717;
+}
