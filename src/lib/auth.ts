@@ -37,7 +37,9 @@ export async function signToken(user: SessionUser): Promise<string> {
 
 export async function verifyToken(token: string): Promise<SessionUser | null> {
   try {
-    const { payload } = await jwtVerify(token, authSecret());
+    // Sessions are only ever signed with HS256 (signToken above), so that is
+    // the only algorithm accepted back.
+    const { payload } = await jwtVerify(token, authSecret(), { algorithms: ['HS256'] });
     return {
       id: String(payload.id),
       email: String(payload.email),

@@ -21,6 +21,12 @@ vi.mock('@/lib/prisma', () => ({
 // The detail page renders the client-side moderation buttons, which reach for
 // the app router that only exists inside a real Next render.
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+// Both pages ask for an admin before they read anything
+// (src/lib/admin/guard.ts). That check has tests of its own, so here it simply
+// lets the render through.
+vi.mock('@/lib/admin/guard', () => ({
+  requireAdminPage: vi.fn(async () => ({ id: 'admin_1', role: 'admin' })),
+}));
 vi.mock('@/lib/finance/ledger', () => ({
   eventFinance: vi.fn(async () => ({
     soldTickets: 0,

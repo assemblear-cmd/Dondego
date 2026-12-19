@@ -37,6 +37,19 @@ async function resolveFreeAttendees(
     items: FreeOrderItem[];
   }
 ): Promise<Map<string, string[]>> {
+  // Two requests for the same buyer, sent together, would both read "holds
+  // nothing" below and both be issued a seat. A lock named after the buyer
+  // makes the second wait until the first has committed, so it counts the
+  // ticket the first one issued. The lock ends with the transaction, and the
+  // keys are taken in a fixed order so two orders can never wait on each other.
+  const buyerKeys = [
+    `free-seat:${input.eventId}:email:${input.buyerEmail.toLowerCase()}`,
+    ...(input.userId ? [`free-seat:${input.eventId}:user:${input.userId}`] : []),
+  ].sort();
+  for (const key of buyerKeys) {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${key}))`;
+  }
+
   // What this buyer already holds for the event. A signed-in buyer is matched
   // by account as well as by email, so swapping in a fresh address does not
   // reset the count. Only live tickets occupy the allowance — a cancelled or

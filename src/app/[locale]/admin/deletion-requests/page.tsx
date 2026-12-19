@@ -4,10 +4,13 @@ import { formatDateTime } from '@/lib/format';
 import { Card } from '@/components/ui';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
 import { DeletionRequestActions } from '@/components/admin/DeletionRequestActions';
+import { requireAdminPage } from '@/lib/admin/guard';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AdminDeletionRequestsPage() {
+  await requireAdminPage();
+
   // Approving a request deletes the event and the request row with it, so the
   // only rows that survive here are the open ones and the ones turned down.
   const requests = await prisma.eventDeletionRequest.findMany({

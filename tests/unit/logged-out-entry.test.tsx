@@ -56,6 +56,21 @@ describe('safeRedirect', () => {
   it('rejects a javascript: URI', () => {
     expect(safeRedirect('javascript:alert(1)')).toBe('/');
   });
+
+  // A browser parses each of these as `//evil.example`: it counts a backslash
+  // as a slash, and it drops tabs and newlines before parsing begins.
+  it('rejects a backslash standing in for the second slash', () => {
+    expect(safeRedirect('/\\evil.example/phish')).toBe('/');
+  });
+
+  it('rejects a second slash hidden behind a tab or a newline', () => {
+    expect(safeRedirect('/\t/evil.example/phish')).toBe('/');
+    expect(safeRedirect('/\n/evil.example/phish')).toBe('/');
+  });
+
+  it('keeps the fragment of a same-origin path', () => {
+    expect(safeRedirect('/organizer/events#drafts')).toBe('/organizer/events#drafts');
+  });
 });
 import { MobileMenu } from '@/components/layout/MobileMenu';
 import { getDictionary } from '@/i18n/config';

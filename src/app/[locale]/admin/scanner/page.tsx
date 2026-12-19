@@ -1,4 +1,4 @@
-import { getCurrentUser } from '@/lib/auth';
+import { requireAdminPage } from '@/lib/admin/guard';
 import { scannableEvents } from '@/lib/authz';
 import { TicketScanner } from '@/components/organizer/TicketScanner';
 
@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 // Admin scanner mode: admins can scan tickets for any approved/published/
 // completed event (scannableEvents returns all of them for admins).
 export default async function AdminScannerPage() {
-  const user = (await getCurrentUser())!;
+  const user = await requireAdminPage();
   const events = await scannableEvents(user);
 
   return (

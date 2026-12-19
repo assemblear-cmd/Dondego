@@ -25,6 +25,9 @@ const securityHeaders = [
 ];
 
 const nextConfig = {
+  // `X-Powered-By: Next.js` tells a scanner which advisories to try and tells a
+  // visitor nothing.
+  poweredByHeader: false,
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: 'picsum.photos' },

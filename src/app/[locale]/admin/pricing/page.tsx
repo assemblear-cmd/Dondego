@@ -2,10 +2,13 @@ import { prisma } from '@/lib/prisma';
 import { DISCOUNT_TIERS } from '@/lib/promotion/pricing';
 import { Card } from '@/components/ui';
 import { PricingEditor } from '@/components/admin/PricingEditor';
+import { requireAdminPage } from '@/lib/admin/guard';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AdminPricingPage() {
+  await requireAdminPage();
+
   const [tiles, services] = await Promise.all([
     prisma.homepageTile.findMany({ orderBy: { position: 'asc' } }),
     prisma.promoService.findMany({ orderBy: { sortOrder: 'asc' } }),

@@ -3,6 +3,7 @@ import { AddSourceForm } from '@/components/admin/AddSourceForm';
 import { ScanAllSourcesButton, ScanSourceButton } from '@/components/admin/ScanSourcesButton';
 import { formatDateTime } from '@/lib/format';
 import { getHiddenShowCounts, getSourceHealth, isProblem, type SourceStatus } from '@/lib/data/sourceHealth';
+import { requireAdminPage } from '@/lib/admin/guard';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,6 +24,8 @@ const STATUS_LABEL: Record<SourceStatus, string> = {
 };
 
 export default async function AdminSourcesPage() {
+  await requireAdminPage();
+
   const report = await getSourceHealth();
   const hidden = await getHiddenShowCounts(report.generatedAt);
   // Problems first, then the busiest sources.
