@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { Badge, buttonClasses, Card, Container, TitlePoster } from '@/components/ui';
-import { LISTING_REVALIDATE_SECONDS } from '@/lib/data/cache';
 import { getDictionary, type Locale } from '@/i18n/config';
 import { localeAlternates, localePath } from '@/lib/seo';
 import { eventCategoryLabel } from '@/i18n/homeNav';
@@ -35,7 +34,8 @@ import { JsonLd } from '@/components/seo/JsonLd';
 
 // Rendered once per language and served from the edge: the locale comes from
 // the path segment, so nothing here reads a cookie.
-export const revalidate = LISTING_REVALIDATE_SECONDS;
+// LISTING_REVALIDATE_SECONDS, written out: Next reads this without running the file.
+export const revalidate = 300;
 
 // Without this the line above did nothing: a route with a dynamic segment is
 // only cached on demand once it declares what to build ahead of time, even
@@ -45,7 +45,7 @@ export function generateStaticParams() {
 }
 
 interface ShowPageProps {
-  params: { id: string; locale: Locale };
+  params: Promise<{ id: string; locale: Locale }>;
 }
 
 /** The first paragraph or so, for the meta description and social cards. */
@@ -73,7 +73,8 @@ async function resolveShow(segment: string): Promise<ShowDetail | null> {
   return show;
 }
 
-export async function generateMetadata({ params }: ShowPageProps): Promise<Metadata> {
+export async function generateMetadata(props: ShowPageProps): Promise<Metadata> {
+  const params = await props.params;
   const show = await resolveShow(params.id);
   if (!show) return { title: 'Evento' };
 
@@ -103,7 +104,8 @@ function dateLine(show: ShowDetail, locale: string, tba: string): string {
   return sameDay ? start : `${start} → ${formatDate(show.endsAt, locale)}`;
 }
 
-export default async function ShowPage({ params }: ShowPageProps) {
+export default async function ShowPage(props: ShowPageProps) {
+  const params = await props.params;
   const show = await resolveShow(params.id);
   if (!show) notFound();
 

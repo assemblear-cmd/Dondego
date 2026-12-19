@@ -29,13 +29,13 @@ const DISPLAY_TZ = 'America/Santiago';
 const LOCALE_TAGS: Record<string, string> = { es: 'es-CL', en: 'en-US' };
 
 type CalendarPageProps = {
-  params: { locale: Locale };
-  searchParams: {
+  params: Promise<{ locale: Locale }>;
+  searchParams: Promise<{
     /** A taxonomy slug from lib/taxonomy.ts — "concierto", "obra-de-teatro"… */
     category?: string;
     /** One of the collections in lib/event-vibes.ts — "gratis", "intelectual"… */
     vibe?: string;
-  };
+  }>;
 };
 
 function localeTag(locale: string): string {
@@ -93,10 +93,9 @@ const TILE_REVEAL = ['', 'hidden sm:block', 'hidden md:block', 'hidden lg:block'
 /** Where the More button stops: the first width whose band holds everything. */
 const BUTTON_HIDE = ['hidden', 'sm:hidden', 'md:hidden', 'lg:hidden'];
 
-export async function generateMetadata({
-  params,
-  searchParams,
-}: CalendarPageProps): Promise<Metadata> {
+export async function generateMetadata(props: CalendarPageProps): Promise<Metadata> {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { locale } = params;
   const { metaTitle } = getDictionary(locale).calendar;
   // Read with the page's own rule, so the address is described as exactly what
@@ -117,7 +116,9 @@ export async function generateMetadata({
   };
 }
 
-export default async function CalendarPage({ params, searchParams }: CalendarPageProps) {
+export default async function CalendarPage(props: CalendarPageProps) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const locale = params.locale;
   const t = getDictionary(locale).calendar;
   // One filter at a time — see lib/calendar-filters.ts for why the ideas and

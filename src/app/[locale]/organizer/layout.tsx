@@ -11,14 +11,14 @@ import { getOrganizerCopy } from '@/i18n/organizer';
 
 export const dynamic = 'force-dynamic';
 
-export function generateMetadata(): Metadata {
-  return { title: getOrganizerCopy(getLocale()).nav.metaTitle };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: getOrganizerCopy(await getLocale()).nav.metaTitle };
 }
 
 export default async function OrganizerLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
-  const t = getOrganizerCopy(getLocale());
-  const pathname = headers().get(PATHNAME_HEADER) || '/organizer';
+  const t = getOrganizerCopy(await getLocale());
+  const pathname = (await headers()).get(PATHNAME_HEADER) || '/organizer';
   if (!user) {
     // Back to the exact page they clicked through to, so "Create event" while
     // logged out costs one login and not a second round of navigation.

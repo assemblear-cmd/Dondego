@@ -15,9 +15,10 @@ export const dynamic = 'force-dynamic';
  * Editing closes once the event is in moderation, and the API enforces that
  * too — this only keeps the locked form from being opened at all.
  */
-export default async function OrganizerEventEditPage({ params }: { params: { id: string } }) {
+export default async function OrganizerEventEditPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = (await getCurrentUser())!;
-  const locale = getLocale();
+  const locale = await getLocale();
   const t = getOrganizerCopy(locale);
 
   const event = await prisma.event.findUnique({ where: { id: params.id } });

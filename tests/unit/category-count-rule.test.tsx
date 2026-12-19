@@ -105,12 +105,20 @@ function query(href: string): Record<string, string> {
   return Object.fromEntries(new URL(href, 'http://dondego.cl').searchParams);
 }
 
+/** What Next hands a page: its params and its query, each behind a promise. */
+function pageProps(searchParams: Record<string, string>) {
+  return {
+    params: Promise.resolve({ locale: 'es' as const }),
+    searchParams: Promise.resolve(searchParams),
+  };
+}
+
 const PAGES: { name: string; render: (searchParams: Record<string, string>) => Promise<string> }[] =
   [
     {
       name: '/calendario',
       render: async (searchParams) =>
-        renderToStaticMarkup(await CalendarPage({ params: { locale: 'es' }, searchParams })),
+        renderToStaticMarkup(await CalendarPage(pageProps(searchParams))),
     },
     {
       name: '/calendario/[date]',
@@ -128,12 +136,12 @@ const PAGES: { name: string; render: (searchParams: Record<string, string>) => P
     {
       name: '/fin-de-semana',
       render: async (searchParams) =>
-        renderToStaticMarkup(await WeekendPage({ params: { locale: 'es' }, searchParams })),
+        renderToStaticMarkup(await WeekendPage(pageProps(searchParams))),
     },
     {
       name: '/events',
       render: async (searchParams) =>
-        renderToStaticMarkup(await EventsPage({ params: { locale: 'es' }, searchParams })),
+        renderToStaticMarkup(await EventsPage(pageProps(searchParams))),
     },
   ];
 

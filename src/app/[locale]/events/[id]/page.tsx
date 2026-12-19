@@ -12,10 +12,11 @@ import { JsonLd } from '@/components/seo/JsonLd';
 export const dynamic = 'force-dynamic';
 
 interface EventPageProps {
-  params: { id: string; locale: Locale };
+  params: Promise<{ id: string; locale: Locale }>;
 }
 
-export async function generateMetadata({ params }: EventPageProps): Promise<Metadata> {
+export async function generateMetadata(props: EventPageProps): Promise<Metadata> {
+  const params = await props.params;
   const event = await prisma.event.findUnique({
     where: { id: params.id },
     select: { title: true, status: true, isPublished: true, shortDescription: true },
@@ -28,7 +29,8 @@ export async function generateMetadata({ params }: EventPageProps): Promise<Meta
   };
 }
 
-export default async function EventPage({ params }: EventPageProps) {
+export default async function EventPage(props: EventPageProps) {
+  const params = await props.params;
   const event = await prisma.event.findUnique({
     where: { id: params.id },
     include: {

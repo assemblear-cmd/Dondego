@@ -12,7 +12,8 @@ import { mobilePayoutRequest } from '@/lib/mobile/organizer';
 
 const LEDGER_PAGE_SIZE = 50;
 
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const user = await requireOrganizer();
     const event = await requireEventOwnership(params.id, user);

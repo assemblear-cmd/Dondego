@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function OrganizerDashboardPage() {
   const user = (await getCurrentUser())!;
-  const locale = getLocale();
+  const locale = await getLocale();
   const t = getOrganizerCopy(locale);
 
   const [events, soldTickets, checkedIn] = await Promise.all([

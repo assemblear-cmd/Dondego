@@ -7,7 +7,8 @@ import { postPayoutRelease } from '@/lib/finance/ledger';
 // Organizer cancels their own not-yet-approved payout request; the held
 // amount returns to the available balance.
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const user = await requireOrganizer();
 

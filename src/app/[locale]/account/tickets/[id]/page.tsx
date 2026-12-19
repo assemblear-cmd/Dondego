@@ -20,11 +20,12 @@ export const dynamic = 'force-dynamic';
 // it in the in-app scanner, which verifies against the DB server-side. Every
 // live ticket has one, free events included — the paid scanner add-on decides
 // whether the door can scan it, not whether the ticket exists.
-export default async function TicketDetailPage({ params }: { params: { id: string } }) {
+export default async function TicketDetailPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await getCurrentUser();
   if (!user) redirect(`/login?redirect=/account/tickets/${params.id}`);
 
-  const locale = getLocale();
+  const locale = await getLocale();
   const t = getDictionary(locale).tickets;
 
   const ticket = await prisma.ticket.findUnique({

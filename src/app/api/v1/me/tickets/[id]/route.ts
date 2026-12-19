@@ -11,7 +11,8 @@ import { ownsTicket } from '@/lib/tickets/my-tickets';
 // events included; the payload is null only for the statuses where the web
 // disables the code.
 
-export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const user = await requireUser();
 

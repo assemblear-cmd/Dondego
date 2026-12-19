@@ -52,7 +52,10 @@ function listedTitles(markup: string): string[] {
 
 async function calendar(searchParams: { vibe?: string; category?: string }): Promise<string> {
   return renderToStaticMarkup(
-    await CalendarPage({ params: { locale: 'es' }, searchParams })
+    await CalendarPage({
+      params: Promise.resolve({ locale: 'es' }),
+      searchParams: Promise.resolve(searchParams),
+    })
   );
 }
 

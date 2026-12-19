@@ -2,7 +2,6 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { PanoramaLanding, landingMetadata } from '@/components/landings/PanoramaLanding';
 import type { Locale } from '@/i18n/config';
-import { LISTING_REVALIDATE_SECONDS } from '@/lib/data/cache';
 import { resolveLanding } from '@/lib/landings';
 
 // /hoy, /manana, /esta-semana, /gratis, /conciertos, /teatro, …
@@ -14,7 +13,8 @@ import { resolveLanding } from '@/lib/landings';
 //
 // It reads nothing from the request: the filter is the path. So each landing
 // renders once per language and is served from the cache until it goes stale.
-export const revalidate = LISTING_REVALIDATE_SECONDS;
+// LISTING_REVALIDATE_SECONDS, written out: Next reads this without running the file.
+export const revalidate = 300;
 
 // Nothing is built ahead of time; an empty list is what lets Next cache each
 // landing the first time it is asked for.
@@ -23,15 +23,17 @@ export function generateStaticParams() {
 }
 
 type LandingPageProps = {
-  params: { locale: Locale; landing: string };
+  params: Promise<{ locale: Locale; landing: string }>;
 };
 
-export async function generateMetadata({ params }: LandingPageProps): Promise<Metadata> {
+export async function generateMetadata(props: LandingPageProps): Promise<Metadata> {
+  const params = await props.params;
   const landing = resolveLanding(params.landing);
   return landing ? landingMetadata(params.locale, landing) : {};
 }
 
-export default function LandingPage({ params }: LandingPageProps) {
+export default async function LandingPage(props: LandingPageProps) {
+  const params = await props.params;
   const landing = resolveLanding(params.landing);
   if (!landing) notFound();
 

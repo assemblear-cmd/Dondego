@@ -31,10 +31,8 @@ const PUBLIC_EVENT_SELECT = {
   ticketTypes: { where: PUBLIC_TICKET_TYPES },
 } as const;
 
-export async function GET(
-  _req: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const event = await prisma.event.findUnique({
     where: { id: params.id },
     select: PUBLIC_EVENT_SELECT,

@@ -138,7 +138,7 @@ describe('the checkout result', () => {
   it('confirms the order in the chosen language', async () => {
     cookie.locale = 'es';
     const spanish = renderToStaticMarkup(
-      await CheckoutResultPage({ searchParams: { order: 'ord-1' } })
+      await CheckoutResultPage({ searchParams: Promise.resolve({ order: 'ord-1' }) })
     );
     expect(spanish).toContain(es.checkout.paidTitle);
     expect(spanish).toContain('2 entradas');
@@ -146,7 +146,7 @@ describe('the checkout result', () => {
 
     cookie.locale = 'en';
     const english = renderToStaticMarkup(
-      await CheckoutResultPage({ searchParams: { order: 'ord-1' } })
+      await CheckoutResultPage({ searchParams: Promise.resolve({ order: 'ord-1' }) })
     );
     expect(english).toContain(en.checkout.paidTitle);
     expect(english).toContain('2 tickets');
@@ -156,12 +156,12 @@ describe('the checkout result', () => {
 describe('the email confirmation page', () => {
   it('asks for the link in the chosen language', async () => {
     cookie.locale = 'es';
-    expect(renderToStaticMarkup(await VerifyEmailPage({ searchParams: {} }))).toContain(
+    expect(renderToStaticMarkup(await VerifyEmailPage({ searchParams: Promise.resolve({}) }))).toContain(
       es.verifyEmail.missingBody
     );
 
     cookie.locale = 'en';
-    expect(renderToStaticMarkup(await VerifyEmailPage({ searchParams: {} }))).toContain(
+    expect(renderToStaticMarkup(await VerifyEmailPage({ searchParams: Promise.resolve({}) }))).toContain(
       en.verifyEmail.missingBody
     );
   });

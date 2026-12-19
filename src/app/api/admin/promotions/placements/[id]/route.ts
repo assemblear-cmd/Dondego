@@ -8,7 +8,8 @@ import { revalidateListings } from '@/lib/data/cache';
 // deleting keeps the record; CANCELLED is not a blocking status, so the slot
 // is bookable again straight away.
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     await requireAdmin();
 

@@ -4,15 +4,16 @@ import { AuthForm } from '@/components/auth/AuthForm';
 import { getDictionary } from '@/i18n/config';
 import { getLocale } from '@/i18n/getLocale';
 
-export function generateMetadata(): Metadata {
-  return { title: getDictionary(getLocale()).nav.login };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: getDictionary(await getLocale()).nav.login };
 }
 
-export default function LoginPage() {
+export default async function LoginPage() {
+  const copy = getDictionary(await getLocale()).auth;
   return (
     <section className="min-h-[calc(100vh-4rem)] bg-surface py-12 flex items-center">
       <Suspense>
-        <AuthForm mode="login" copy={getDictionary(getLocale()).auth} />
+        <AuthForm mode="login" copy={copy} />
       </Suspense>
     </section>
   );

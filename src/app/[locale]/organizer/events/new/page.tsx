@@ -4,8 +4,8 @@ import { getOrganizerCopy } from '@/i18n/organizer';
 
 export const dynamic = 'force-dynamic';
 
-export default function NewOrganizerEventPage() {
-  const locale = getLocale();
+export default async function NewOrganizerEventPage() {
+  const locale = await getLocale();
   const t = getOrganizerCopy(locale);
 
   return (

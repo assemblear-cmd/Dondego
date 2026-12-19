@@ -10,9 +10,10 @@ import { getOrganizerCopy } from '@/i18n/organizer';
 
 export const dynamic = 'force-dynamic';
 
-export default async function OrganizerTicketsPage({ params }: { params: { id: string } }) {
+export default async function OrganizerTicketsPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = (await getCurrentUser())!;
-  const locale = getLocale();
+  const locale = await getLocale();
   const t = getOrganizerCopy(locale);
 
   const event = await prisma.event.findUnique({

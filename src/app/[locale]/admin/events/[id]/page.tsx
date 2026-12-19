@@ -24,9 +24,10 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export default async function AdminEventDetailPage({ params }: { params: { id: string } }) {
+export default async function AdminEventDetailPage(props: { params: Promise<{ id: string }> }) {
   await requireAdminPage();
 
+  const params = await props.params;
   const event = await prisma.event.findUnique({
     where: { id: params.id },
     include: {

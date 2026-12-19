@@ -44,7 +44,10 @@ describe('listingIndexing', () => {
 
 describe('the calendar', () => {
   const calendar = (searchParams: { vibe?: string; category?: string }, locale: 'es' | 'en' = 'es') =>
-    calendarMetadata({ params: { locale }, searchParams });
+    calendarMetadata({
+      params: Promise.resolve({ locale }),
+      searchParams: Promise.resolve(searchParams),
+    });
 
   it('is indexed whole, at its own address', async () => {
     const metadata = await calendar({});
@@ -100,7 +103,10 @@ describe('the calendar', () => {
 
 describe('the weekend', () => {
   const weekend = (searchParams: { category?: string }) =>
-    weekendMetadata({ params: { locale: 'es' }, searchParams });
+    weekendMetadata({
+      params: Promise.resolve({ locale: 'es' }),
+      searchParams: Promise.resolve(searchParams),
+    });
 
   it('is indexed whole', async () => {
     const metadata = await weekend({});
@@ -122,11 +128,16 @@ describe('the weekend', () => {
 });
 
 describe('the search', () => {
-  const search = (searchParams: Parameters<typeof eventsMetadata>[0]['searchParams']) =>
-    eventsMetadata({ params: { locale: 'es' }, searchParams });
+  const search = (
+    searchParams: Awaited<Parameters<typeof eventsMetadata>[0]['searchParams']>
+  ) =>
+    eventsMetadata({
+      params: Promise.resolve({ locale: 'es' }),
+      searchParams: Promise.resolve(searchParams),
+    });
 
-  it('is indexed as the catalogue when nothing is searched for', () => {
-    const metadata = search({});
+  it('is indexed as the catalogue when nothing is searched for', async () => {
+    const metadata = await search({});
 
     expect(metadata.alternates?.canonical).toBe('/events');
     expect(metadata.robots).toBeUndefined();
@@ -140,14 +151,14 @@ describe('the search', () => {
     ['a category', { category: 'concierto' }],
     // The slugs the curated menu still links with.
     ['a legacy category', { category: 'music' }],
-  ])('is not indexed once narrowed by %s', (_, searchParams) => {
-    const metadata = search(searchParams);
+  ])('is not indexed once narrowed by %s', async (_, searchParams) => {
+    const metadata = await search(searchParams);
 
     expect(metadata.robots).toEqual(NOINDEX);
     expect(metadata.alternates).toBeUndefined();
   });
 
-  it('treats a category it does not know as the whole catalogue', () => {
-    expect(search({ category: 'no-existe' }).alternates?.canonical).toBe('/events');
+  it('treats a category it does not know as the whole catalogue', async () => {
+    expect((await search({ category: 'no-existe' })).alternates?.canonical).toBe('/events');
   });
 });

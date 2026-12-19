@@ -28,9 +28,10 @@ function subNav(isFree: boolean, t: OrganizerCopy) {
   ];
 }
 
-export default async function OrganizerEventPage({ params }: { params: { id: string } }) {
+export default async function OrganizerEventPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = (await getCurrentUser())!;
-  const locale = getLocale();
+  const locale = await getLocale();
   const t = getOrganizerCopy(locale);
 
   const event = await prisma.event.findUnique({ where: { id: params.id } });

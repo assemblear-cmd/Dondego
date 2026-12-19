@@ -20,7 +20,7 @@ describe('admin event DELETE route', () => {
   });
 
   it('requires an admin and permanently deletes the requested event', async () => {
-    const response = await DELETE({} as NextRequest, { params: { id: 'evt_1' } });
+    const response = await DELETE({} as NextRequest, { params: Promise.resolve({ id: 'evt_1' }) });
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({ ok: true });
@@ -31,7 +31,7 @@ describe('admin event DELETE route', () => {
   it('does not delete when the caller is not an admin', async () => {
     requireAdmin.mockRejectedValueOnce(new ApiError(403, 'Admin access required.'));
 
-    const response = await DELETE({} as NextRequest, { params: { id: 'evt_1' } });
+    const response = await DELETE({} as NextRequest, { params: Promise.resolve({ id: 'evt_1' }) });
 
     expect(response.status).toBe(403);
     expect(permanentlyDeleteEvent).not.toHaveBeenCalled();
