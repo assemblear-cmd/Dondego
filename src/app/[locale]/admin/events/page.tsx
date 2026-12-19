@@ -6,6 +6,7 @@ import { Card, scrollStrip, scrollStripItem } from '@/components/ui';
 import { eventPlaceLabel } from '@/lib/event-display';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
 import { EventPosterThumb } from '@/components/organizer/EventPosterThumb';
+import { requireAdminPage } from '@/lib/admin/guard';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,6 +24,8 @@ export default async function AdminEventsPage({
 }: {
   searchParams: { filter?: string; status?: string };
 }) {
+  await requireAdminPage();
+
   const active =
     FILTERS.find((filter) => filter.key === (searchParams.filter ?? '')) ??
     (searchParams.status ? { key: 'status', label: searchParams.status, statuses: [searchParams.status as EventStatus] } : FILTERS[0]);

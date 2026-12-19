@@ -4,10 +4,13 @@ import { formatDateTime } from '@/lib/format';
 import { Card } from '@/components/ui';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
 import { TicketAdminActions } from '@/components/admin/TicketAdminActions';
+import { requireAdminPage } from '@/lib/admin/guard';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AdminTicketsPage() {
+  await requireAdminPage();
+
   const [orders, tickets] = await Promise.all([
     prisma.order.findMany({
       include: {

@@ -33,6 +33,16 @@ export function isObjectStoreConfigured(): boolean {
 }
 
 /**
+ * Where this site's own stored objects are served from, ending in a slash, or
+ * null when no store is configured. A URL that does not start with it was not
+ * issued by putPublicObject.
+ */
+export function publicObjectPrefix(): string | null {
+  const settings = config();
+  return settings ? `${settings.origin}/storage/v1/object/public/${settings.bucket}/` : null;
+}
+
+/**
  * Percent-encodes each path segment while keeping the separators, so a key like
  * `events/1763-поster.jpg` survives as a path rather than becoming one segment.
  */
