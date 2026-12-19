@@ -7,6 +7,13 @@ import { mobileCategoryCounts } from '@/lib/mobile/events';
 // desc with taxonomy order as tie-breaker. Clients render the server order
 // unchanged (product invariant).
 
+// It reads nothing from the request. Up to Next 14 that alone had it built once
+// and refreshed on the listings' window; from 15 a GET handler runs for every
+// request unless it says otherwise, so it says so.
+export const dynamic = 'force-static';
+// LISTING_REVALIDATE_SECONDS, written out: Next reads this without running the file.
+export const revalidate = 300;
+
 export async function GET() {
   try {
     const shows = await getUpcomingShows();

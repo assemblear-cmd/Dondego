@@ -10,7 +10,8 @@ import { deletionRequestActionSchema } from '@/lib/organizer/validation';
 // erased. Approving runs the same hard delete the admin event page offers, so
 // the request row goes with the event (its relation cascades) and there is
 // nothing left to point at. Declining keeps the row as the organizer's answer.
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const admin = await requireAdmin();
 

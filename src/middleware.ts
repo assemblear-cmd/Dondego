@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { PATHNAME_HEADER } from '@/lib/request-path';
-import { COOKIE_NAME } from '@/lib/auth';
+import { COOKIE_NAME } from '@/lib/session-cookie';
 import { LOCALE_COOKIE, defaultLocale, isLocale, locales } from '@/i18n/config';
 import { isEventCategory } from '@/lib/taxonomy';
 

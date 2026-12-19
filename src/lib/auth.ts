@@ -2,8 +2,7 @@ import { cookies, headers } from 'next/headers';
 import bcrypt from 'bcryptjs';
 import { SignJWT, jwtVerify } from 'jose';
 import { authSecret } from '@/lib/secret';
-
-export const COOKIE_NAME = 'afisha_token';
+import { COOKIE_NAME } from '@/lib/session-cookie';
 
 // "visitor" is the customer role. "admin" accounts are created by seed or
 // directly in the DB — registration never accepts the admin role.
@@ -65,15 +64,15 @@ export function bearerToken(headerValue: string | null | undefined): string | nu
 // the cookie carries); the web keeps using the httpOnly cookie. The header
 // wins when both are present.
 export async function getCurrentUser(): Promise<SessionUser | null> {
-  const fromHeader = bearerToken(headers().get('authorization'));
+  const fromHeader = bearerToken((await headers()).get('authorization'));
   if (fromHeader) return verifyToken(fromHeader);
-  const value = cookies().get(COOKIE_NAME)?.value;
+  const value = (await cookies()).get(COOKIE_NAME)?.value;
   if (!value) return null;
   return verifyToken(value);
 }
 
-export function setAuthCookie(token: string): void {
-  cookies().set(COOKIE_NAME, token, {
+export async function setAuthCookie(token: string): Promise<void> {
+  (await cookies()).set(COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
@@ -82,8 +81,8 @@ export function setAuthCookie(token: string): void {
   });
 }
 
-export function clearAuthCookie(): void {
-  cookies().set(COOKIE_NAME, '', {
+export async function clearAuthCookie(): Promise<void> {
+  (await cookies()).set(COOKIE_NAME, '', {
     httpOnly: true,
     path: '/',
     maxAge: 0,

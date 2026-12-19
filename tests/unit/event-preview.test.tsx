@@ -68,7 +68,7 @@ beforeEach(() => {
 describe('the draft preview', () => {
   it('shows the visitor’s page, not the owner’s, for an unpublished event', async () => {
     stubEvent('DRAFT');
-    const html = renderToStaticMarkup(await EventPreviewPage({ params: { id: 'evt-1' } }));
+    const html = renderToStaticMarkup(await EventPreviewPage({ params: Promise.resolve({ id: 'evt-1' }) }));
 
     // The bar says what this is and how to get back.
     expect(html).toContain('Vista previa');
@@ -85,7 +85,7 @@ describe('the draft preview', () => {
 
   it('draws the buy widget without letting the organizer order from it', async () => {
     stubEvent('DRAFT');
-    const html = renderToStaticMarkup(await EventPreviewPage({ params: { id: 'evt-1' } }));
+    const html = renderToStaticMarkup(await EventPreviewPage({ params: Promise.resolve({ id: 'evt-1' }) }));
 
     expect(html).toContain('Obtener entradas gratis');
     expect(html).toContain('pointer-events-none');
@@ -96,7 +96,7 @@ describe('the draft preview', () => {
 
   it('is the outsider view even once the event is live', async () => {
     stubEvent('PUBLISHED');
-    const html = renderToStaticMarkup(await EventPreviewPage({ params: { id: 'evt-1' } }));
+    const html = renderToStaticMarkup(await EventPreviewPage({ params: Promise.resolve({ id: 'evt-1' }) }));
 
     expect(html).toContain('Publicado');
     expect(html).toContain('Obtener entradas gratis');
@@ -107,14 +107,14 @@ describe('the draft preview', () => {
     session.user = { id: 'someone-else', name: 'Beto', email: 'b@example.com', role: 'organizer' };
     stubEvent('DRAFT');
 
-    await expect(EventPreviewPage({ params: { id: 'evt-1' } })).rejects.toThrow('NEXT_NOT_FOUND');
+    await expect(EventPreviewPage({ params: Promise.resolve({ id: 'evt-1' }) })).rejects.toThrow('NEXT_NOT_FOUND');
   });
 
   it('sends a signed-out visitor to log in first', async () => {
     session.user = null;
     stubEvent('DRAFT');
 
-    await expect(EventPreviewPage({ params: { id: 'evt-1' } })).rejects.toThrow(
+    await expect(EventPreviewPage({ params: Promise.resolve({ id: 'evt-1' }) })).rejects.toThrow(
       'NEXT_REDIRECT:/login?redirect=%2Fevents%2Fevt-1%2Fpreview'
     );
   });
@@ -123,14 +123,14 @@ describe('the draft preview', () => {
     session.user = { id: 'admin-1', name: 'Mod', email: 'mod@example.com', role: 'admin' };
     stubEvent('DRAFT');
 
-    const html = renderToStaticMarkup(await EventPreviewPage({ params: { id: 'evt-1' } }));
+    const html = renderToStaticMarkup(await EventPreviewPage({ params: Promise.resolve({ id: 'evt-1' }) }));
     expect(html).toContain('Noche de jazz');
   });
 
   it('keeps the draft itself off the public URL', async () => {
     stubEvent('DRAFT');
 
-    await expect(EventPage({ params: { id: 'evt-1', locale: 'es' } })).rejects.toThrow(
+    await expect(EventPage({ params: Promise.resolve({ id: 'evt-1', locale: 'es' }) })).rejects.toThrow(
       'NEXT_NOT_FOUND'
     );
   });

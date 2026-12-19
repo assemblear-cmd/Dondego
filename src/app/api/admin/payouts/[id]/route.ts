@@ -8,7 +8,8 @@ import { postPayoutPaid, postPayoutRelease } from '@/lib/finance/ledger';
 // Admin payout moderation: approve / reject / mark as paid (manual transfer).
 // TODO: Stripe Connect automated payouts as a future extension.
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const admin = await requireAdmin();
 

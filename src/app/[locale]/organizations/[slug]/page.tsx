@@ -7,7 +7,6 @@ import { EventGrid } from '@/components/events/EventGrid';
 import { getOrganizerCopy } from '@/i18n/organizer';
 import type { Locale } from '@/i18n/config';
 import { localeAlternates } from '@/lib/seo';
-import { LISTING_REVALIDATE_SECONDS } from '@/lib/data/cache';
 
 // The public organization page: who they are, and everything they have
 // published. Only a VERIFIED page shows the blue check — an application that is
@@ -15,13 +14,15 @@ import { LISTING_REVALIDATE_SECONDS } from '@/lib/data/cache';
 
 // Rendered once per language and served from the edge: the locale comes from
 // the path segment, so nothing here reads a cookie.
-export const revalidate = LISTING_REVALIDATE_SECONDS;
+// LISTING_REVALIDATE_SECONDS, written out: Next reads this without running the file.
+export const revalidate = 300;
 
 interface OrganizationPageProps {
-  params: { slug: string; locale: Locale };
+  params: Promise<{ slug: string; locale: Locale }>;
 }
 
-export async function generateMetadata({ params }: OrganizationPageProps): Promise<Metadata> {
+export async function generateMetadata(props: OrganizationPageProps): Promise<Metadata> {
+  const params = await props.params;
   const organization = await prisma.organization.findUnique({
     where: { slug: params.slug },
     select: { name: true, description: true },
@@ -34,7 +35,8 @@ export async function generateMetadata({ params }: OrganizationPageProps): Promi
   };
 }
 
-export default async function OrganizationPage({ params }: OrganizationPageProps) {
+export default async function OrganizationPage(props: OrganizationPageProps) {
+  const params = await props.params;
   const locale = params.locale;
   const t = getOrganizerCopy(locale).organization;
 

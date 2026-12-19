@@ -12,7 +12,8 @@ function parseOptionalDate(value: string | undefined, label: string): Date | nul
   return date;
 }
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const user = await requireOrganizer();
 

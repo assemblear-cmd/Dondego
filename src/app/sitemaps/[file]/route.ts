@@ -65,7 +65,8 @@ async function sectionEntries(section: SitemapSection, now: Date) {
   return sitemapSections({ now, events, shows, places, comunas })[section];
 }
 
-export async function GET(_request: Request, { params }: { params: { file: string } }) {
+export async function GET(_request: Request, props: { params: Promise<{ file: string }> }) {
+  const params = await props.params;
   const section = sitemapSectionFromFile(params.file);
   if (!section) return new Response('Not found', { status: 404 });
 

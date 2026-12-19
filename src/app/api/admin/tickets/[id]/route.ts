@@ -7,7 +7,8 @@ import { ticketAdminActionSchema } from '@/lib/organizer/validation';
 // Admin ticket controls: invalidate (fraud/abuse) or cancel a ticket. Both
 // make the QR scan fail from that moment on.
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     await requireAdmin();
 

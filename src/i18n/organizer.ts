@@ -8,7 +8,7 @@ import { eventStatusLabel } from '@/lib/event-status';
 // own namespace. The shape mirrors a dictionary namespace and can be folded in
 // later.
 //
-// Server Components read it with getOrganizerCopy(getLocale()); Client
+// Server Components read it with getOrganizerCopy(await getLocale()); Client
 // Components take the resolved `locale` as a prop and call it themselves, so
 // nothing has to serialize the whole object across the boundary.
 

@@ -9,7 +9,8 @@ import { promoItemActionSchema } from '@/lib/organizer/validation';
 // services): approve / reject / mark fulfilled. Approving a tile placement
 // makes it LIVE immediately if its window has already started.
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     await requireAdmin();
 

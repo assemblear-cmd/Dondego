@@ -10,7 +10,8 @@ import { statusAfterDecision } from '@/lib/organizations/verification';
 // denormalized status in one transaction, so a page can never end up VERIFIED
 // with no approved application behind it.
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const admin = await requireAdmin();
 

@@ -9,7 +9,8 @@ import { eventDeletionRequestSchema } from '@/lib/organizer/validation';
 // files a request for an admin to approve, because deleting it would erase
 // financial history. The response says which of the two happened so the button
 // can report it.
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const user = await requireOrganizer();
     const event = await requireEventOwnership(params.id, user);

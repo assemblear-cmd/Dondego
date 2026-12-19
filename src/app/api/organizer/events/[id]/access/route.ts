@@ -7,7 +7,8 @@ import { scannerGrantSchema } from '@/lib/organizer/validation';
 // Grants event-level scanner access by email. If the email has no account
 // yet, the grant stays INVITED and is linked to the user on first scan.
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const user = await requireOrganizer();
     const event = await requireEventOwnership(params.id, user);

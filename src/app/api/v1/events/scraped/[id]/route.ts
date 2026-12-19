@@ -8,7 +8,8 @@ import { renderableCoverImage } from '@/lib/cover-image';
 // browser/custom tab); scraped events never enter DondeGO checkout, so this
 // response carries no ticket types. Accepts raw cuid or "show_<id>" wire id.
 
-export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const id = params.id.startsWith('show_') ? params.id.slice('show_'.length) : params.id;
 

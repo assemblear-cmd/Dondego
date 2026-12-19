@@ -7,7 +7,8 @@ import { isPubliclyVisible } from '@/lib/mobile/events';
 // rule (PUBLISHED + isPublished only) and adds mobile-friendly ticket type
 // availability. Accepts both the raw cuid and the "event_<id>" wire id.
 
-export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const id = params.id.startsWith('event_') ? params.id.slice('event_'.length) : params.id;
 

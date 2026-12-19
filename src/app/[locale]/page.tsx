@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { HomeFeed } from '@/components/home/HomeFeed';
-import { LISTING_REVALIDATE_SECONDS } from '@/lib/data/cache';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { getDictionary, type Locale } from '@/i18n/config';
 import { localeAlternates } from '@/lib/seo';
@@ -15,15 +14,20 @@ import { webSiteJsonLd } from '@/lib/structured-data';
 //
 // The catalogue behind it is rewritten by a daily cron, so the page is rebuilt
 // on the same window the listing cache already uses.
-export const revalidate = LISTING_REVALIDATE_SECONDS;
+// LISTING_REVALIDATE_SECONDS, written out: Next reads this without running the file.
+export const revalidate = 300;
 
 // The title and description come from the layout; only the address is the
 // homepage's own.
-export function generateMetadata({ params }: { params: { locale: Locale } }): Metadata {
+export async function generateMetadata(props: {
+  params: Promise<{ locale: Locale }>;
+}): Promise<Metadata> {
+  const params = await props.params;
   return { alternates: localeAlternates('/', params.locale) };
 }
 
-export default async function HomePage({ params }: { params: { locale: Locale } }) {
+export default async function HomePage(props: { params: Promise<{ locale: Locale }> }) {
+  const params = await props.params;
   return (
     <>
       {/* Only here, not on the signed-in edition: that one is never indexed. */}

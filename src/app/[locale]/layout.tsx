@@ -4,12 +4,12 @@ import { Inter, PT_Serif } from 'next/font/google';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { siteUrl } from '@/lib/seo';
-import { getDictionary, locales, type Locale } from '@/i18n/config';
+import { defaultLocale, getDictionary, isLocale, locales, type Locale } from '@/i18n/config';
 
 // The tab title and the description are interface too, so they follow the
 // visitor's language. A crawler sends no cookie and keeps getting the Spanish
 // default, which is what the canonical pages are indexed as.
-type LocaleParams = { params: { locale: Locale } };
+type LocaleParams = { params: Promise<{ locale: Locale }> };
 
 // Which language variants to build ahead of time — and whether to build any.
 //
@@ -32,7 +32,8 @@ export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
 }
 
-export function generateMetadata({ params }: LocaleParams): Metadata {
+export async function generateMetadata(props: LocaleParams): Promise<Metadata> {
+  const params = await props.params;
   const t = getDictionary(params.locale).meta;
   return {
     // Resolves canonical and Open Graph URLs against the deployed origin, which
@@ -97,14 +98,21 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
 })(window,document,'script','dataLayer','${googleTagManagerId}');`;
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
   params,
-}: LocaleParams & { children: React.ReactNode }) {
+}: {
+  children: React.ReactNode;
+  // A plain string, not LocaleParams: that is how Next types a dynamic segment,
+  // and from 15.5 the build checks a layout's props against it.
+  params: Promise<{ locale: string }>;
+}) {
   // Content is served in the visitor's locale (Spanish by default), so the
   // document language has to follow it — otherwise Google offers to translate
-  // the Spanish result for Spanish readers.
-  const locale = params.locale;
+  // the Spanish result for Spanish readers. Anything that is not a language
+  // reads as the default, which is how getDictionary already treats it.
+  const { locale: segment } = await params;
+  const locale = isLocale(segment) ? segment : defaultLocale;
 
   return (
     <html

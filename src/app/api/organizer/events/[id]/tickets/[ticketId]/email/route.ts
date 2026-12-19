@@ -8,8 +8,9 @@ import { consumeRateLimit, tooManyRequests } from '@/lib/rate-limit';
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { id: string; ticketId: string } }
+  props: { params: Promise<{ id: string; ticketId: string }> }
 ) {
+  const params = await props.params;
   try {
     const user = await requireOrganizer();
     const limit = consumeRateLimit('organizer_ticket_user', user.id);
