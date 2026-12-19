@@ -293,3 +293,42 @@ export function filmDays(
 export function hasMappableCinema(days: readonly FilmDay[]): boolean {
   return days.some((day) => day.cinemas.some((cinema) => cinema.lat != null && cinema.lng != null));
 }
+
+/**
+ * The sources that store a film as one row per day covering many cinemas, in
+ * the order their row is preferred: the chain read directly first, the
+ * directory after it. A single-screen house is not here — its row is one
+ * screening at one address, which is a listing of its own.
+ */
+export const FILM_DAY_SOURCES: readonly string[] = ['cinemark-chile', 'vamos-al-cine'];
+
+/**
+ * One tile for a film on a day.
+ *
+ * A film at several chains is stored once per source, so a day's listing
+ * showed the same poster twice. The film's page already answers for every
+ * cinema (filmDays), whichever row opens it, so a listing keeps one: the
+ * preferred source's. Order is otherwise untouched, and anything that is not
+ * a film-day row passes straight through.
+ */
+export function oneTilePerFilm<
+  T extends { filmKey?: string | null; startsAt: Date | null; theater: { slug?: string | null } },
+>(rows: readonly T[]): T[] {
+  const rank = (row: T) => FILM_DAY_SOURCES.indexOf(row.theater.slug ?? '');
+  const best = new Map<string, T>();
+  const keyOf = (row: T) =>
+    row.filmKey && row.startsAt && rank(row) >= 0
+      ? `${row.filmKey}|${programmeDay(row.startsAt.getTime()).day}`
+      : null;
+
+  for (const row of rows) {
+    const key = keyOf(row);
+    if (!key) continue;
+    const held = best.get(key);
+    if (!held || rank(row) < rank(held)) best.set(key, row);
+  }
+  return rows.filter((row) => {
+    const key = keyOf(row);
+    return !key || best.get(key) === row;
+  });
+}

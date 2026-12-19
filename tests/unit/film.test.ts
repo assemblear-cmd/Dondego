@@ -301,3 +301,43 @@ describe('vamosShows', () => {
     expect(reina.sessions[0].url).toContain('cinepolis.com/cl/horarios');
   });
 });
+
+// ---- One tile per film ----------------------------------------------------------
+
+import { oneTilePerFilm } from '@/lib/film';
+
+describe('oneTilePerFilm', () => {
+  const row = (id: string, slug: string, film: string | null, day: number, hour: number) => ({
+    id,
+    filmKey: film,
+    startsAt: new Date(at(day, hour)),
+    theater: { slug },
+  });
+  const rows = [
+    row('directory-18', 'vamos-al-cine', 'duna-parte-3', 18, 11),
+    row('concert', 'puntoticket', null, 18, 12),
+    row('cinemark-18', 'cinemark-chile', 'duna-parte-3', 18, 13),
+    row('normandie', 'cine-arte-normandie', 'duna-parte-3', 18, 19),
+    row('directory-only', 'vamos-al-cine', 'oldboy', 18, 20),
+    row('directory-19', 'vamos-al-cine', 'duna-parte-3', 19, 11),
+    row('cinemark-19', 'cinemark-chile', 'duna-parte-3', 19, 13),
+  ];
+
+  it('keeps the chain read directly and drops the directory’s copy of the same day', () => {
+    expect(oneTilePerFilm(rows).map((r) => r.id)).toEqual([
+      'concert',
+      'cinemark-18',
+      'normandie',
+      'directory-only',
+      'cinemark-19',
+    ]);
+  });
+
+  it('files a session after midnight with the evening it belongs to', () => {
+    const late = [
+      row('cinemark-late', 'cinemark-chile', 'duna-parte-3', 19, 0),
+      row('directory-18', 'vamos-al-cine', 'duna-parte-3', 18, 22),
+    ];
+    expect(oneTilePerFilm(late).map((r) => r.id)).toEqual(['cinemark-late']);
+  });
+});

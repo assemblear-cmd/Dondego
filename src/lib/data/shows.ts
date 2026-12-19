@@ -18,6 +18,7 @@ import { eventOrganizer } from '@/lib/event-organizer';
 import { renderableCoverImage } from '@/lib/cover-image';
 import { sourcePriceIsFree } from '@/lib/money';
 import { searchTerms } from '@/lib/search-text';
+import { oneTilePerFilm } from '@/lib/film';
 
 const CALENDAR_LOOKAHEAD_DAYS = 31;
 
@@ -317,6 +318,7 @@ async function loadUpcomingShows() {
         currency: true,
         sourceUrl: true,
         imageUrl: true,
+        filmKey: true,
         theater: {
           select: {
             name: true,
@@ -334,7 +336,7 @@ async function loadUpcomingShows() {
     getPublishedOrganizerEvents({ startsAtGte: now, take: 200 }),
   ]);
 
-  return [...shows.map(scrapedShowToListedShow), ...organizerEvents].sort(sortListedShows).slice(0, 200);
+  return [...oneTilePerFilm(shows).map(scrapedShowToListedShow), ...organizerEvents].sort(sortListedShows).slice(0, 200);
 }
 
 export const getUpcomingShows = cachedListing('upcoming-shows', loadUpcomingShows);
@@ -425,6 +427,7 @@ async function loadCalendarShows(category?: EventCategory) {
         currency: true,
         sourceUrl: true,
         imageUrl: true,
+        filmKey: true,
         theater: {
           select: {
             name: true,
@@ -442,7 +445,7 @@ async function loadCalendarShows(category?: EventCategory) {
     getPublishedOrganizerEvents({ startsAtGte: now, startsAtLt: horizon, category, take: 300 }),
   ]);
 
-  return filterListedShows([...shows.map(scrapedShowToListedShow), ...organizerEvents].sort(sortListedShows), category).slice(0, 300);
+  return filterListedShows([...oneTilePerFilm(shows).map(scrapedShowToListedShow), ...organizerEvents].sort(sortListedShows), category).slice(0, 300);
 }
 
 export const getCalendarShows = cachedListing('calendar-shows', loadCalendarShows);
@@ -476,6 +479,7 @@ async function loadWeekendShows(category?: EventCategory) {
         currency: true,
         sourceUrl: true,
         imageUrl: true,
+        filmKey: true,
         theater: {
           select: {
             name: true,
@@ -498,7 +502,7 @@ async function loadWeekendShows(category?: EventCategory) {
     }),
   ]);
 
-  return filterListedShows([...shows.map(scrapedShowToListedShow), ...organizerEvents].sort(sortListedShows), category).slice(0, 120);
+  return filterListedShows([...oneTilePerFilm(shows).map(scrapedShowToListedShow), ...organizerEvents].sort(sortListedShows), category).slice(0, 120);
 }
 
 export const getWeekendShows = cachedListing('weekend-shows', loadWeekendShows);
@@ -526,6 +530,7 @@ async function loadShowsForDate(dateKey: string, category?: EventCategory) {
         currency: true,
         sourceUrl: true,
         imageUrl: true,
+        filmKey: true,
         theater: {
           select: {
             name: true,
@@ -549,7 +554,7 @@ async function loadShowsForDate(dateKey: string, category?: EventCategory) {
   ]);
 
   const rankById = new Map(shows.map((show) => [show.id, dayMosaicRank(show, range)]));
-  const listed = [...shows.map(scrapedShowToListedShow), ...organizerEvents];
+  const listed = [...oneTilePerFilm(shows).map(scrapedShowToListedShow), ...organizerEvents];
 
   return filterListedShows(
     listed.sort((a, b) => {
@@ -651,6 +656,7 @@ async function loadListedShows(params: ShowSearchParams): Promise<ListedShow[]> 
         currency: true,
         sourceUrl: true,
         imageUrl: true,
+        filmKey: true,
         theater: {
           select: {
             name: true,
@@ -676,7 +682,7 @@ async function loadListedShows(params: ShowSearchParams): Promise<ListedShow[]> 
   ]);
 
   return filterListedShows(
-    [...shows.map(scrapedShowToListedShow), ...organizerEvents].sort(sortListedShows),
+    [...oneTilePerFilm(shows).map(scrapedShowToListedShow), ...organizerEvents].sort(sortListedShows),
     params.category
   ).slice(0, SEARCH_RESULT_LIMIT);
 }
