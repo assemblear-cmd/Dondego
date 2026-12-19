@@ -1,3 +1,5 @@
+import { NEXT_PATCH_ID } from './scripts/patch-next.mjs';
+
 // Baseline security headers applied to every response. These are safe defaults
 // that do not restrict scripts (so Next.js hydration and the inline theme-init
 // script keep working); a full script-src CSP with nonces is a follow-up. The
@@ -44,6 +46,18 @@ const nextConfig = {
     return {
       afterFiles: [{ source: '/:file([^/]*\\.[^/]*)/:rest*', destination: '/es/-' }],
     };
+  },
+  // scripts/patch-next.mjs edits a file inside node_modules, and webpack's
+  // persistent cache takes everything there to be unchanged for as long as the
+  // package's version is. A build made after the patch was added, changed or
+  // removed would reuse pages compiled before it and silently ship the old
+  // behaviour. Naming the patch in the cache's version makes that build start
+  // clean.
+  webpack(config) {
+    if (config.cache && typeof config.cache === 'object') {
+      config.cache.version = `${config.cache.version}|${NEXT_PATCH_ID}`;
+    }
+    return config;
   },
 };
 

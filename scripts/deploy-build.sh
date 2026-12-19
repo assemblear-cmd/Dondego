@@ -28,4 +28,10 @@ if [ "$run_migrations" = yes ]; then
 fi
 
 prisma generate
+
+# Next 15.5 does not cache a page reached through the middleware's rewrite, which
+# is every public address of the on-demand listing pages. The script makes the
+# one-line fix Next 16 made, and fails the build if it cannot.
+node scripts/patch-next.mjs
+
 next build
