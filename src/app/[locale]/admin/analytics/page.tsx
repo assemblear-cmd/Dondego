@@ -326,13 +326,12 @@ function Report({ report, propertyId }: { report: AnalyticsReport; propertyId: s
   );
 }
 
-export default async function AdminAnalyticsPage({
-  searchParams,
-}: {
-  searchParams: { days?: string | string[] };
+export default async function AdminAnalyticsPage(props: {
+  searchParams: Promise<{ days?: string | string[] }>;
 }) {
   await requireAdminPage();
 
+  const searchParams = await props.searchParams;
   const days = parsePeriod(searchParams.days);
   const result = await loadAnalytics(days);
 
