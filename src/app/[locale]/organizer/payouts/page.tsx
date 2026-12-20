@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function OrganizerPayoutsPage() {
   const user = (await getCurrentUser())!;
-  const locale = getLocale();
+  const locale = await getLocale();
   const t = getOrganizerCopy(locale);
 
   const balances = await organizerBalances(user.id);

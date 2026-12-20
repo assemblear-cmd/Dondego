@@ -22,7 +22,9 @@ vi.mock('@/lib/prisma', () => ({
 import { POST } from '@/app/api/organizer/events/[id]/access/route';
 
 const invite = (email: string) =>
-  POST({ json: async () => ({ email }) } as unknown as NextRequest, { params: { id: 'evt_1' } });
+  POST({ json: async () => ({ email }) } as unknown as NextRequest, {
+    params: Promise.resolve({ id: 'evt_1' }),
+  });
 
 describe('scanner access grant', () => {
   beforeEach(() => {

@@ -6,7 +6,8 @@ import { requireOrganizer, requireEventOwnership } from '@/lib/authz';
 // Revokes a scanner-access grant. Revoked staff lose scanning immediately —
 // the scan endpoint re-checks the grant on every request.
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const user = await requireOrganizer();
 

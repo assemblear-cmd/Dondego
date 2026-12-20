@@ -8,7 +8,8 @@ import { scannerGrantSchema } from '@/lib/organizer/validation';
 // yet — or has one that never confirmed the address — the grant stays INVITED
 // and is linked to the user on first scan.
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const user = await requireOrganizer();
     const event = await requireEventOwnership(params.id, user);

@@ -10,7 +10,8 @@ import { consumeRateLimit, tooManyRequests } from '@/lib/rate-limit';
 // zero-total order keeps generated tickets inside the existing order/ticket
 // schema, scanner, attendee list, and inventory accounting without pretending
 // a paid sale happened or posting a finance-ledger entry.
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const user = await requireOrganizer();
     const limit = consumeRateLimit('organizer_ticket_user', user.id);

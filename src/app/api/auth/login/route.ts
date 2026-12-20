@@ -43,7 +43,7 @@ export async function POST(req: Request) {
   resetRateLimit('login_email', email.toLowerCase());
 
   const token = await signToken({ id: user.id, email: user.email, name: user.name, role: user.role as 'visitor' | 'organizer' });
-  setAuthCookie(token);
+  await setAuthCookie(token);
 
   return NextResponse.json({
     user: { id: user.id, email: user.email, name: user.name, role: user.role },

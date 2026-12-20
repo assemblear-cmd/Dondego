@@ -20,7 +20,9 @@ import { fill } from '@/i18n/fill';
 // cookie, which is what keeps the shared header out of the dynamic path.
 export const dynamic = 'force-dynamic';
 
-export function generateMetadata({ params, searchParams }: EventsPageProps): Metadata {
+export async function generateMetadata(props: EventsPageProps): Promise<Metadata> {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { query, city, date, period } = searchParams;
   return {
     title: getDictionary(params.locale).events.metaTitle,
@@ -34,18 +36,21 @@ export function generateMetadata({ params, searchParams }: EventsPageProps): Met
 }
 
 interface EventsPageProps {
-  params: { locale: Locale };
-  searchParams: {
+  params: Promise<{ locale: Locale }>;
+  searchParams: Promise<{
     query?: string;
     city?: string;
     category?: string;
     date?: string;
     period?: string;
-  };
+  }>;
 }
 
 /** The current search with one filter swapped — how the category strip links. */
-function searchHref(searchParams: EventsPageProps['searchParams'], category?: string): string {
+function searchHref(
+  searchParams: Awaited<EventsPageProps['searchParams']>,
+  category?: string
+): string {
   const params = new URLSearchParams();
   const { query, city, date, period } = searchParams;
   if (query) params.set('query', query);
@@ -57,7 +62,9 @@ function searchHref(searchParams: EventsPageProps['searchParams'], category?: st
   return search ? `/events?${search}` : '/events';
 }
 
-export default async function EventsPage({ params, searchParams }: EventsPageProps) {
+export default async function EventsPage(props: EventsPageProps) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { query, city, date, period } = searchParams;
   const locale = params.locale;
   const t = getDictionary(locale).events;

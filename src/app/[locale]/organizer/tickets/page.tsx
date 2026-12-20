@@ -131,7 +131,7 @@ function EventTicketGroup({
 export default async function MyTicketsPage() {
   // The layout already sent logged-out visitors to /login.
   const user = (await getCurrentUser())!;
-  const locale = getLocale();
+  const locale = await getLocale();
   const t = getDictionary(locale).tickets;
 
   // Guest purchases are matched by address, so the list needs to know whether

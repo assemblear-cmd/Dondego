@@ -63,7 +63,7 @@ function stubEvent(status: string) {
 // The scanner lives in the console's Options menu, so reading it means
 // rendering the page for real and opening the menu.
 async function scannerRow(label: string) {
-  render(await OrganizerEventPage({ params: { id: 'evt-1' } }));
+  render(await OrganizerEventPage({ params: Promise.resolve({ id: 'evt-1' }) }));
   fireEvent.click(screen.getByRole('button', { name: /Opciones|Options/ }));
   // The row's own label is its first text node — a locked row carries the
   // reason in a second one, and "Scanner access" is a different row entirely.

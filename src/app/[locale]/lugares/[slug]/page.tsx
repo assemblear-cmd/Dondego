@@ -6,7 +6,6 @@ import { JsonLd } from '@/components/seo/JsonLd';
 import { ShowTileGrid } from '@/components/shows/ShowTileGrid';
 import { getDictionary, type Locale } from '@/i18n/config';
 import { fill } from '@/i18n/fill';
-import { LISTING_REVALIDATE_SECONDS } from '@/lib/data/cache';
 import { getPlace, type ListedPlace } from '@/lib/data/places';
 import { listedShowHref } from '@/lib/event-href';
 import { HOME_CRUMB } from '@/lib/landing-copy';
@@ -19,13 +18,14 @@ import { breadcrumbJsonLd, itemListJsonLd } from '@/lib/structured-data';
 //
 // The slug is the whole input, so the page renders once per language and is
 // served from the cache like the other listings.
-export const revalidate = LISTING_REVALIDATE_SECONDS;
+// LISTING_REVALIDATE_SECONDS, written out: Next reads this without running the file.
+export const revalidate = 300;
 
 export function generateStaticParams() {
   return [];
 }
 
-type PlacePageProps = { params: { locale: Locale; slug: string } };
+type PlacePageProps = { params: Promise<{ locale: Locale; slug: string }> };
 
 /** How many listings the ItemList and the description draw on. */
 const ITEM_LIST_LIMIT = 30;
@@ -44,7 +44,8 @@ function description(place: ListedPlace, locale: Locale): string {
   });
 }
 
-export async function generateMetadata({ params }: PlacePageProps): Promise<Metadata> {
+export async function generateMetadata(props: PlacePageProps): Promise<Metadata> {
+  const params = await props.params;
   const place = await getPlace(params.slug);
   if (!place) return {};
 
@@ -65,7 +66,8 @@ export async function generateMetadata({ params }: PlacePageProps): Promise<Meta
   };
 }
 
-export default async function PlacePage({ params }: PlacePageProps) {
+export default async function PlacePage(props: PlacePageProps) {
+  const params = await props.params;
   const place = await getPlace(params.slug);
   if (!place) notFound();
 

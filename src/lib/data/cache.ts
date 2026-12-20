@@ -27,6 +27,11 @@ const perRequest: <Fn extends (...args: never[]) => unknown>(fn: Fn) => Fn =
 /**
  * How long a cached listing may be served before it is loaded again. Five
  * minutes turns a busy hour into ~12 reads per query instead of one per view.
+ *
+ * The pages and route handlers that are themselves kept for this long cannot
+ * import it: Next reads `export const revalidate` without running the file, and
+ * since 15 refuses anything there but a number. They carry the number, and
+ * tests/unit/listing-revalidate-rule.test.ts fails when one drifts from this.
  */
 export const LISTING_REVALIDATE_SECONDS = 300;
 

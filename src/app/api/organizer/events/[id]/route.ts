@@ -11,7 +11,8 @@ import { isEventEditable } from '@/lib/event-status';
 // Organizer edits are only allowed while the event is DRAFT or REJECTED;
 // anything after submission is admin territory.
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const user = await requireOrganizer();
     const event = await requireEventOwnership(params.id, user);
@@ -65,7 +66,8 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
 // Only events with no history can be deleted — see `eventHasHistory` for what
 // counts and why. Everything else is archived or cancelled instead.
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const user = await requireOrganizer();
     const event = await requireEventOwnership(params.id, user);

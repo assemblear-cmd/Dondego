@@ -36,10 +36,10 @@ const ITEM_LIST_LIMIT = 30;
 const LOCALE_TAGS: Record<string, string> = { es: 'es-CL', en: 'en-US' };
 
 type WeekendPageProps = {
-  params: { locale: Locale };
-  searchParams: {
+  params: Promise<{ locale: Locale }>;
+  searchParams: Promise<{
     category?: string;
-  };
+  }>;
 };
 
 function localeTag(locale: string): string {
@@ -61,10 +61,9 @@ function primaryCategory(show: WeekendShow): EventCategory {
   return show.categories.find(isEventCategory) ?? 'otros';
 }
 
-export async function generateMetadata({
-  params,
-  searchParams,
-}: WeekendPageProps): Promise<Metadata> {
+export async function generateMetadata(props: WeekendPageProps): Promise<Metadata> {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const weekend = weekendWindow();
   return {
     // With the dates in it: "panoramas fin de semana 19 al 20 de diciembre" is
@@ -81,7 +80,9 @@ export async function generateMetadata({
   };
 }
 
-export default async function WeekendPage({ params, searchParams }: WeekendPageProps) {
+export default async function WeekendPage(props: WeekendPageProps) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const locale = params.locale;
   const t = getDictionary(locale).weekend;
   const activeCategory = isEventCategory(searchParams.category) ? searchParams.category : undefined;

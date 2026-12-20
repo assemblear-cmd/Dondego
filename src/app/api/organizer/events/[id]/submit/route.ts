@@ -5,7 +5,8 @@ import { submitEventForReview } from '@/lib/organizer/publish';
 
 // Sends a DRAFT (or fixed-up REJECTED) event to admin moderation.
 
-export async function POST(_req: Request, { params }: { params: { id: string } }) {
+export async function POST(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const user = await requireOrganizer();
     const event = await requireEventOwnership(params.id, user);
