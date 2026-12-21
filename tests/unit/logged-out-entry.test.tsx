@@ -232,6 +232,7 @@ describe('mobile menu navigation', () => {
         accountCopy={{ login: 'Log in', myEvents: 'My events', dashboard: 'Dashboard' }}
         browseSections={[{ title: 'Ideas', items: [{ label: 'Tonight', href: '/calendario' }] }]}
         logoutLabel="Log out"
+        logoutEverywhereLabel="Sign out on all devices"
         locale="en"
         calendarLabel="Calendar"
         themeCopy={getDictionary('en').theme}

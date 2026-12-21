@@ -110,6 +110,7 @@ export async function Header({ locale }: { locale: Locale }) {
               accountCopy={{ login: t.login, myEvents: t.myEvents, dashboard: t.dashboard }}
               browseSections={browseSections}
               logoutLabel={t.logout}
+              logoutEverywhereLabel={t.logoutEverywhere}
               locale={locale}
               calendarLabel={t.calendar}
               themeCopy={getDictionary(locale).theme}

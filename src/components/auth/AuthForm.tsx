@@ -151,6 +151,15 @@ export function AuthForm({ mode, copy }: AuthFormProps) {
               />
             </Field>
 
+            {mode === 'login' && (
+              <Link
+                href="/forgot-password"
+                className="-mt-2 self-end text-sm font-medium text-coral hover:underline"
+              >
+                {copy.forgotPassword}
+              </Link>
+            )}
+
             <Button type="submit" size="lg" className="w-full mt-1" disabled={loading}>
               {loading
                 ? mode === 'login'

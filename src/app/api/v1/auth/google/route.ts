@@ -99,11 +99,15 @@ export async function POST(req: Request) {
     // chosen that password — and if it was not the person signing in now, they
     // would keep a working key to an account its real owner has just started
     // to use. From here on this account is entered through Google.
+    //
+    // A key they already used is a session, not just a password: raising the
+    // session version ends every token issued under the old password too.
     user = await prisma.user.update({
       where: { id: user.id },
       data: {
         emailVerifiedAt: new Date(),
         passwordHash: await hashPassword(randomBytes(32).toString('hex')),
+        sessionVersion: { increment: 1 },
       },
     });
   }
@@ -114,7 +118,7 @@ export async function POST(req: Request) {
     name: user.name,
     role: user.role as 'visitor' | 'organizer' | 'admin',
   };
-  const token = await signToken(sessionUser);
+  const token = await signToken(sessionUser, user.sessionVersion);
 
   return NextResponse.json({ token, user: sessionUser });
 }
