@@ -67,6 +67,15 @@ Do **not** reach for `prisma db push` here. The production schema has been
 under Prisma Migrate since 2026-08-17 and `migrate deploy` is what reproduces
 it; `db push` would desynchronize the migration history on a fresh database.
 
+On Supabase, `migrate deploy` also closes a door the provider leaves open. A
+new Supabase project grants every table in `public` to its Data API roles,
+`anon` and `authenticated`, with row level security off — and this site never
+uses that API. The migration `close_public_schema_to_api_roles` takes those
+grants away, for existing tables and for ones created later, and turns row
+level security on; nothing needs running by hand. To confirm it on a new
+project, its security advisor should report no "RLS disabled in public". On a
+Postgres without those two roles the migration does nothing.
+
 If you take Path B, still take the dump once the compute returns — it is the
 only copy of the accounts.
 
