@@ -1,7 +1,12 @@
 import { randomBytes, randomUUID } from 'crypto';
 import { mkdir, readFile, writeFile } from 'fs/promises';
 import path from 'path';
-import { isObjectStoreConfigured, putPublicObject } from '@/lib/storage/objectStore';
+import {
+  isObjectStoreConfigured,
+  putPrivateObject,
+  signPrivateObjectUrl,
+} from '@/lib/storage/objectStore';
+import { isVerificationDocumentPath } from '@/lib/organizations/validation';
 
 // Storage for blue-check supporting documents (an ID, a letter of authority).
 //
@@ -9,11 +14,10 @@ import { isObjectStoreConfigured, putPublicObject } from '@/lib/storage/objectSt
 // admin may ever see, so nothing here writes into `public/`. Locally the file
 // lands in private-uploads/ (git-ignored, not served by Next) and is streamed
 // back through an auth-gated route. No hosted filesystem survives a restart, so
-// the file goes to the object store under a random key; that bucket has no
-// per-request authorization, which means the URL is unguessable rather than
-// truly private — the gated route is still the only place it is ever handed
-// out, and it is never rendered into a page for anyone but the owner and
-// admins.
+// in production the file goes to the object store's private bucket, and the
+// row keeps the object's key, never a URL. The gated download route is the
+// only thing that turns that key into a link, and the link expires in a
+// minute.
 
 export const MAX_VERIFICATION_DOC_BYTES = 8 * 1024 * 1024;
 
@@ -52,12 +56,11 @@ export async function storeVerificationDocument(file: File): Promise<StoredDocum
   const displayName = sanitizeDocumentName(file.name || `document${extension}`);
 
   if (isObjectStoreConfigured()) {
-    // Vercel Blob appended a random suffix of its own. This token takes its
-    // place, so the key stays unguessable even to someone who learns the UUID
-    // from elsewhere.
+    // The random prefix keeps keys from colliding and from being enumerable,
+    // though the bucket would refuse a reader without the service key anyway.
     const key = `verification/${randomBytes(16).toString('hex')}-${filename}`;
-    const url = await putPublicObject(key, file, file.type);
-    return { path: `blob:${url}`, name: displayName, type: file.type };
+    await putPrivateObject(key, file, file.type);
+    return { path: `private:${key}`, name: displayName, type: file.type };
   }
 
   const bytes = Buffer.from(await file.arrayBuffer());
@@ -70,6 +73,9 @@ export type ResolvedDocument =
   | { kind: 'redirect'; url: string }
   | { kind: 'file'; bytes: Buffer };
 
+/** How long the link to a stored document stays valid once handed out. */
+export const DOCUMENT_LINK_SECONDS = 60;
+
 /**
  * Turns a stored handle back into something the download route can answer with.
  * Callers must have authorized the reader first — this resolves bytes, it
@@ -81,13 +87,20 @@ export type ResolvedDocument =
  * cannot walk out of it.
  */
 export async function resolveVerificationDocument(
-  documentPath: string
+  documentPath: string,
+  downloadName = 'document'
 ): Promise<ResolvedDocument | null> {
-  if (documentPath.startsWith('blob:')) {
-    return { kind: 'redirect', url: documentPath.slice('blob:'.length) };
-  }
+  // Anything that is not a handle this module issues — including the public
+  // URLs older uploads used to carry — resolves to nothing.
+  if (!isVerificationDocumentPath(documentPath)) return null;
 
-  if (!documentPath.startsWith('local:')) return null;
+  if (documentPath.startsWith('private:')) {
+    const url = await signPrivateObjectUrl(documentPath.slice('private:'.length), {
+      expiresInSec: DOCUMENT_LINK_SECONDS,
+      downloadName,
+    });
+    return url ? { kind: 'redirect', url } : null;
+  }
 
   const filename = documentPath.slice('local:'.length);
   const resolved = path.resolve(LOCAL_DOC_DIR, filename);
