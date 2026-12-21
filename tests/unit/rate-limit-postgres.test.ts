@@ -5,13 +5,13 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 // Runs the limiter's SQL against a real Postgres. It needs a throwaway local
 // database with the migrations applied:
 //
-//   RATE_LIMIT_TEST_DATABASE_URL=postgresql://…@localhost:5433/<empty db> \
+//   LOCAL_TEST_DATABASE_URL=postgresql://…@localhost:5433/<empty db> \
 //     npx vitest run tests/unit/rate-limit-postgres.test.ts
 //
 // Without that variable the suite is skipped; it refuses any host but this
 // machine, so it can never write to a shared database.
 
-const url = process.env.RATE_LIMIT_TEST_DATABASE_URL;
+const url = process.env.LOCAL_TEST_DATABASE_URL;
 const local = (() => {
   if (!url) return false;
   const host = new URL(url).hostname;

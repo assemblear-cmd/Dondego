@@ -201,7 +201,7 @@ otherwise make the suite order-dependent). **Never enable it in production.**
   platform rule and forged headers; and, against a mocked Prisma, that the
   Postgres store sends one upsert keyed by a hash and fails open.
 - `tests/unit/rate-limit-postgres.test.ts` runs the real SQL. It is skipped
-  unless `RATE_LIMIT_TEST_DATABASE_URL` points at a throwaway database on
+  unless `LOCAL_TEST_DATABASE_URL` points at a throwaway database on
   localhost with the migrations applied (`prisma migrate deploy`). It checks
   that two module instances share one budget, that 30 parallel requests get
   exactly 10 through, refill and backwards clocks, reset across instances, and
