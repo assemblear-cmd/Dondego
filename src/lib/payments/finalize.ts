@@ -57,15 +57,19 @@ async function releaseOrderInventory(tx: Prisma.TransactionClient, order: OrderW
   }
 }
 
+const PAYMENT_WITH_ORDERS = {
+  order: { include: { items: true, event: { select: { id: true, organizerId: true } } } },
+  promotionOrder: {
+    include: { items: { include: { placement: true, promoService: true } } },
+  },
+} satisfies Prisma.PaymentInclude;
+
+type PaymentWithOrders = Prisma.PaymentGetPayload<{ include: typeof PAYMENT_WITH_ORDERS }>;
+
 async function loadPaymentBySession(sessionId: string) {
   return prisma.payment.findUnique({
     where: { providerSessionId: sessionId },
-    include: {
-      order: { include: { items: true, event: { select: { id: true, organizerId: true } } } },
-      promotionOrder: {
-        include: { items: { include: { placement: true, promoService: true } } },
-      },
-    },
+    include: PAYMENT_WITH_ORDERS,
   });
 }
 
@@ -138,9 +142,27 @@ export async function handleSessionExpired(
 ) {
   const payment = await loadPaymentBySession(sessionId);
   if (!payment || payment.status !== 'PENDING') return;
+  await cancelPendingPayment(payment, paymentStatus);
+}
 
-  await prisma.$transaction(async (tx) => {
-    await tx.payment.update({ where: { id: payment.id }, data: { status: paymentStatus } });
+/**
+ * Cancels a payment that never completed, with its order, and frees the seats
+ * or tile slots the order was holding. Returns whether this call cancelled it.
+ *
+ * The payment only moves if it is still PENDING when the transaction reaches
+ * it, so a completion that lands at the same moment wins and nothing is freed
+ * twice.
+ */
+export async function cancelPendingPayment(
+  payment: PaymentWithOrders,
+  paymentStatus: 'CANCELLED' | 'FAILED' = 'CANCELLED'
+): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
+    const moved = await tx.payment.updateMany({
+      where: { id: payment.id, status: 'PENDING' },
+      data: { status: paymentStatus },
+    });
+    if (moved.count === 0) return false;
 
     if (payment.kind === 'TICKET_ORDER' && payment.order) {
       const cancelled = await tx.order.updateMany({
@@ -170,7 +192,13 @@ export async function handleSessionExpired(
         data: { status: 'EXPIRED' },
       });
     }
+    return true;
   });
+}
+
+/** Loads a payment with the orders cancelPendingPayment needs. */
+export async function loadPaymentForCancel(paymentId: string) {
+  return prisma.payment.findUnique({ where: { id: paymentId }, include: PAYMENT_WITH_ORDERS });
 }
 
 export type RefundResolution = {
