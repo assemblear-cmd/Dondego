@@ -1,6 +1,7 @@
 # Rate limiting
 
-Module: `src/lib/rate-limit.ts` · Tests: `tests/unit/rate-limit.test.ts`
+Module: `src/lib/rate-limit.ts` · Table: `RateLimitBucket` · Tests: `tests/unit/rate-limit.test.ts`,
+`tests/unit/rate-limit-postgres.test.ts`, `tests/unit/auth-and-email-limits.test.ts`
 
 This document explains the rate-limiting module added to protect abuse-prone
 API routes: what it does, the design decisions behind it, and how to extend or
@@ -28,7 +29,7 @@ be swapped for a distributed store later without touching the routes.
 A single function guards a route:
 
 ```ts
-const limit = consumeRateLimit('login_ip', clientIp(req.headers));
+const limit = await consumeRateLimit('login_ip', clientIp(req.headers));
 if (!limit.ok) return tooManyRequests(limit);
 ```
 
@@ -63,31 +64,53 @@ Why token bucket over a fixed window counter:
 - **Smooth recovery.** Legitimate users regain one request every
   `windowSec / limit` seconds instead of waiting for a hard window reset.
 
-### Storage: in-process Map
+### Storage: a Postgres table
 
-Counters live in a module-level `Map`. This is deliberate for the current
-single-region deployment:
+Buckets live in the `RateLimitBucket` table, so every serverless instance
+draws on the same budget. One request costs one statement:
 
-- **Zero dependencies / zero latency** — no Redis round-trip on the hot path.
-- **Good enough** — it stops scripted floods, which is the threat model.
+```sql
+INSERT INTO "RateLimitBucket" … VALUES (id, limit - 1, true, now)
+ON CONFLICT ("id") DO UPDATE SET
+  allowed = refilled >= 1,
+  tokens  = refilled - (1 if allowed),
+  updatedAtMs = GREATEST(updatedAtMs, now)
+RETURNING tokens, allowed
+```
 
-Accepted trade-off — **per-instance counting.** On serverless/multi-instance
-hosting each warm instance keeps its own Map, so the effective ceiling is
-`limit × instances`. That is fine for brute-force defence (the attacker cannot
-choose their instance and every instance still caps them) and is documented
-rather than hidden. When a global limit becomes necessary, replace the Map with
-a shared store — see [Replacing the store](#replacing-the-store).
+where `refilled` is the stored tokens plus the refill since `updatedAtMs`,
+capped at `limit`. Postgres locks the row for the upsert, so parallel requests
+are serialised and never take more than the burst (the Postgres test fires 30
+at once at a bucket of 10 and gets exactly 10 through).
 
-Memory is bounded two ways: a periodic sweep (every 60s, on access) drops
-buckets that have fully refilled, and a hard cap of 100k keys evicts oldest
-entries if the map ever balloons. Evicting a key only re-grants one burst, so
-eviction is safe under flood.
+- **Keys are not stored in clear.** The row id is the scope plus an HMAC of the
+  key under `AUTH_SECRET`, so the table holds no email or IP address.
+- **Rows clean themselves up.** About one take in 200 also deletes rows idle for
+  two days (every scope has fully refilled by then).
+- **Fails open.** If the store cannot be reached the request is allowed and an
+  error is logged: the guarded routes need the same database, and a limiter
+  that failed closed would turn a database hiccup into a site-wide lockout.
+- **Row level security** is on for the table with no policies; the site reaches
+  it as the table owner, and no other role can read or write it.
+
+Unit tests (`NODE_ENV=test`) and an app without `DATABASE_URL` use an
+in-process `Map` with the same semantics. `RATE_LIMIT_STORE=postgres|memory`
+overrides the choice. The Map is bounded by a periodic sweep and a 100k-key cap.
 
 ### Keys and scopes
 
 - **Per-IP** (`login_ip`, `register_ip`, `google_ip`, `checkout_ip`) for
-  unauthenticated or guest routes. `clientIp` reads the first entry of
-  `x-forwarded-for`, then `x-real-ip`, then `"unknown"`.
+  unauthenticated or guest routes. `clientIp` reads only what the hosting
+  platform vouches for:
+  - `TRUSTED_IP_HEADER`, when set, names the one header to read (for example
+    `true-client-ip` behind Cloudflare);
+  - on Vercel (`VERCEL` is set) the edge overwrites `x-vercel-forwarded-for`,
+    `x-real-ip` and `x-forwarded-for` with the connecting address;
+  - elsewhere `x-forwarded-for` starts with whatever the client sent and each
+    proxy appends what it saw, so the client is the entry `TRUSTED_PROXY_COUNT`
+    places from the right (default 1).
+
+  Anything that is not an IP address counts as `"unknown"`.
 - **Per-user** (`scan_user`, `promo_checkout_user`, `upload_user`) for
   authenticated routes, keyed by the session user id — more precise than IP and
   immune to NAT/shared-IP false positives.
@@ -109,20 +132,44 @@ The per-email bucket is **reset on successful login**, so a legitimate user who
 signs in normally never accumulates lockout from their own activity — only
 failed attempts erode the budget.
 
+An email with no account still costs one bcrypt comparison, against a throwaway
+hash made the same way as real ones (`checkPassword` in `src/lib/auth.ts`), so
+the response time does not reveal which addresses have accounts.
+
+### Per-recipient email budgets
+
+The per-IP and per-user budgets count who asks; these count the inbox, so no
+number of accounts, organizers or IPs can flood one mailbox:
+
+- `verification_email_recipient` — inside `sendVerificationEmail`, so every
+  path that mails a confirmation link shares it;
+- `ticket_email_recipient` — an organizer mailing a ticket to an address they
+  type;
+- `checkout_email` — orders naming one buyer address (tickets are mailed there).
+
+Email keys are trimmed and lower-cased (`emailKey`).
+
 ## Configured limits
 
 Defined in `RATE_LIMIT_RULES` (`src/lib/rate-limit.ts`):
 
-| Scope                 | Key      | Limit | Window | Guards                              |
-| --------------------- | -------- | ----- | ------ | ----------------------------------- |
-| `login_ip`            | IP       | 10    | 1 min  | login (web + v1)                    |
-| `login_email`         | email    | 15    | 15 min | login (web + v1)                    |
-| `register_ip`         | IP       | 10    | 10 min | register (web + v1)                 |
-| `google_ip`           | IP       | 20    | 1 min  | Google sign-in                      |
-| `scan_user`           | user id  | 120   | 1 min  | ticket scan (~2/sec sustained)      |
-| `checkout_ip`         | IP       | 10    | 1 min  | ticket checkout                     |
-| `promo_checkout_user` | user id  | 10    | 1 min  | promotion checkout                  |
-| `upload_user`         | user id  | 20    | 10 min | cover-image upload                  |
+| Scope                          | Key           | Limit | Window | Guards                          |
+| ------------------------------ | ------------- | ----- | ------ | ------------------------------- |
+| `login_ip`                     | IP            | 10    | 1 min  | login (web + v1)                |
+| `login_email`                  | email         | 15    | 15 min | login (web + v1)                |
+| `register_ip`                  | IP            | 10    | 10 min | register (web + v1)             |
+| `google_ip`                    | IP            | 20    | 1 min  | Google sign-in                  |
+| `scan_user`                    | user id       | 120   | 1 min  | ticket scan (~2/sec sustained)  |
+| `checkout_ip`                  | IP            | 10    | 1 min  | ticket checkout                 |
+| `checkout_email`               | buyer email   | 20    | 1 h    | ticket checkout                 |
+| `promo_checkout_user`          | user id       | 10    | 1 min  | promotion checkout              |
+| `organizer_ticket_user`        | user id       | 30    | 1 min  | organizer ticket issue / email  |
+| `ticket_email_recipient`       | recipient     | 20    | 1 h    | organizer ticket email          |
+| `upload_user`                  | user id       | 20    | 10 min | uploads                         |
+| `email_verification_user`      | user id       | 5     | 1 h    | resend confirmation             |
+| `verification_email_recipient` | recipient     | 5     | 1 h    | every confirmation email        |
+| `org_verification_user`        | user id       | 5     | 1 day  | blue-check applications         |
+| `org_write_user`               | user id       | 30    | 1 min  | organization page writes        |
 
 Limits are intentionally generous for humans and tight against scripts. Adjust
 by editing `RATE_LIMIT_RULES` — the scope keys and route wiring stay unchanged.
@@ -148,40 +195,31 @@ otherwise make the suite order-dependent). **Never enable it in production.**
 
 ## Testing
 
-`tests/unit/rate-limit.test.ts` (17 tests) injects a fixed `now` to assert the
-timing exactly, without real clocks:
-
-- burst up to `limit`, then block;
-- exact `retryAfterSec` and `remaining`;
-- single-token refill after `windowSec / limit`, full refill after `windowSec`;
-- refill never exceeds burst capacity;
-- key isolation, scope isolation, and shared scopes;
-- backwards-clock safety;
-- `resetRateLimit` restores the burst without touching neighbours;
-- `RATE_LIMIT_DISABLED` bypass;
-- `clientIp` header precedence.
-
-The behaviour was also smoke-tested against a running dev server: 10 login
-attempts from one IP returned `400`, the 11th returned `429` with
-`Retry-After: 6`, and 16 requests alternating the web and v1 login endpoints
-allowed exactly 10 total before blocking — confirming the shared budget.
+- `tests/unit/rate-limit.test.ts` injects a fixed `now` and runs the in-process
+  store: burst, exact `retryAfterSec`/`remaining`, refill, key and scope
+  isolation, backwards clocks, reset, the disable switch; `clientIp` for each
+  platform rule and forged headers; and, against a mocked Prisma, that the
+  Postgres store sends one upsert keyed by a hash and fails open.
+- `tests/unit/rate-limit-postgres.test.ts` runs the real SQL. It is skipped
+  unless `RATE_LIMIT_TEST_DATABASE_URL` points at a throwaway database on
+  localhost with the migrations applied (`prisma migrate deploy`). It checks
+  that two module instances share one budget, that 30 parallel requests get
+  exactly 10 through, refill and backwards clocks, reset across instances, and
+  that no key is stored in clear.
+- `tests/unit/auth-and-email-limits.test.ts` covers the bcrypt work on unknown
+  emails and the three per-recipient budgets through the real routes.
 
 ## Replacing the store
 
-To enforce a **global** limit across instances, back the counters with Redis
-(e.g. Upstash) or another shared store. Only `src/lib/rate-limit.ts` changes:
-keep the `consumeRateLimit` / `resetRateLimit` signatures and reimplement the
-bucket read-modify-write against the store (a Lua script or `INCR`+`EXPIRE`
-keeps it atomic). No route code changes, because routes depend only on those
-two functions plus `clientIp` / `tooManyRequests`.
+Only `src/lib/rate-limit.ts` changes: implement `BucketStore` (`take`,
+`reset`) for the new backend — for Redis, a Lua script keeps the
+read-modify-write atomic — and return it from `activeStore()`. Routes depend
+only on `consumeRateLimit`, `resetRateLimit`, `clientIp`, `emailKey` and
+`tooManyRequests`.
 
 ## Known limitations
 
-- **Per-instance counting** on multi-instance hosting (see above).
-- **IP spoofing on untrusted proxies.** `x-forwarded-for` is trustworthy behind
-  a platform proxy that sets it (e.g. Vercel). On a bare self-hosted deployment
-  with no trusted proxy, a client can forge the header to dodge per-IP limits —
-  the per-user and per-email limits still apply. Terminate behind a proxy you
-  control before relying on per-IP limits there.
+- **One database round trip per limited request** (a few milliseconds from the
+  Vercel region to the database).
 - **Not a WAF.** This is application-level throttling, not DDoS protection.
   Volumetric attacks belong at the edge/CDN.

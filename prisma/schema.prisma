@@ -807,3 +807,17 @@ model InstagramPost {
   // "what went out recently" — the status listing.
   @@index([postedAt])
 }
+
+/// Shared rate-limit counters (src/lib/rate-limit.ts): one token bucket per
+/// scope and key, so every server instance draws on the same budget. The id is
+/// the scope plus a hash of the key, so no address or email is stored, and rows
+/// are purged two days after their last use.
+model RateLimitBucket {
+  id          String  @id
+  tokens      Float
+  allowed     Boolean
+  /// Epoch milliseconds of the last request, as the limiter's clock saw it.
+  updatedAtMs BigInt
+
+  @@index([updatedAtMs])
+}

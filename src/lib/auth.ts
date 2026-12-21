@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { cookies, headers } from 'next/headers';
 import bcrypt from 'bcryptjs';
 import { SignJWT, jwtVerify } from 'jose';
@@ -25,6 +26,21 @@ export async function hashPassword(pw: string): Promise<string> {
 
 export async function verifyPassword(pw: string, hash: string): Promise<boolean> {
   return bcrypt.compare(pw, hash);
+}
+
+let decoyHash: Promise<string> | undefined;
+
+/**
+ * Checks a sign-in password. With no account to check against it still runs
+ * one bcrypt comparison, against a throwaway hash made the same way as a real
+ * one, so an unknown email takes as long to reject as a wrong password and the
+ * response time does not tell which addresses have accounts.
+ */
+export async function checkPassword(pw: string, hash: string | null | undefined): Promise<boolean> {
+  if (hash) return verifyPassword(pw, hash);
+  decoyHash ??= hashPassword(randomBytes(24).toString('base64url'));
+  await verifyPassword(pw, await decoyHash);
+  return false;
 }
 
 export async function signToken(user: SessionUser): Promise<string> {

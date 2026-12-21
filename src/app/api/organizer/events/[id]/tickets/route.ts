@@ -14,7 +14,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   const params = await props.params;
   try {
     const user = await requireOrganizer();
-    const limit = consumeRateLimit('organizer_ticket_user', user.id);
+    const limit = await consumeRateLimit('organizer_ticket_user', user.id);
     if (!limit.ok) return tooManyRequests(limit);
 
     const event = await requireEventOwnership(params.id, user);

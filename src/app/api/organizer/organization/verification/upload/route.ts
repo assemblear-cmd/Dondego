@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Create your organization page first.' }, { status: 404 });
     }
 
-    const limit = consumeRateLimit('upload_user', user.id);
+    const limit = await consumeRateLimit('upload_user', user.id);
     if (!limit.ok) return tooManyRequests(limit);
 
     let formData: FormData;

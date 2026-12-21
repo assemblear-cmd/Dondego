@@ -30,7 +30,7 @@ function allowedAudiences(): string[] {
 
 export async function POST(req: Request) {
   // Throttled before the JWKS verification and DB work.
-  const limit = consumeRateLimit('google_ip', clientIp(req.headers));
+  const limit = await consumeRateLimit('google_ip', clientIp(req.headers));
   if (!limit.ok) return tooManyRequests(limit);
 
   const audiences = allowedAudiences();
