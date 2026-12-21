@@ -46,6 +46,9 @@ export const RATE_LIMIT_RULES = {
   // Creating/editing the organization page itself — generous, but bounded so a
   // script cannot churn rows or hammer the slug-collision walk.
   org_write_user: { limit: 30, windowSec: 60 },
+  // Browser reports of script-policy violations. A page view sends a few at
+  // most; the cap keeps one source from flooding the logs.
+  csp_report_ip: { limit: 30, windowSec: 60 },
 } as const satisfies Record<string, RateLimitRule>;
 
 export type RateLimitScope = keyof typeof RATE_LIMIT_RULES;
