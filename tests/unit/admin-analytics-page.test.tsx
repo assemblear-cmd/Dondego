@@ -39,7 +39,9 @@ function ready(report: Partial<AnalyticsReport> = {}): AnalyticsResult {
 
 async function render(result: AnalyticsResult, days?: string): Promise<string> {
   loadAnalytics.mockResolvedValue(result);
-  return renderToStaticMarkup(await AdminAnalyticsPage({ searchParams: days === undefined ? {} : { days } }));
+  return renderToStaticMarkup(
+    await AdminAnalyticsPage({ searchParams: Promise.resolve(days === undefined ? {} : { days }) })
+  );
 }
 
 beforeEach(() => {
@@ -209,7 +211,7 @@ describe('who may read the analytics page', () => {
     requireAdminPage.mockRejectedValue(new Error('not-found'));
     loadAnalytics.mockResolvedValue(ready());
 
-    await expect(AdminAnalyticsPage({ searchParams: {} })).rejects.toThrow('not-found');
+    await expect(AdminAnalyticsPage({ searchParams: Promise.resolve({}) })).rejects.toThrow('not-found');
     expect(loadAnalytics).not.toHaveBeenCalled();
   });
 });
