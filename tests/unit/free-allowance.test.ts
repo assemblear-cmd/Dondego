@@ -1,19 +1,20 @@
 import {
   FREE_ACCOUNT_TICKET_LIMIT,
-  FREE_GUEST_TICKET_LIMIT,
+  FREE_TYPE_ORDER_LIMIT,
   attendeeNameKey,
   checkFreeAllowance,
-  freeTicketLimit,
   normalizeAttendeeName,
+  perOrderLimitFor,
   type FreeAllowanceInput,
 } from '@/lib/tickets/free-allowance';
 
-// Free tickets to a DondeGO-native event: one seat per attendee, one seat for
-// a guest checkout, three per email for a signed-in buyer.
+// Free tickets to a DondeGO-native event: only for an account with a confirmed
+// email, one seat per attendee, three per account, and a per-order cap on
+// every free ticket type.
 
 function input(overrides: Partial<FreeAllowanceInput> = {}): FreeAllowanceInput {
   return {
-    isSignedIn: false,
+    holder: 'verified',
     buyerName: 'Ana Díaz',
     quantity: 1,
     attendeeNames: [],
@@ -23,12 +24,42 @@ function input(overrides: Partial<FreeAllowanceInput> = {}): FreeAllowanceInput 
   };
 }
 
-describe('freeTicketLimit', () => {
-  it('gives a guest one ticket and an account three', () => {
-    expect(freeTicketLimit(false)).toBe(FREE_GUEST_TICKET_LIMIT);
-    expect(freeTicketLimit(false)).toBe(1);
-    expect(freeTicketLimit(true)).toBe(FREE_ACCOUNT_TICKET_LIMIT);
-    expect(freeTicketLimit(true)).toBe(3);
+describe('who gets free tickets', () => {
+  it('sends a guest to sign in, even for a single seat', () => {
+    const result = checkFreeAllowance(input({ holder: 'guest' }));
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.status).toBe(401);
+      expect(result.error).toMatch(/sign in to get up to 3/i);
+    }
+  });
+
+  it('asks an account with an unconfirmed email to confirm it first', () => {
+    const result = checkFreeAllowance(input({ holder: 'unverified' }));
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.status).toBe(403);
+      expect(result.error).toMatch(/confirm your email/i);
+    }
+  });
+
+  it('gives an account with a confirmed email up to three', () => {
+    expect(FREE_ACCOUNT_TICKET_LIMIT).toBe(3);
+    expect(checkFreeAllowance(input()).ok).toBe(true);
+  });
+});
+
+describe('perOrderLimitFor', () => {
+  it('caps a free type at 4 unless the organizer chose a limit', () => {
+    expect(FREE_TYPE_ORDER_LIMIT).toBe(4);
+    expect(perOrderLimitFor({ priceCents: 0, perOrderLimit: null })).toBe(4);
+    expect(perOrderLimitFor({ priceCents: 0, perOrderLimit: 6 })).toBe(6);
+    expect(perOrderLimitFor({ priceCents: 0, perOrderLimit: 1 })).toBe(1);
+  });
+
+  it('leaves a paid type uncapped unless the organizer chose a limit', () => {
+    expect(perOrderLimitFor({ priceCents: 5000, perOrderLimit: null })).toBeNull();
+    expect(perOrderLimitFor({ priceCents: 5000, perOrderLimit: 2 })).toBe(2);
   });
 });
 
@@ -36,7 +67,7 @@ describe('freeTicketLimit', () => {
 // One ticket per name and email
 // ---------------------------------------------------------------------------
 describe('single free ticket', () => {
-  it('issues one ticket to a guest under the buyer name', () => {
+  it('issues one ticket under the buyer name', () => {
     const result = checkFreeAllowance(input());
     expect(result).toEqual({ ok: true, names: ['Ana Díaz'] });
   });
@@ -46,19 +77,9 @@ describe('single free ticket', () => {
     expect(result).toEqual({ ok: true, names: ['Ana Díaz'] });
   });
 
-  it('refuses a second ticket for an email that already holds one', () => {
-    const result = checkFreeAllowance(input({ alreadyIssued: 1, existingNames: ['Ana Díaz'] }));
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.status).toBe(409);
-      expect(result.error).toMatch(/already has a free ticket/i);
-    }
-  });
-
   it('refuses a second ticket for a name the email already used', () => {
     const result = checkFreeAllowance(
       input({
-        isSignedIn: true,
         buyerName: 'ana díaz',
         alreadyIssued: 1,
         existingNames: ['Ana Díaz'],
@@ -80,7 +101,7 @@ describe('single free ticket', () => {
 // ---------------------------------------------------------------------------
 describe('more than one free ticket', () => {
   it('sends a guest to sign in instead of issuing two', () => {
-    const result = checkFreeAllowance(input({ quantity: 2, attendeeNames: ['Ana', 'Bruno'] }));
+    const result = checkFreeAllowance(input({ holder: 'guest', quantity: 2, attendeeNames: ['Ana', 'Bruno'] }));
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.status).toBe(401);
@@ -90,14 +111,14 @@ describe('more than one free ticket', () => {
 
   it('issues named tickets to a signed-in buyer', () => {
     const result = checkFreeAllowance(
-      input({ isSignedIn: true, quantity: 3, attendeeNames: ['Ana Díaz', 'Bruno Soto', 'Cata Pérez'] })
+      input({ quantity: 3, attendeeNames: ['Ana Díaz', 'Bruno Soto', 'Cata Pérez'] })
     );
     expect(result).toEqual({ ok: true, names: ['Ana Díaz', 'Bruno Soto', 'Cata Pérez'] });
   });
 
   it('requires a name for every ticket', () => {
     const result = checkFreeAllowance(
-      input({ isSignedIn: true, quantity: 3, attendeeNames: ['Ana Díaz', 'Bruno Soto'] })
+      input({ quantity: 3, attendeeNames: ['Ana Díaz', 'Bruno Soto'] })
     );
     expect(result.ok).toBe(false);
     if (!result.ok) {
@@ -108,14 +129,14 @@ describe('more than one free ticket', () => {
 
   it('rejects a blank name among the attendees', () => {
     const result = checkFreeAllowance(
-      input({ isSignedIn: true, quantity: 2, attendeeNames: ['Ana Díaz', '   '] })
+      input({ quantity: 2, attendeeNames: ['Ana Díaz', '   '] })
     );
     expect(result.ok).toBe(false);
   });
 
   it('rejects the same person twice in one order', () => {
     const result = checkFreeAllowance(
-      input({ isSignedIn: true, quantity: 2, attendeeNames: ['Ana Díaz', 'ANA  DÍAZ'] })
+      input({ quantity: 2, attendeeNames: ['Ana Díaz', 'ANA  DÍAZ'] })
     );
     expect(result.ok).toBe(false);
     if (!result.ok) {
@@ -127,19 +148,19 @@ describe('more than one free ticket', () => {
 
   it('does not let a supplied name override the buyer on a single seat', () => {
     const result = checkFreeAllowance(
-      input({ isSignedIn: true, quantity: 1, attendeeNames: ['Bruno Soto'] })
+      input({ quantity: 1, attendeeNames: ['Bruno Soto'] })
     );
     expect(result).toEqual({ ok: true, names: ['Bruno Soto'] });
   });
 });
 
 // ---------------------------------------------------------------------------
-// Three tickets per email, counted across orders
+// Three tickets per account, counted across orders
 // ---------------------------------------------------------------------------
 describe('the three-ticket ceiling', () => {
   it('refuses a fourth ticket in one order', () => {
     const result = checkFreeAllowance(
-      input({ isSignedIn: true, quantity: 4, attendeeNames: ['A A', 'B B', 'C C', 'D D'] })
+      input({ quantity: 4, attendeeNames: ['A A', 'B B', 'C C', 'D D'] })
     );
     expect(result.ok).toBe(false);
     if (!result.ok) {
@@ -151,7 +172,6 @@ describe('the three-ticket ceiling', () => {
   it('counts tickets the email already holds from earlier orders', () => {
     const result = checkFreeAllowance(
       input({
-        isSignedIn: true,
         quantity: 2,
         attendeeNames: ['Bruno Soto', 'Cata Pérez'],
         alreadyIssued: 2,
@@ -169,7 +189,6 @@ describe('the three-ticket ceiling', () => {
   it('lets the buyer take exactly the remaining seat', () => {
     const result = checkFreeAllowance(
       input({
-        isSignedIn: true,
         quantity: 1,
         attendeeNames: ['Cata Pérez'],
         alreadyIssued: 2,
@@ -182,7 +201,6 @@ describe('the three-ticket ceiling', () => {
   it('turns a maxed-out account away', () => {
     const result = checkFreeAllowance(
       input({
-        isSignedIn: true,
         quantity: 1,
         attendeeNames: ['Dani Vera'],
         alreadyIssued: 3,
@@ -201,7 +219,6 @@ describe('the three-ticket ceiling', () => {
     // refusal on an email that has never been used.
     const result = checkFreeAllowance(
       input({
-        isSignedIn: true,
         quantity: 1,
         attendeeNames: ['Dani Vera'],
         alreadyIssued: 3,

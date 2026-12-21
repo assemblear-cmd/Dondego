@@ -1,5 +1,6 @@
 import type { Locale } from './config';
 import { eventStatusLabel } from '@/lib/event-status';
+import { FREE_TYPE_ORDER_LIMIT } from '@/lib/tickets/free-allowance';
 
 // Every string the organizer console and the signed-in account area put on
 // screen, in both languages. Kept out of the shared dictionaries (en.json /
@@ -644,7 +645,7 @@ const es: OrganizerCopy = {
     price: 'Precio (CLP)',
     descriptionOptional: 'Descripción (opcional)',
     quantity: 'Cantidad',
-    perOrderLimit: 'Límite por orden (opcional)',
+    perOrderLimit: `Límite por orden (entradas gratis: ${FREE_TYPE_ORDER_LIMIT} si lo dejas vacío)`,
     salesStart: 'Inicio de ventas (opcional)',
     salesEnd: 'Fin de ventas (opcional)',
     saving: 'Guardando…',
@@ -1023,7 +1024,7 @@ const en: OrganizerCopy = {
     price: 'Price (CLP)',
     descriptionOptional: 'Description (optional)',
     quantity: 'Quantity',
-    perOrderLimit: 'Per-order limit (optional)',
+    perOrderLimit: `Per-order limit (free tickets: ${FREE_TYPE_ORDER_LIMIT} if left empty)`,
     salesStart: 'Sales start (optional)',
     salesEnd: 'Sales end (optional)',
     saving: 'Saving…',
