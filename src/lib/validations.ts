@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { boundedArray } from '@/lib/bounded-array';
 import { coverImageSchema } from '@/lib/cover-image';
 
 export const ROLES = ['visitor', 'organizer'] as const;
@@ -42,5 +43,5 @@ export const createEventSchema = z.object({
   startsAt: z.string().min(1),
   endsAt: z.string().min(1),
   coverImage: coverImageSchema,
-  ticketTypes: z.array(ticketTypeInputSchema).min(1),
+  ticketTypes: boundedArray(ticketTypeInputSchema, { min: 1, max: 50 }),
 });

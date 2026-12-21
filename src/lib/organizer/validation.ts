@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { boundedArray } from '@/lib/bounded-array';
 import { coverImageSchema } from '@/lib/cover-image';
 
 // Zod schemas for the organizer/commerce module. Kept separate from
@@ -61,18 +62,19 @@ export const ticketCheckoutSchema = z.object({
   eventId: z.string().min(1),
   buyerName: z.string().min(2),
   buyerEmail: z.string().email(),
-  items: z
-    .array(
-      z.object({
-        ticketTypeId: z.string().min(1),
-        quantity: z.coerce.number().int().min(0).max(20),
-        // Free events issue one ticket per attendee, so an order for more than
-        // one seat names each of them (seat order). Ignored for paid orders,
-        // where every seat stays under the buyer's name.
-        attendeeNames: z.array(z.string().max(120)).max(20).optional(),
-      })
-    )
-    .min(1),
+  // One line per ticket type the buyer picked; 50 is far more types than an
+  // event has.
+  items: boundedArray(
+    z.object({
+      ticketTypeId: z.string().min(1),
+      quantity: z.coerce.number().int().min(0).max(20),
+      // Free events issue one ticket per attendee, so an order for more than
+      // one seat names each of them (seat order). Ignored for paid orders,
+      // where every seat stays under the buyer's name.
+      attendeeNames: boundedArray(z.string().max(120), { max: 20 }).optional(),
+    }),
+    { min: 1, max: 50 }
+  ),
 });
 
 // Event owners can issue complimentary guest-list tickets straight from the
@@ -80,10 +82,12 @@ export const ticketCheckoutSchema = z.object({
 // server-side; prices never arrive from the client.
 export const organizerTicketGenerateSchema = z.object({
   ticketTypeId: z.string().min(1),
-  guestNames: z
-    .array(z.string().trim().min(2, 'Enter each guest’s name.').max(120))
-    .min(1, 'Add at least one guest.')
-    .max(20, 'Generate at most 20 tickets at a time.'),
+  guestNames: boundedArray(z.string().trim().min(2, 'Enter each guest’s name.').max(120), {
+    min: 1,
+    minMessage: 'Add at least one guest.',
+    max: 20,
+    maxMessage: 'Generate at most 20 tickets at a time.',
+  }),
 });
 
 export const organizerTicketEmailSchema = z.object({
@@ -105,7 +109,7 @@ export const promotionCheckoutSchema = z.object({
       hours: z.coerce.number().int().min(1),
     })
     .optional(),
-  serviceCodes: z.array(z.string().min(1)).default([]),
+  serviceCodes: boundedArray(z.string().min(1), { max: 20 }).default([]),
 });
 
 export const scanRequestSchema = z.object({
@@ -169,12 +173,14 @@ export const deletionRequestActionSchema = z.object({
 });
 
 export const adminPricingSchema = z.object({
-  tiles: z
-    .array(z.object({ id: z.string().min(1), hourlyPriceClp: z.coerce.number().int().positive() }))
-    .default([]),
-  services: z
-    .array(z.object({ id: z.string().min(1), priceClp: z.coerce.number().int().positive() }))
-    .default([]),
+  tiles: boundedArray(
+    z.object({ id: z.string().min(1), hourlyPriceClp: z.coerce.number().int().positive() }),
+    { max: 100 }
+  ).default([]),
+  services: boundedArray(
+    z.object({ id: z.string().min(1), priceClp: z.coerce.number().int().positive() }),
+    { max: 100 }
+  ).default([]),
 });
 
 export const ticketAdminActionSchema = z.object({
