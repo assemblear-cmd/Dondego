@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { coverImageSchema } from '@/lib/cover-image';
 import { publicObjectPrefix } from '@/lib/storage/objectStore';
 
