@@ -46,6 +46,29 @@ export function upcomingShowWhere(
 }
 
 /**
+ * Everything a reader can still go to: what is to come, and the runs already
+ * under way.
+ *
+ * `upcomingShowWhere` reads a start time and nothing else, so an exhibition
+ * dropped out of its venue's page, its category's and the sitemap on the
+ * morning after it opened, with weeks left to see it. A run with no recorded
+ * end is not assumed to be still going, the same rule as `showsInRangeWhere`.
+ */
+export function currentShowWhere(
+  now: Date,
+  freshnessDays = UNDATED_SHOW_FRESHNESS_DAYS
+): Prisma.ShowWhereInput {
+  return {
+    ...listableShowWhere(),
+    OR: [
+      { startsAt: { gte: now } },
+      { startsAt: { lt: now }, endsAt: { gte: now } },
+      { startsAt: null, endsAt: null, lastSeenAt: { gte: daysAgo(now, freshnessDays) } },
+    ],
+  };
+}
+
+/**
  * Shows available inside a date window (calendar, weekend, single day).
  *
  * Besides shows that start in the window this matches multi-day runs — an

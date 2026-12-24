@@ -1,7 +1,12 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { cachedListing } from '@/lib/data/cache';
-import { listableShowWhere, showsInRangeWhere, upcomingShowWhere } from '@/lib/data/showFilters';
+import {
+  currentShowWhere,
+  listableShowWhere,
+  showsInRangeWhere,
+  upcomingShowWhere,
+} from '@/lib/data/showFilters';
 import { searchEventIds, searchShowIds } from '@/lib/data/searchSql';
 import { hasDirectLink } from '@/lib/data/showQuery';
 import { LEGACY_EVENT_CATEGORY_MAP } from '@/lib/event-categories';
@@ -216,6 +221,25 @@ function sortListedShows(a: ListedShow, b: ListedShow) {
   return a.title.localeCompare(b.title);
 }
 
+/**
+ * Orders an open-ended listing by the next date that matters to a reader: the
+ * day something starts, or, for a run already under way, the day it closes.
+ *
+ * Sorted by start alone, the runs would lead every listing by being the
+ * oldest, and a football membership opened last June would head the page. By
+ * its closing day an exhibition in its last week still comes near the top, and
+ * a pass valid for another six months waits its turn.
+ */
+export function byNextDate(now: Date) {
+  const nextDate = (show: Pick<ListedShow, 'startsAt' | 'endsAt'>): number => {
+    if (!show.startsAt) return Number.MAX_SAFE_INTEGER;
+    if (show.startsAt < now && show.endsAt && show.endsAt >= now) return show.endsAt.getTime();
+    return show.startsAt.getTime();
+  };
+  return (a: ListedShow, b: ListedShow): number =>
+    nextDate(a) - nextDate(b) || a.title.localeCompare(b.title);
+}
+
 // Where a day's mosaic gets its character from.
 //
 // A listing keeps a run for every day it covers (see `showsInRangeWhere`), so a
@@ -346,12 +370,15 @@ const ALL_UPCOMING_LIMIT = 3000;
 // venue, and a venue's page has to hold everything that venue has coming —
 // cut to the nearest 200, a theatre whose season opens next month would have
 // no page at all.
+//
+// Runs already under way are part of it: an exhibition open until March is what
+// its venue has on, whatever day it opened.
 async function loadAllUpcomingShows() {
   const now = new Date();
 
   const [shows, organizerEvents] = await Promise.all([
     prisma.show.findMany({
-      where: upcomingShowWhere(now),
+      where: currentShowWhere(now),
       select: {
         id: true,
         title: true,
@@ -383,7 +410,7 @@ async function loadAllUpcomingShows() {
     getPublishedOrganizerEvents({ startsAtGte: now, take: 200 }),
   ]);
 
-  return [...shows.map(scrapedShowToListedShow), ...organizerEvents].sort(sortListedShows);
+  return [...shows.map(scrapedShowToListedShow), ...organizerEvents].sort(byNextDate(now));
 }
 
 export const getAllUpcomingShows = cachedListing('all-upcoming-shows', loadAllUpcomingShows);

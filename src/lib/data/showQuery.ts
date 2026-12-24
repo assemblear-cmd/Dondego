@@ -25,6 +25,45 @@ export function hasDirectLink(show: { sourceUrl?: string | null }): boolean {
   }
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Whether a listing is a run already under way: an exhibition, a season, a
+ * festival. Those are named by the day they close, since the day they opened is
+ * no longer news. A club night that began an hour ago and ends at four in the
+ * morning is not one — it is still tonight's, and "until Thursday" would
+ * misplace it.
+ */
+export function isRunUnderWay<T extends { startsAt: Date | null; endsAt?: Date | null }>(
+  show: T,
+  now: Date
+): show is T & { startsAt: Date; endsAt: Date } {
+  if (!show.startsAt || !show.endsAt) return false;
+  return (
+    show.startsAt < now &&
+    show.endsAt >= now &&
+    show.endsAt.getTime() - show.startsAt.getTime() > DAY_MS
+  );
+}
+
+/**
+ * An entry a ticketing platform's own staff made to try their system out.
+ * They are published like any other — "Evento TEST MENTA" was on sale at
+ * $11.000 and in our sitemap — and only the name gives them away.
+ *
+ * Read narrowly on purpose. "Test drive", "Prueba de sonido" and a band called
+ * Test are real evenings, so the word has to be the whole title or stand right
+ * beside "evento".
+ */
+export function isTestListing(show: { title: string }): boolean {
+  const title = show.title.trim();
+  return (
+    /^(evento|event)\s+(de\s+)?(test|prueba)\b/i.test(title) ||
+    /^(test|prueba)\s+(evento|event)\b/i.test(title) ||
+    /^(test|prueba)\s*\d*$/i.test(title)
+  );
+}
+
 // The SQL-side rules that used to live here — `listableShowWhere` and
 // `showWindowWhere` — belong to src/lib/data/showFilters.ts, which is where
 // every listing already read them from. The copies here were called by nothing

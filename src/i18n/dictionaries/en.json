@@ -103,6 +103,20 @@
     "tba": "Date TBA",
     "from": "From {price}"
   },
+  "tiles": {
+    "until": "Until {day}"
+  },
+  "showMeta": {
+    "inChile": "{name} in Chile",
+    "inSantiago": "{name} in Santiago",
+    "at": "{name} at {venue}, Santiago",
+    "until": "until {day}",
+    "tickets": "Tickets",
+    "free": "Free",
+    "finished": "Finished",
+    "ticketsAt": "Tickets at {site}.",
+    "over": "This event is over: see what is coming up."
+  },
   "showDetail": {
     "when": "When",
     "where": "Where",
@@ -288,7 +302,10 @@
     "indexTitle": "Venues in Santiago",
     "indexDescription": "What's on at every theatre, concert hall, club and cultural centre in Santiago: dates, prices and tickets for what is coming up.",
     "indexSubtitle": "{places} venues with {shows} upcoming things to do",
-    "metaTitle": "What's on at {name}: events and tickets",
+    "metaTitle": "What's on at {name}: events today, upcoming dates and tickets",
+    "today": "Today at {name}: {titles}.",
+    "todayNone": "Nothing published at {name} for today.",
+    "next": "Coming up next: {title}, {day}.",
     "title": "What's on at {name}",
     "description": "{count} upcoming events at {name}, Santiago: dates, prices and tickets. Coming up: {titles}.",
     "descriptionEmpty": "What's on at {name} in Santiago: dates, prices and tickets for upcoming events.",
