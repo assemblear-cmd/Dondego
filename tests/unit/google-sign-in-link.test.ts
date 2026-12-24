@@ -33,6 +33,7 @@ const ACCOUNT = {
   name: 'Ana',
   role: 'visitor',
   passwordHash: 'hash-set-at-registration',
+  sessionVersion: 3,
 };
 
 describe('Google sign-in into an existing account', () => {
@@ -44,7 +45,12 @@ describe('Google sign-in into an existing account', () => {
     });
     userFindUnique.mockReset();
     userCreate.mockReset();
-    userUpdate.mockReset().mockImplementation(async ({ data }) => ({ ...ACCOUNT, ...data }));
+    userUpdate.mockReset().mockImplementation(async ({ data }) => ({
+      ...ACCOUNT,
+      ...data,
+      // What `{ increment: 1 }` leaves in the row.
+      sessionVersion: data.sessionVersion ? ACCOUNT.sessionVersion + 1 : ACCOUNT.sessionVersion,
+    }));
     hashPassword.mockReset().mockResolvedValue('hash-nobody-knows');
     signToken.mockReset().mockResolvedValue('session-token');
   });
@@ -68,6 +74,17 @@ describe('Google sign-in into an existing account', () => {
     expect(hashPassword.mock.calls[0][0]).toMatch(/^[a-f0-9]{64}$/);
   });
 
+  // Whoever chose the replaced password may already be signed in with it. Their
+  // sessions end with it, and the Google session is issued under the new version.
+  it('ends every session issued under the replaced password', async () => {
+    userFindUnique.mockResolvedValue({ ...ACCOUNT, emailVerifiedAt: null });
+
+    await signIn();
+
+    expect(userUpdate.mock.calls[0][0].data.sessionVersion).toEqual({ increment: 1 });
+    expect(signToken).toHaveBeenCalledWith(expect.objectContaining({ id: 'usr_1' }), 4);
+  });
+
   it('leaves the password of a confirmed account alone', async () => {
     userFindUnique.mockResolvedValue({ ...ACCOUNT, emailVerifiedAt: new Date('2026-08-17') });
 
@@ -76,6 +93,7 @@ describe('Google sign-in into an existing account', () => {
     expect(response.status).toBe(200);
     expect(userUpdate).not.toHaveBeenCalled();
     expect(hashPassword).not.toHaveBeenCalled();
+    expect(signToken).toHaveBeenCalledWith(expect.objectContaining({ id: 'usr_1' }), 3);
     await expect(response.json()).resolves.toMatchObject({
       token: 'session-token',
       user: { id: 'usr_1', email: 'ana@example.com' },

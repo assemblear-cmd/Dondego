@@ -49,6 +49,13 @@ export const RATE_LIMIT_RULES = {
   ticket_email_recipient: { limit: 20, windowSec: 60 * 60 },
   // Every order mails its tickets to the buyer address it names.
   checkout_email: { limit: 20, windowSec: 60 * 60 },
+  // Password reset. Asking for a link is per source and per address: the
+  // address budget caps how many reset emails one inbox can be sent, whoever
+  // asks. Setting the password is per source, and the token it needs is 256
+  // random bits, so this only keeps the route from being hammered.
+  password_reset_ip: { limit: 5, windowSec: 15 * 60 },
+  password_reset_email: { limit: 3, windowSec: 60 * 60 },
+  password_reset_confirm_ip: { limit: 10, windowSec: 15 * 60 },
   // Blue-check applications land in a human review queue, so the budget is
   // deliberately tiny: a handful a day is more than any honest organizer needs,
   // and it keeps the queue from being flooded.

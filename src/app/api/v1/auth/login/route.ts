@@ -44,7 +44,7 @@ export async function POST(req: Request) {
     name: user.name,
     role: user.role as 'visitor' | 'organizer' | 'admin',
   };
-  const token = await signToken(sessionUser);
+  const token = await signToken(sessionUser, user.sessionVersion);
 
   return NextResponse.json({ token, user: sessionUser });
 }

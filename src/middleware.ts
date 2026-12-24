@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { PATHNAME_HEADER } from '@/lib/request-path';
 import { COOKIE_NAME } from '@/lib/session-cookie';
 import { LOCALE_COOKIE, defaultLocale, isLocale, locales } from '@/i18n/config';
+import { isExpiredDateKey } from '@/lib/calendar-window';
 import { isEventCategory } from '@/lib/taxonomy';
 
 // Two jobs, both of which have to happen before a page renders.
@@ -48,6 +49,14 @@ function categoryView(path: string, category: string | null): string | null {
   return DAY_PAGE.test(path) && isEventCategory(category) ? `${path}/${category}` : null;
 }
 
+/** The calendar itself, which is where a day that has gone by leads. */
+const CALENDAR = '/calendario';
+
+/** Whether the path is a day too long past to still have a page. */
+function isExpiredDay(path: string): boolean {
+  return DAY_PAGE.test(path) && isExpiredDateKey(path.slice(CALENDAR.length + 1));
+}
+
 function localeFrom(req: NextRequest) {
   const saved = req.cookies.get(LOCALE_COOKIE)?.value;
   return isLocale(saved) ? saved : defaultLocale;
@@ -65,6 +74,16 @@ export function middleware(req: NextRequest) {
   const prefix = locales.find((l) => pathname === `/${l}` || pathname.startsWith(`/${l}/`));
   const locale = prefix ?? localeFrom(req);
   const path = prefix ? pathname.slice(prefix.length + 1) || '/' : pathname;
+
+  // Answered here, before anything renders: old days are asked for mostly by
+  // crawlers, and a redirect from the middleware costs none of the compute a
+  // page would. A language written in the address is kept.
+  if (isExpiredDay(path)) {
+    const calendar = req.nextUrl.clone();
+    calendar.pathname = prefix && prefix !== defaultLocale ? `/${prefix}${CALENDAR}` : CALENDAR;
+    calendar.search = '';
+    return NextResponse.redirect(calendar, 308);
+  }
 
   // Only the homepage has a personal edition, and only a reader carrying a
   // session gets it. An expired cookie still lands there and simply gets the

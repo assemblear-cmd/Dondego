@@ -79,27 +79,15 @@ describe('statusAfterDecision', () => {
 });
 
 describe('isVerificationDocumentPath', () => {
-  // The object store this site is configured with, and a key shaped like the
-  // ones storeVerificationDocument writes: a random token, then a UUID.
-  const STORE = 'https://store.supabase.test';
+  // A key shaped like the ones storeVerificationDocument writes: a random
+  // token, then a UUID, inside the verification/ folder of the private bucket.
   const KEY =
     'verification/0123456789abcdef0123456789abcdef-0d1c9f22-4a1b-4b0e-9f6e-2f0d7c1a55ab.pdf';
-  const stored = (key: string, origin = STORE) =>
-    `blob:${origin}/storage/v1/object/public/uploads/${key}`;
-
-  beforeEach(() => {
-    vi.stubEnv('SUPABASE_URL', STORE);
-    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'placeholder-for-tests');
-    vi.stubEnv('SUPABASE_STORAGE_BUCKET', 'uploads');
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
+  const STORE = 'https://store.supabase.test';
 
   it('accepts the two handles the upload route issues', () => {
     expect(isVerificationDocumentPath('local:0d1c9f22-4a1b-4b0e-9f6e-2f0d7c1a55ab.pdf')).toBe(true);
-    expect(isVerificationDocumentPath(stored(KEY))).toBe(true);
+    expect(isVerificationDocumentPath(`private:${KEY}`)).toBe(true);
   });
 
   it('rejects a path that tries to walk out of the upload directory', () => {
@@ -107,36 +95,26 @@ describe('isVerificationDocumentPath', () => {
     expect(isVerificationDocumentPath('local:/etc/passwd')).toBe(false);
   });
 
-  it('rejects a blob URL pointed at someone else’s host', () => {
-    expect(isVerificationDocumentPath('blob:https://evil.example.com/doc.pdf')).toBe(false);
-    // Without the `blob:` marker it is not a handle at all.
-    expect(isVerificationDocumentPath(stored(KEY).slice('blob:'.length))).toBe(false);
-  });
-
-  // The download route sends an admin wherever the handle points, so "hosted
-  // by the same provider" is not good enough: anyone can open a bucket there.
-  it('rejects another store on the same provider', () => {
-    expect(isVerificationDocumentPath(stored(KEY, 'https://other.supabase.test'))).toBe(false);
+  // A document is stored by key, never by address: any URL — even one in this
+  // site's own store, as older uploads carried — is not a handle.
+  it('rejects every URL, including a public link into this site’s own store', () => {
     expect(
-      isVerificationDocumentPath(
-        'blob:https://abc123.public.blob.vercel-storage.com/verification/x.pdf'
-      )
+      isVerificationDocumentPath(`blob:${STORE}/storage/v1/object/public/uploads/${KEY}`)
     ).toBe(false);
+    expect(isVerificationDocumentPath('blob:https://evil.example.com/doc.pdf')).toBe(false);
+    expect(isVerificationDocumentPath(`private:${STORE}/${KEY}`)).toBe(false);
   });
 
   it('rejects a key the upload route could not have written', () => {
-    expect(isVerificationDocumentPath(stored('events/1763-poster.jpg'))).toBe(false);
-    expect(isVerificationDocumentPath(stored('verification/../events/poster.pdf'))).toBe(false);
-    expect(isVerificationDocumentPath(stored('verification/notes.pdf'))).toBe(false);
-  });
-
-  it('rejects every stored URL when no store is configured', () => {
-    vi.stubEnv('SUPABASE_URL', '');
-    expect(isVerificationDocumentPath(stored(KEY))).toBe(false);
+    expect(isVerificationDocumentPath('private:events/1763-poster.jpg')).toBe(false);
+    expect(isVerificationDocumentPath('private:verification/../events/poster.pdf')).toBe(false);
+    expect(isVerificationDocumentPath('private:verification/notes.pdf')).toBe(false);
+    expect(isVerificationDocumentPath(KEY)).toBe(false);
   });
 
   it('rejects an extension the upload route never issues', () => {
     expect(isVerificationDocumentPath('local:script.svg')).toBe(false);
     expect(isVerificationDocumentPath('local:payload.html')).toBe(false);
+    expect(isVerificationDocumentPath(`private:${KEY.replace('.pdf', '.html')}`)).toBe(false);
   });
 });

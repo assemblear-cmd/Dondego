@@ -53,6 +53,12 @@ export const CATEGORY_LANDINGS: readonly { slug: string; category: EventCategory
  */
 export const CHEAP_LANDING = 'menos-de-10000';
 
+/** The landing for a category of the taxonomy, or null when it has none. */
+export function categoryLandingPath(category: EventCategory): string | null {
+  const match = CATEGORY_LANDINGS.find((entry) => entry.category === category);
+  return match ? `/${match.slug}` : null;
+}
+
 export type Landing = {
   /**
    * The first path segment when it is a filter: `gratis`, `menos-de-10000`, a

@@ -197,6 +197,7 @@ export async function PanoramaLanding({ locale, landing }: { locale: Locale; lan
             freeLabel={t.free}
             locale={locale}
             shows={shows}
+            showDay={landing.period !== 'hoy' && landing.period !== 'manana'}
           />
         )}
 

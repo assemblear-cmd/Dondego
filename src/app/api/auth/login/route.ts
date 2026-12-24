@@ -43,7 +43,10 @@ export async function POST(req: Request) {
   // accumulate lockout from their own activity.
   await resetRateLimit('login_email', email.toLowerCase());
 
-  const token = await signToken({ id: user.id, email: user.email, name: user.name, role: user.role as 'visitor' | 'organizer' });
+  const token = await signToken(
+    { id: user.id, email: user.email, name: user.name, role: user.role as 'visitor' | 'organizer' },
+    user.sessionVersion
+  );
   await setAuthCookie(token);
 
   return NextResponse.json({

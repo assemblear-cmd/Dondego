@@ -16,7 +16,8 @@
     "locationPlaceholder": "Ubicación",
     "searchAria": "Buscar",
     "mobileSearchPlaceholder": "a dónde ir",
-    "menu": "Menú"
+    "menu": "Menú",
+    "logoutEverywhere": "cerrar sesión en todos los dispositivos"
   },
   "auth": {
     "loginTitle": "Inicia sesión en DondeGO",
@@ -35,7 +36,25 @@
     "haveAccount": "¿Ya tienes cuenta?",
     "login": "Inicia sesión",
     "genericError": "Algo salió mal. Inténtalo de nuevo.",
-    "networkError": "Error de red. Inténtalo de nuevo."
+    "networkError": "Error de red. Inténtalo de nuevo.",
+    "forgotPassword": "¿Olvidaste tu contraseña?"
+  },
+  "passwordReset": {
+    "forgotTitle": "Restablece tu contraseña",
+    "forgotIntro": "Escribe el correo de tu cuenta y te enviaremos un enlace para elegir una contraseña nueva.",
+    "sendLink": "Enviar enlace",
+    "sending": "Enviando…",
+    "sentTitle": "Revisa tu correo",
+    "sentBody": "Si hay una cuenta de DondeGO con esa dirección, te enviamos un enlace. Sirve una sola vez y vence en 45 minutos.",
+    "resetTitle": "Elige una contraseña nueva",
+    "resetIntro": "Al guardarla se cerrará la sesión de tu cuenta en todos los dispositivos.",
+    "newPassword": "Contraseña nueva",
+    "save": "Guardar contraseña",
+    "saving": "Guardando…",
+    "doneTitle": "Contraseña actualizada",
+    "doneBody": "Ya puedes iniciar sesión con tu contraseña nueva.",
+    "requestNew": "Pedir un enlace nuevo",
+    "backToLogin": "Ir a iniciar sesión"
   },
   "theme": {
     "toLight": "Cambiar al tema claro",
@@ -102,6 +121,20 @@
     "free": "Gratis",
     "tba": "Fecha por confirmar",
     "from": "Desde {price}"
+  },
+  "tiles": {
+    "until": "Hasta el {day}"
+  },
+  "showMeta": {
+    "inChile": "{name} en Chile",
+    "inSantiago": "{name} en Santiago",
+    "at": "{name} en {venue}, Santiago",
+    "until": "hasta el {day}",
+    "tickets": "Entradas",
+    "free": "Gratis",
+    "finished": "Finalizado",
+    "ticketsAt": "Entradas en {site}.",
+    "over": "Este evento ya pasó: mira qué viene ahora."
   },
   "showDetail": {
     "when": "Cuándo",
@@ -288,7 +321,10 @@
     "indexTitle": "Lugares en Santiago",
     "indexDescription": "La cartelera de cada teatro, sala de conciertos, club y centro cultural de Santiago: fechas, precios y entradas de lo que viene.",
     "indexSubtitle": "{places} lugares con {shows} panoramas próximos",
-    "metaTitle": "Cartelera {name}: panoramas y entradas",
+    "metaTitle": "Cartelera {name}: eventos hoy, próximas fechas y entradas",
+    "today": "Hoy en {name}: {titles}.",
+    "todayNone": "Hoy no hay eventos publicados en {name}.",
+    "next": "Lo próximo: {title}, {day}.",
     "title": "Cartelera {name}",
     "description": "{count} panoramas próximos en {name}, Santiago: fechas, precios y entradas. Lo que viene: {titles}.",
     "descriptionEmpty": "Cartelera de {name} en Santiago: fechas, precios y entradas de los próximos panoramas.",

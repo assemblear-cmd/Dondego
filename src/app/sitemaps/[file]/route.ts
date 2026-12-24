@@ -2,7 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { cachedListing } from '@/lib/data/cache';
 import { getComunaCounts } from '@/lib/data/landingShows';
 import { getPlaces } from '@/lib/data/places';
-import { upcomingShowWhere } from '@/lib/data/showFilters';
+import { currentShowWhere } from '@/lib/data/showFilters';
 import {
   SITEMAP_EVENT_LIMIT,
   sitemapSectionFromFile,
@@ -35,10 +35,11 @@ async function loadEventRows(nowIso: string): Promise<SitemapEvent[]> {
 }
 
 // Only listings whose page renders: the same rule the listings use, so a
-// crawler is never sent to a show the site has dropped.
+// crawler is never sent to a show the site has dropped. A run stays in until it
+// closes, not only until it opens.
 async function loadShowRows(nowIso: string): Promise<SitemapEvent[]> {
   const rows = await prisma.show.findMany({
-    where: upcomingShowWhere(new Date(nowIso)),
+    where: currentShowWhere(new Date(nowIso)),
     select: { id: true, title: true, updatedAt: true },
     orderBy: { startsAt: 'asc' },
     take: SITEMAP_EVENT_LIMIT,

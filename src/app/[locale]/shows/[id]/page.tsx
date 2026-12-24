@@ -17,6 +17,7 @@ import { isShowOver } from '@/lib/data/showQuery';
 import { placePath } from '@/lib/places';
 import { EVENT_CATEGORY_EMOJI } from '@/lib/event-categories';
 import { showDetailHref, sourceSiteName } from '@/lib/event-href';
+import { showMetaDescription, showMetaTitle } from '@/lib/show-meta';
 import { showIdFromSegment } from '@/lib/show-slug';
 import { formatDate, formatShowDateTime } from '@/lib/format';
 import { formatPriceLabel } from '@/lib/money';
@@ -48,13 +49,6 @@ interface ShowPageProps {
   params: Promise<{ id: string; locale: Locale }>;
 }
 
-/** The first paragraph or so, for the meta description and social cards. */
-function summarize(description: string | null): string | undefined {
-  const text = description?.replace(/\s+/g, ' ').trim();
-  if (!text) return undefined;
-  return text.length > 200 ? `${text.slice(0, 197)}…` : text;
-}
-
 /**
  * The listing a path segment names.
  *
@@ -78,9 +72,16 @@ export async function generateMetadata(props: ShowPageProps): Promise<Metadata> 
   const show = await resolveShow(params.id);
   if (!show) return { title: 'Evento' };
 
-  const description = summarize(show.description);
+  const now = new Date();
+  const context = {
+    locale: params.locale,
+    now,
+    over: isShowOver(show, now),
+    placeName: (await getPlaceRef(show))?.name,
+  };
+  const description = showMetaDescription(show, context);
   return {
-    title: show.title,
+    title: showMetaTitle(show, context),
     description,
     alternates: localeAlternates(showDetailHref(show), params.locale),
     openGraph: {
