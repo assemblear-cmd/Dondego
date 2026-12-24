@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { coverImageSchema } from '@/lib/cover-image';
 
 // Zod schemas for organization pages and their blue-check applications. Split

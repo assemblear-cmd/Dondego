@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 
 export const EVENT_COVER_UPLOAD_PREFIX = '/uploads/events/';
 
