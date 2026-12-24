@@ -16,7 +16,8 @@
     "locationPlaceholder": "Ubicación",
     "searchAria": "Buscar",
     "mobileSearchPlaceholder": "a dónde ir",
-    "menu": "Menú"
+    "menu": "Menú",
+    "logoutEverywhere": "cerrar sesión en todos los dispositivos"
   },
   "auth": {
     "loginTitle": "Inicia sesión en DondeGO",
@@ -35,7 +36,25 @@
     "haveAccount": "¿Ya tienes cuenta?",
     "login": "Inicia sesión",
     "genericError": "Algo salió mal. Inténtalo de nuevo.",
-    "networkError": "Error de red. Inténtalo de nuevo."
+    "networkError": "Error de red. Inténtalo de nuevo.",
+    "forgotPassword": "¿Olvidaste tu contraseña?"
+  },
+  "passwordReset": {
+    "forgotTitle": "Restablece tu contraseña",
+    "forgotIntro": "Escribe el correo de tu cuenta y te enviaremos un enlace para elegir una contraseña nueva.",
+    "sendLink": "Enviar enlace",
+    "sending": "Enviando…",
+    "sentTitle": "Revisa tu correo",
+    "sentBody": "Si hay una cuenta de DondeGO con esa dirección, te enviamos un enlace. Sirve una sola vez y vence en 45 minutos.",
+    "resetTitle": "Elige una contraseña nueva",
+    "resetIntro": "Al guardarla se cerrará la sesión de tu cuenta en todos los dispositivos.",
+    "newPassword": "Contraseña nueva",
+    "save": "Guardar contraseña",
+    "saving": "Guardando…",
+    "doneTitle": "Contraseña actualizada",
+    "doneBody": "Ya puedes iniciar sesión con tu contraseña nueva.",
+    "requestNew": "Pedir un enlace nuevo",
+    "backToLogin": "Ir a iniciar sesión"
   },
   "theme": {
     "toLight": "Cambiar al tema claro",
