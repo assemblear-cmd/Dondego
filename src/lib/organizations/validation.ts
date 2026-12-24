@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { coverImageSchema } from '@/lib/cover-image';
-import { publicObjectPrefix } from '@/lib/storage/objectStore';
 
 // Zod schemas for organization pages and their blue-check applications. Split
 // from src/lib/organizer/validation.ts (events, tickets, payouts) so the two
@@ -45,32 +44,22 @@ export const organizationProfileSchema = z.object({
 
 export const organizationUpdateSchema = organizationProfileSchema.partial();
 
-// Where an uploaded document lives. `blob:` is a URL in this site's own object
-// store, `local:` a filename inside private-uploads/verification. The shapes
-// are pinned here because the value makes a round trip through the browser
-// between upload and submit: without this, a crafted value could point the
-// download route at an arbitrary path or host.
+// Where an uploaded document lives. `private:` is followed by the object's key
+// in the private bucket, `local:` by a filename inside
+// private-uploads/verification. Neither is a URL: the document has no address
+// of its own, and only the gated download route turns a handle into something
+// a browser can open. The shapes are pinned here because the value makes a
+// round trip through the browser between upload and submit: without this, a
+// crafted value could point the download route at another object or path.
 //
-// The store's address is read from the configuration rather than matched as
-// "some storage host". A pattern for the provider is satisfied by anybody's
-// bucket there, and the download route sends an admin wherever the handle
-// says. The key has to be one storeVerificationDocument could have written.
-const STORED_DOCUMENT_KEY_RE =
-  /^verification\/[a-f0-9]{32}-[a-f0-9-]{36}\.(?:pdf|jpg|png|webp)$/;
+// The key has to be one storeVerificationDocument could have written, which
+// also keeps it inside the verification/ folder.
+const PRIVATE_DOCUMENT_RE =
+  /^private:verification\/[a-f0-9]{32}-[a-f0-9-]{36}\.(?:pdf|jpg|png|webp)$/;
 const LOCAL_DOCUMENT_RE = /^local:[A-Za-z0-9-]+\.(?:pdf|jpg|png|webp)$/;
 
-function isStoredDocumentUrl(url: string): boolean {
-  const prefix = publicObjectPrefix();
-  return (
-    prefix !== null &&
-    url.startsWith(prefix) &&
-    STORED_DOCUMENT_KEY_RE.test(url.slice(prefix.length))
-  );
-}
-
 export function isVerificationDocumentPath(value: string): boolean {
-  if (LOCAL_DOCUMENT_RE.test(value)) return true;
-  return value.startsWith('blob:') && isStoredDocumentUrl(value.slice('blob:'.length));
+  return PRIVATE_DOCUMENT_RE.test(value) || LOCAL_DOCUMENT_RE.test(value);
 }
 
 const documentPathSchema = z

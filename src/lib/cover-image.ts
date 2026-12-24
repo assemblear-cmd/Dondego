@@ -2,6 +2,17 @@ import { z } from 'zod';
 
 export const EVENT_COVER_UPLOAD_PREFIX = '/uploads/events/';
 
+/** Largest poster the upload route accepts. The public bucket enforces it too. */
+export const MAX_EVENT_COVER_BYTES = 5 * 1024 * 1024;
+
+/** Poster types the upload route accepts, with the extension each is saved under. */
+export const EVENT_COVER_MIME_EXTENSIONS: Record<string, string> = {
+  'image/gif': '.gif',
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+};
+
 const LOCAL_EVENT_COVER_RE = /^\/uploads\/events\/[A-Za-z0-9._-]+\.(?:jpg|jpeg|png|webp|gif)$/i;
 
 function isHttpImageUrl(value: string): boolean {
