@@ -6,6 +6,7 @@ import { JsonLd } from '@/components/seo/JsonLd';
 import { ShowTileGrid } from '@/components/shows/ShowTileGrid';
 import { getDictionary, type Locale } from '@/i18n/config';
 import { fill } from '@/i18n/fill';
+import { keepUntil } from '@/lib/data/cache';
 import { getPlace, getPlaceShowsForDate, type ListedPlace } from '@/lib/data/places';
 import type { ListedShow } from '@/lib/data/shows';
 import { listedShowHref } from '@/lib/event-href';
@@ -14,7 +15,7 @@ import { HOME_CRUMB } from '@/lib/landing-copy';
 import { placePath } from '@/lib/places';
 import { absoluteUrl, localeAlternates, localePath } from '@/lib/seo';
 import { breadcrumbJsonLd, itemListJsonLd } from '@/lib/structured-data';
-import { santiagoDateKey } from '@/lib/weekend';
+import { dateKeyRange, santiagoDateKey } from '@/lib/weekend';
 
 // /lugares/<slug> — one venue's cartelera: everything it has coming up,
 // whichever source each listing was read from.
@@ -22,7 +23,7 @@ import { santiagoDateKey } from '@/lib/weekend';
 // The slug is the whole input, so the page renders once per language and is
 // served from the cache like the other listings.
 // LISTING_REVALIDATE_SECONDS, written out: Next reads this without running the file.
-export const revalidate = 300;
+export const revalidate = 86400;
 
 export function generateStaticParams() {
   return [];
@@ -104,7 +105,10 @@ export default async function PlacePage(props: PlacePageProps) {
   const heading = fill(t.title, { name: place.name });
   const count = place.shows.length;
   const now = new Date();
-  const today = await getPlaceShowsForDate(place.slug, santiagoDateKey(now));
+  const todayKey = santiagoDateKey(now);
+  // The page says what is on today, so it is kept for as long as today lasts.
+  await keepUntil(dateKeyRange(todayKey).endExclusive, now);
+  const today = await getPlaceShowsForDate(place.slug, todayKey);
 
   return (
     <main className="min-h-screen bg-surface">

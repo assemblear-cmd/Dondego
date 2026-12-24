@@ -14,7 +14,7 @@ import { breadcrumbJsonLd, itemListJsonLd } from '@/lib/structured-data';
 // way in to the place pages for a reader, and the one page a crawler needs to
 // reach all of them.
 // LISTING_REVALIDATE_SECONDS, written out: Next reads this without running the file.
-export const revalidate = 300;
+export const revalidate = 86400;
 
 type PlacesPageProps = { params: Promise<{ locale: Locale }> };
 

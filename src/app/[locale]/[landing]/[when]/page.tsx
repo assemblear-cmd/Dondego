@@ -10,7 +10,7 @@ import { resolveLanding } from '@/lib/landings';
 // address. Cached the same way as the single-segment landings beside it (see
 // ../page.tsx).
 // LISTING_REVALIDATE_SECONDS, written out: Next reads this without running the file.
-export const revalidate = 300;
+export const revalidate = 86400;
 
 export function generateStaticParams() {
   return [];

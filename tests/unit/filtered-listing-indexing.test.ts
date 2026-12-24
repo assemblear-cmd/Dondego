@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { generateMetadata as calendarMetadata } from '@/app/[locale]/calendario/page';
+import { calendarMetadata } from '@/app/[locale]/calendario/CalendarListing';
 import { generateMetadata as eventsMetadata } from '@/app/[locale]/events/page';
 import { generateMetadata as weekendMetadata } from '@/app/[locale]/fin-de-semana/page';
+import { readCalendarFilter } from '@/lib/calendar-filters';
 import { listingIndexing } from '@/lib/seo';
 
 // A listing narrowed by its query string is a view of that listing, not a page
@@ -43,11 +44,10 @@ describe('listingIndexing', () => {
 });
 
 describe('the calendar', () => {
-  const calendar = (searchParams: { vibe?: string; category?: string }, locale: 'es' | 'en' = 'es') =>
-    calendarMetadata({
-      params: Promise.resolve({ locale }),
-      searchParams: Promise.resolve(searchParams),
-    });
+  const calendar = async (
+    searchParams: { vibe?: string; category?: string },
+    locale: 'es' | 'en' = 'es'
+  ) => calendarMetadata(locale, readCalendarFilter(searchParams));
 
   it('is indexed whole, at its own address', async () => {
     const metadata = await calendar({});

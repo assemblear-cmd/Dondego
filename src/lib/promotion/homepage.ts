@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { cachedListing } from '@/lib/data/cache';
+import { NOW_REVALIDATE_SECONDS, cachedListing } from '@/lib/data/cache';
 
 export type PromotedTile = {
   position: number;
@@ -62,10 +62,12 @@ async function loadActivePromotedTiles(): Promise<PromotedTile[]> {
   return tiles;
 }
 
-// Paid inventory, so it is cached on a shorter window than the catalogue: a
-// placement goes live within a minute of its start, not five.
+// A page is kept no longer than the shortest-lived thing it read, so this window
+// is the homepage's own. At one minute it rendered the homepage 1 440 times a
+// day for placements nobody had booked. Booking, moving or ending one drops the
+// listings at once; only a start time set in advance waits for the hour.
 const cachedPromotedTiles = cachedListing('promoted-tiles', loadActivePromotedTiles, {
-  revalidate: 60,
+  revalidate: NOW_REVALIDATE_SECONDS,
 });
 
 export async function getActivePromotedTiles(): Promise<Map<number, PromotedTile>> {
