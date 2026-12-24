@@ -14,7 +14,7 @@ import { resolveLanding } from '@/lib/landings';
 // It reads nothing from the request: the filter is the path. So each landing
 // renders once per language and is served from the cache until it goes stale.
 // LISTING_REVALIDATE_SECONDS, written out: Next reads this without running the file.
-export const revalidate = 300;
+export const revalidate = 86400;
 
 // Nothing is built ahead of time; an empty list is what lets Next cache each
 // landing the first time it is asked for.

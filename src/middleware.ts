@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { PATHNAME_HEADER } from '@/lib/request-path';
 import { COOKIE_NAME } from '@/lib/session-cookie';
 import { LOCALE_COOKIE, defaultLocale, isLocale, locales } from '@/i18n/config';
+import { readCalendarFilter } from '@/lib/calendar-filters';
 import { isExpiredDateKey } from '@/lib/calendar-window';
 import { isEventCategory } from '@/lib/taxonomy';
 
@@ -38,19 +39,30 @@ const PERSONAL_HOME = '/para-ti';
 /** A single day of the calendar, and nothing beneath it. */
 const DAY_PAGE = /^\/calendario\/\d{4}-\d{2}-\d{2}$/;
 
-/**
- * Where a day's category filter is actually rendered, or null when the request
- * is not one. The reader's address keeps `?category=…`; the page behind it
- * takes the category as a path segment, because a page that reads its query
- * string cannot be cached and this one is the busiest on the site. An unknown
- * category is left alone and the day is shown whole, as it always was.
- */
-function categoryView(path: string, category: string | null): string | null {
-  return DAY_PAGE.test(path) && isEventCategory(category) ? `${path}/${category}` : null;
-}
-
-/** The calendar itself, which is where a day that has gone by leads. */
+/** The calendar itself, which is also where a day that has gone by leads. */
 const CALENDAR = '/calendario';
+
+/**
+ * Where a filter of the calendar, or of one of its days, is actually rendered,
+ * or null when the request is not one. The reader's address keeps
+ * `?category=…`; the page behind it takes the filter as path segments, because
+ * a page that reads its query string cannot be cached and these are the busiest
+ * on the site. An unknown filter is left alone and the listing is shown whole,
+ * as it always was.
+ */
+function filteredView(path: string, query: URLSearchParams): string | null {
+  const category = query.get('category');
+  if (DAY_PAGE.test(path)) return isEventCategory(category) ? `${path}/${category}` : null;
+  if (path !== CALENDAR) return null;
+
+  const filter = readCalendarFilter({
+    vibe: query.get('vibe') ?? undefined,
+    category: category ?? undefined,
+  });
+  if (filter.vibe) return `${CALENDAR}/filtro/vibe/${filter.vibe}`;
+  if (filter.category) return `${CALENDAR}/filtro/category/${filter.category}`;
+  return null;
+}
 
 /** Whether the path is a day too long past to still have a page. */
 function isExpiredDay(path: string): boolean {
@@ -88,7 +100,7 @@ export function middleware(req: NextRequest) {
   // Only the homepage has a personal edition, and only a reader carrying a
   // session gets it. An expired cookie still lands there and simply gets the
   // public order back, which costs a render and nothing else.
-  const filtered = categoryView(path, req.nextUrl.searchParams.get('category'));
+  const filtered = filteredView(path, req.nextUrl.searchParams);
   const target =
     filtered ?? (path === '/' && req.cookies.has(COOKIE_NAME) ? PERSONAL_HOME : path);
 
@@ -110,7 +122,10 @@ export function middleware(req: NextRequest) {
   url.pathname = target === '/' ? `/${locale}` : `/${locale}${target}`;
   // The filter has moved into the path; left in the query as well it would be
   // one more thing for a cache to key on.
-  if (filtered) url.searchParams.delete('category');
+  if (filtered) {
+    url.searchParams.delete('category');
+    url.searchParams.delete('vibe');
+  }
   return remember(NextResponse.rewrite(url, { request: { headers } }));
 }
 

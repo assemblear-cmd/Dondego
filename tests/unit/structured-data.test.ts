@@ -142,7 +142,14 @@ describe('canonical addresses', () => {
   });
 
   it.each(STATIC_ROUTES.map((route) => route.path))('%s names itself', (path) => {
-    const file = path === '/' ? 'page.tsx' : `${path.slice(1)}/page.tsx`;
+    // The calendar's filters are routes of their own, so all of them take their
+    // metadata from the one module that draws them.
+    const file =
+      path === '/'
+        ? 'page.tsx'
+        : path === '/calendario'
+          ? 'calendario/CalendarListing.tsx'
+          : `${path.slice(1)}/page.tsx`;
     // localeAlternates is what writes the canonical now, together with the
     // page's other-language editions (see locale-alternates.test.ts). A
     // listing its query string can narrow reaches it through listingIndexing,

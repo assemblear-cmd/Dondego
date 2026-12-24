@@ -15,7 +15,7 @@ import { webSiteJsonLd } from '@/lib/structured-data';
 // The catalogue behind it is rewritten by a daily cron, so the page is rebuilt
 // on the same window the listing cache already uses.
 // LISTING_REVALIDATE_SECONDS, written out: Next reads this without running the file.
-export const revalidate = 300;
+export const revalidate = 86400;
 
 // The title and description come from the layout; only the address is the
 // homepage's own.

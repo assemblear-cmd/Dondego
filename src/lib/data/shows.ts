@@ -1,6 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
-import { cachedListing } from '@/lib/data/cache';
+import { NOW_REVALIDATE_SECONDS, cachedListing } from '@/lib/data/cache';
 import {
   currentShowWhere,
   listableShowWhere,
@@ -361,7 +361,9 @@ async function loadUpcomingShows() {
   return [...shows.map(scrapedShowToListedShow), ...organizerEvents].sort(sortListedShows).slice(0, 200);
 }
 
-export const getUpcomingShows = cachedListing('upcoming-shows', loadUpcomingShows);
+export const getUpcomingShows = cachedListing('upcoming-shows', loadUpcomingShows, {
+  revalidate: NOW_REVALIDATE_SECONDS,
+});
 
 /** Far above what the catalogue holds; a bound, not a page size. */
 const ALL_UPCOMING_LIMIT = 3000;
@@ -472,7 +474,9 @@ async function loadCalendarShows(category?: EventCategory) {
   return filterListedShows([...shows.map(scrapedShowToListedShow), ...organizerEvents].sort(sortListedShows), category).slice(0, 300);
 }
 
-export const getCalendarShows = cachedListing('calendar-shows', loadCalendarShows);
+export const getCalendarShows = cachedListing('calendar-shows', loadCalendarShows, {
+  revalidate: NOW_REVALIDATE_SECONDS,
+});
 
 export type CalendarShow = ListedShow;
 
@@ -528,7 +532,9 @@ async function loadWeekendShows(category?: EventCategory) {
   return filterListedShows([...shows.map(scrapedShowToListedShow), ...organizerEvents].sort(sortListedShows), category).slice(0, 120);
 }
 
-export const getWeekendShows = cachedListing('weekend-shows', loadWeekendShows);
+export const getWeekendShows = cachedListing('weekend-shows', loadWeekendShows, {
+  revalidate: NOW_REVALIDATE_SECONDS,
+});
 
 export type WeekendShow = ListedShow;
 

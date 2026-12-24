@@ -18,7 +18,7 @@ type TeatrosPageProps = { params: Promise<{ locale: Locale }> };
 // Rendered once per language and served from the edge: the locale comes from
 // the path segment, so nothing here reads a cookie.
 // LISTING_REVALIDATE_SECONDS, written out: Next reads this without running the file.
-export const revalidate = 300;
+export const revalidate = 86400;
 
 export async function generateMetadata(props: TeatrosPageProps): Promise<Metadata> {
   const params = await props.params;

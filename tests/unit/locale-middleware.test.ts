@@ -103,11 +103,19 @@ describe("a day's category filter", () => {
     expect(rewrittenTo(res)).toBe('/es/calendario/2026-12-20');
   });
 
-  it('leaves the calendar index and its own filters alone', () => {
-    const res = middleware(request('/calendario?category=concierto'));
-    const destination = new URL(res.headers.get('x-middleware-rewrite')!);
-    expect(destination.pathname).toBe('/es/calendario');
-    expect(destination.searchParams.get('category')).toBe('concierto');
+  it("serves the whole calendar's filters the same way", () => {
+    const category = middleware(request('/calendario?category=concierto'));
+    expect(rewrittenTo(category)).toBe('/es/calendario/filtro/category/concierto');
+    // One filter at a time, and the idea is the one the heading prints.
+    const both = middleware(request('/en/calendario?vibe=gratis&category=concierto'));
+    const destination = new URL(both.headers.get('x-middleware-rewrite')!);
+    expect(destination.pathname).toBe('/en/calendario/filtro/vibe/gratis');
+    expect(destination.search).toBe('');
+  });
+
+  it('shows the whole calendar for a filter it does not have', () => {
+    expect(rewrittenTo(middleware(request('/calendario')))).toBe('/es/calendario');
+    expect(rewrittenTo(middleware(request('/calendario?category=nope')))).toBe('/es/calendario');
   });
 });
 

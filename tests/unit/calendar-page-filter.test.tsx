@@ -13,7 +13,8 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 
-import CalendarPage from '@/app/[locale]/calendario/page';
+import { CalendarListing } from '@/app/[locale]/calendario/CalendarListing';
+import { readCalendarFilter } from '@/lib/calendar-filters';
 
 const START = new Date('2026-09-04T23:00:00Z');
 
@@ -52,10 +53,7 @@ function listedTitles(markup: string): string[] {
 
 async function calendar(searchParams: { vibe?: string; category?: string }): Promise<string> {
   return renderToStaticMarkup(
-    await CalendarPage({
-      params: Promise.resolve({ locale: 'es' }),
-      searchParams: Promise.resolve(searchParams),
-    })
+    await CalendarListing({ locale: 'es', ...readCalendarFilter(searchParams) })
   );
 }
 
