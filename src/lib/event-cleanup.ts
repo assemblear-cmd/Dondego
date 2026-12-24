@@ -1,6 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
-import { hasDirectLink } from '@/lib/data/showQuery';
+import { hasDirectLink, isTestListing } from '@/lib/data/showQuery';
 
 /**
  * How long a finished show's row is kept.
@@ -32,7 +32,7 @@ export type EventCleanupResult = {
     deleted: number;
     /** Of `matched`: rows that ended before the cutoff, i.e. past retention. */
     pastMatched: number;
-    /** Of `matched`: rows with no direct link to the event itself. */
+    /** Of `matched`: rows with no direct link to the event, or a platform's own test. */
     linklessMatched: number;
   };
   organizerEvents: {
@@ -77,17 +77,18 @@ function staleShowWhere(cutoff: Date, undatedCutoff: Date): Prisma.ShowWhereInpu
 }
 
 /**
- * Ids of rows whose `sourceUrl` exists but only points at the venue's
- * homepage. `hasDirectLink` is URL-aware and SQL is not, so these are found by
- * reading the links back and filtering in memory — the table holds a few
- * hundred rows, and correctness beats a LIKE pattern here.
+ * Ids of rows that were never an event listing, whatever their dates: the
+ * `sourceUrl` exists but only points at the venue's homepage, or the entry is a
+ * platform's own test. `hasDirectLink` is URL-aware and SQL is not, so these
+ * are found by reading the rows back and filtering in memory — the table holds
+ * a few hundred, and correctness beats a LIKE pattern here.
  */
-async function homepageOnlyShowIds(): Promise<string[]> {
+async function deadWeightShowIds(): Promise<string[]> {
   const rows = await prisma.show.findMany({
     where: { sourceUrl: { not: null }, NOT: { sourceUrl: '' } },
-    select: { id: true, sourceUrl: true },
+    select: { id: true, sourceUrl: true, title: true },
   });
-  return rows.filter((row) => !hasDirectLink(row)).map((row) => row.id);
+  return rows.filter((row) => !hasDirectLink(row) || isTestListing(row)).map((row) => row.id);
 }
 
 function completableOrganizerEventWhere(now: Date): Prisma.EventWhereInput {
@@ -113,20 +114,20 @@ export async function runEventCleanup(options: EventCleanupOptions = {}): Promis
   const linklessWhere = linklessShowWhere();
   const completeWhere = completableOrganizerEventWhere(now);
 
-  const [linklessCount, homepageOnlyIds, pastMatched, completedMatched] = await Promise.all([
+  const [linklessCount, deadWeightIds, pastMatched, completedMatched] = await Promise.all([
     prisma.show.count({ where: linklessWhere }),
-    homepageOnlyShowIds(),
+    deadWeightShowIds(),
     prisma.show.count({ where: pastWhere }),
     prisma.event.count({ where: completeWhere }),
   ]);
 
-  // Homepage-only rows that are also over are already covered by `pastWhere`,
+  // Dead-weight rows that are also over are already covered by `pastWhere`,
   // so the totals are counted off one combined query rather than added up.
   const deletableWhere: Prisma.ShowWhereInput = {
-    OR: [showWhere, { id: { in: homepageOnlyIds } }],
+    OR: [showWhere, { id: { in: deadWeightIds } }],
   };
   const matchedShows = await prisma.show.count({ where: deletableWhere });
-  const linklessMatched = linklessCount + homepageOnlyIds.length;
+  const linklessMatched = linklessCount + deadWeightIds.length;
 
   if (dryRun) {
     return {

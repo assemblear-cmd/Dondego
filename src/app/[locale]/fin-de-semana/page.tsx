@@ -169,6 +169,7 @@ export default async function WeekendPage(props: WeekendPageProps) {
             freeLabel={t.free}
             locale={locale}
             shows={shows}
+            showDay
           />
         )}
 

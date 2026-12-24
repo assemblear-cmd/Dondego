@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   UNDATED_SHOW_FRESHNESS_DAYS,
+  currentShowWhere,
   daysAgo,
   listableShowWhere,
   showsInRangeWhere,
   upcomingShowWhere,
 } from '@/lib/data/showFilters';
+import { isTestListing } from '@/lib/data/showQuery';
+import { byNextDate, type ListedShow } from '@/lib/data/shows';
 import { classifySource, isProblem, type SourceHealth } from '@/lib/data/sourceHealth';
 import { buildAlertSummary } from '@/lib/scrapeAlert';
 
@@ -134,5 +137,53 @@ describe('scrape alert', () => {
     expect(summary).toBe(
       'DondeGO scrape: 3/12 sources need attention — failing: gam, municipal-santiago · empty: matucana100'
     );
+  });
+});
+
+describe('what is still on', () => {
+  it('includes a run under way, which has a start behind it and an end ahead', () => {
+    expect(currentShowWhere(NOW).OR).toContainEqual({
+      startsAt: { lt: NOW },
+      endsAt: { gte: NOW },
+    });
+    // And everything the upcoming rule already kept.
+    for (const branch of upcomingShowWhere(NOW).OR as object[]) {
+      expect(currentShowWhere(NOW).OR).toContainEqual(branch);
+    }
+  });
+
+  it('orders a run by the day it closes, not the day it opened', () => {
+    const entry = (title: string, startsAt: string, endsAt: string | null) =>
+      ({ title, startsAt: new Date(startsAt), endsAt: endsAt && new Date(endsAt) }) as ListedShow;
+    const listing = [
+      entry('Abono anual', '2026-01-10T12:00:00Z', '2026-12-31T12:00:00Z'),
+      entry('Concierto', '2026-08-05T23:00:00Z', null),
+      entry('Últimos días', '2026-06-01T12:00:00Z', '2026-08-03T12:00:00Z'),
+    ];
+    expect(listing.sort(byNextDate(NOW)).map((show) => show.title)).toEqual([
+      'Últimos días',
+      'Concierto',
+      'Abono anual',
+    ]);
+  });
+});
+
+describe("a platform's own test entry", () => {
+  it('is recognised by its name', () => {
+    for (const title of ['Evento TEST MENTA', 'evento de prueba', 'Test evento 2', 'TEST', 'prueba 3']) {
+      expect([title, isTestListing({ title })]).toEqual([title, true]);
+    }
+  });
+
+  it('is not confused with an evening that uses the word', () => {
+    for (const title of [
+      'Test Drive BMW',
+      'Prueba de sonido abierta',
+      'The Testaments',
+      'Evento Goth',
+      'La prueba',
+    ]) {
+      expect([title, isTestListing({ title })]).toEqual([title, false]);
+    }
   });
 });

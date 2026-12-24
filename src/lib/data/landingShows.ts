@@ -1,10 +1,10 @@
 import { listedShowInCategory } from '@/lib/data/categoryCounts';
 import { getComunaResolver } from '@/lib/data/places';
 import {
+  SEARCH_RESULT_LIMIT,
   getAllUpcomingShows,
   getShowsForDate,
   getWeekendShows,
-  searchListedShows,
   type ListedShow,
 } from '@/lib/data/shows';
 import { isCheapShow } from '@/lib/event-vibes';
@@ -24,7 +24,11 @@ export function isFreeListing(show: Pick<ListedShow, 'isFree'>): boolean {
 }
 
 async function showsInPeriod(landing: Landing, todayKey: string): Promise<ListedShow[]> {
-  if (!landing.period) return searchListedShows({ category: landing.category });
+  // The whole catalogue, narrowed afterwards. It used to be the search's
+  // nearest 200, and everything but a category was then picked out of those: a
+  // comuna whose first event was the 201st had an empty page, which marked
+  // itself noindex while the sitemap was sending crawlers to it.
+  if (!landing.period) return getAllUpcomingShows();
   if (landing.period === 'fin-de-semana') return getWeekendShows();
 
   const days = await Promise.all(
@@ -36,22 +40,48 @@ async function showsInPeriod(landing: Landing, todayKey: string): Promise<Listed
   return days.flat().filter((show) => (seen.has(show.id) ? false : (seen.add(show.id), true)));
 }
 
+/**
+ * How many tiles a landing draws at most. The page is one long grid, and past
+ * this it weighs more than a phone should be asked to load.
+ */
+export const LANDING_LIMIT = SEARCH_RESULT_LIMIT;
+
+/** What a landing's filter keeps, given a way to tell which comuna a show is in. */
+function matchesLanding(
+  show: ListedShow,
+  landing: Landing,
+  comunaOf: Awaited<ReturnType<typeof getComunaResolver>> | null
+): boolean {
+  return (
+    // The rule the category chips count with everywhere else, so a landing
+    // and a filtered calendar day never disagree about what a concert is.
+    (!landing.category || listedShowInCategory(show, landing.category)) &&
+    (!landing.free || isFreeListing(show)) &&
+    // The homepage's "Menos de $10.000" collection asks the same question.
+    (!landing.cheap || isCheapShow(show)) &&
+    (!comunaOf || comunaOf(show) === landing.comuna)
+  );
+}
+
 export async function getLandingShows(landing: Landing, todayKey: string): Promise<ListedShow[]> {
   const [shows, comunaOf] = await Promise.all([
     showsInPeriod(landing, todayKey),
     // Only a comuna's page needs to know where anything is.
     landing.comuna ? getComunaResolver() : null,
   ]);
-  return shows.filter(
-    (show) =>
-      // The rule the category chips count with everywhere else, so a landing
-      // and a filtered calendar day never disagree about what a concert is.
-      (!landing.category || listedShowInCategory(show, landing.category)) &&
-      (!landing.free || isFreeListing(show)) &&
-      // The homepage's "Menos de $10.000" collection asks the same question.
-      (!landing.cheap || isCheapShow(show)) &&
-      (!comunaOf || comunaOf(show) === landing.comuna)
-  );
+  return shows.filter((show) => matchesLanding(show, landing, comunaOf)).slice(0, LANDING_LIMIT);
+}
+
+/**
+ * How many listings a landing with no moment in it shows, given the catalogue
+ * it reads. The menus print this beside the link, so it is worked out by the
+ * page's own rule and stops where the page does.
+ */
+export function landingCount(
+  shows: ListedShow[],
+  landing: Pick<Landing, 'free' | 'cheap' | 'category'>
+): number {
+  return Math.min(shows.filter((show) => matchesLanding(show, landing, null)).length, LANDING_LIMIT);
 }
 
 /**

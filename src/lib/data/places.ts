@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { cachedListing } from '@/lib/data/cache';
-import { getAllUpcomingShows, type ListedShow } from '@/lib/data/shows';
+import { getAllUpcomingShows, getShowsForDate, type ListedShow } from '@/lib/data/shows';
 import { comunaFromText, placeComuna } from '@/lib/comunas';
 import {
   canonicalPlaceSlug,
@@ -55,6 +55,20 @@ export async function getPlace(slug: string): Promise<ListedPlace | null> {
   return venue
     ? { slug, name: venue.name, comuna: null, website: venue.website || null, shows: [] }
     : null;
+}
+
+/**
+ * What one place has on a given day, runs included. Read from the day's own
+ * listing, so a venue's page and that day of the calendar cannot disagree —
+ * and a concert that began an hour ago is still tonight's.
+ */
+export async function getPlaceShowsForDate(slug: string, dateKey: string): Promise<ListedShow[]> {
+  const [shows, venues] = await Promise.all([getShowsForDate(dateKey), getVenueDirectory()]);
+  const directory = placeDirectory(venues);
+  return shows.filter((show) => {
+    const ref = placeOf(show);
+    return ref != null && canonicalPlaceSlug(ref.slug, directory) === slug;
+  });
 }
 
 /**

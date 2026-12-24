@@ -74,6 +74,27 @@ export function formatShowDateTime(d: Date | string, locale = 'en'): string {
   return time ? `${formatDate(d, locale)} · ${time}` : formatDate(d, locale);
 }
 
+/** The calendar year an instant falls in, in Santiago. */
+function santiagoYear(date: Date): string {
+  return new Intl.DateTimeFormat('en-US', { year: 'numeric', timeZone: DISPLAY_TZ }).format(date);
+}
+
+/**
+ * The day a listing is on, as short as a tile needs it: "sáb, 26 dic", with the
+ * year only when it is not this one — a catalogue that runs into the end of
+ * next year has two different 11 de febrero ahead of it.
+ */
+export function formatDayShort(d: Date | string, locale = 'en', now: Date = new Date()): string {
+  const date = d instanceof Date ? d : new Date(d);
+  return new Intl.DateTimeFormat(localeTag(locale), {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    ...(santiagoYear(date) === santiagoYear(now) ? {} : { year: 'numeric' }),
+    timeZone: DISPLAY_TZ,
+  }).format(date);
+}
+
 /**
  * "Thu, Aug 20 · 13:00" — the app's console line, without the year.
  *

@@ -103,6 +103,20 @@
     "tba": "Fecha por confirmar",
     "from": "Desde {price}"
   },
+  "tiles": {
+    "until": "Hasta el {day}"
+  },
+  "showMeta": {
+    "inChile": "{name} en Chile",
+    "inSantiago": "{name} en Santiago",
+    "at": "{name} en {venue}, Santiago",
+    "until": "hasta el {day}",
+    "tickets": "Entradas",
+    "free": "Gratis",
+    "finished": "Finalizado",
+    "ticketsAt": "Entradas en {site}.",
+    "over": "Este evento ya pasó: mira qué viene ahora."
+  },
   "showDetail": {
     "when": "Cuándo",
     "where": "Dónde",
@@ -288,7 +302,10 @@
     "indexTitle": "Lugares en Santiago",
     "indexDescription": "La cartelera de cada teatro, sala de conciertos, club y centro cultural de Santiago: fechas, precios y entradas de lo que viene.",
     "indexSubtitle": "{places} lugares con {shows} panoramas próximos",
-    "metaTitle": "Cartelera {name}: panoramas y entradas",
+    "metaTitle": "Cartelera {name}: eventos hoy, próximas fechas y entradas",
+    "today": "Hoy en {name}: {titles}.",
+    "todayNone": "Hoy no hay eventos publicados en {name}.",
+    "next": "Lo próximo: {title}, {day}.",
     "title": "Cartelera {name}",
     "description": "{count} panoramas próximos en {name}, Santiago: fechas, precios y entradas. Lo que viene: {titles}.",
     "descriptionEmpty": "Cartelera de {name} en Santiago: fechas, precios y entradas de los próximos panoramas.",

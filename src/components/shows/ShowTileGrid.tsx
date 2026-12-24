@@ -1,12 +1,14 @@
-import type { Locale } from '@/i18n/config';
+import { getDictionary, type Locale } from '@/i18n/config';
+import { fill } from '@/i18n/fill';
 import { isEventCategory } from '@/lib/data/shows';
-import { hasDirectLink } from '@/lib/data/showQuery';
+import { hasDirectLink, isRunUnderWay } from '@/lib/data/showQuery';
 import { isNativeListedShow } from '@/lib/mobile/events';
 import { listedShowHref } from '@/lib/event-href';
-import { formatShowTime } from '@/lib/format';
+import { formatDayShort, formatShowTime } from '@/lib/format';
 import { formatPriceLabel } from '@/lib/money';
 import { creditParts } from '@/lib/event-organizer';
 import type { EventCategory } from '@/lib/taxonomy';
+import { santiagoDateKey } from '@/lib/weekend';
 import { Tile } from './Tile';
 import { TILE_GRID_CLASS, planTiles } from './tileLayout';
 
@@ -40,6 +42,7 @@ type TileShow = {
   id: string;
   title: string;
   startsAt: Date | null;
+  endsAt?: Date | null;
   venue: string | null;
   categories: string[];
   priceText?: string | null;
@@ -64,6 +67,11 @@ type ShowTileGridProps = {
   freeLabel: string;
   locale: Locale;
   shows: TileShow[];
+  /**
+   * Print the day under each title. For every listing that spans more than one
+   * day; a page about a single day already says which one in its heading.
+   */
+  showDay?: boolean;
 };
 
 function localeTag(locale: string): string {
@@ -81,11 +89,45 @@ function dayLabelFromDate(date: Date, locale: string): string {
     .replace(/\./g, '');
 }
 
+/**
+ * When a tile's event is, for a listing that mixes days: "sáb, 26 dic · 19:00",
+ * or "Hasta el dom, 27 dic" for a run already under way, whose opening day is
+ * no longer news to anyone. Null for a listing with no date.
+ */
+function dayLine(
+  show: TileShow,
+  locale: Locale,
+  now: Date
+): { label: string; dateTime: string } | null {
+  if (isRunUnderWay(show, now)) {
+    return {
+      label: fill(getDictionary(locale).tiles.until, {
+        day: formatDayShort(show.endsAt, locale, now),
+      }),
+      dateTime: santiagoDateKey(show.endsAt),
+    };
+  }
+  if (!show.startsAt) return null;
+  const time = formatShowTime(show.startsAt, locale);
+  return {
+    label: [formatDayShort(show.startsAt, locale, now), time].filter(Boolean).join(' · '),
+    // The hour only when the source printed one, as everywhere else.
+    dateTime: time ? show.startsAt.toISOString() : santiagoDateKey(show.startsAt),
+  };
+}
+
 function primaryCategory(show: TileShow): EventCategory {
   return show.categories.find(isEventCategory) ?? 'otros';
 }
 
-export function ShowTileGrid({ activeCategory, freeLabel, locale, shows }: ShowTileGridProps) {
+export function ShowTileGrid({
+  activeCategory,
+  freeLabel,
+  locale,
+  shows,
+  showDay = false,
+}: ShowTileGridProps) {
+  const now = new Date();
   // A tile opens the event's page on DondeGO, which is in turn what links out
   // to the source. A listing with no link back to a source has nothing for
   // that page to offer, so it stays out of the grid; the listing queries
@@ -110,6 +152,7 @@ export function ShowTileGrid({ activeCategory, freeLabel, locale, shows }: ShowT
         // mosaic credits it: the organisation running the night, never the
         // ticketing platform the listing was scraped through.
         const organizer = show.organizer?.name ?? null;
+        const day = showDay ? dayLine(show, locale, now) : null;
 
         return (
           <Tile
@@ -120,7 +163,9 @@ export function ShowTileGrid({ activeCategory, freeLabel, locale, shows }: ShowT
             title={show.title}
             // One short muted token after the title, where the reference puts
             // its age rating: the price when we know it, otherwise the time.
-            meta={priceLabel || timeLabel}
+            // With the day printed, the time is already there beside it.
+            meta={priceLabel || (day ? null : timeLabel)}
+            day={day}
             organizer={organizer}
             tooltip={[dayLabel, timeLabel, ...creditParts(show)].filter(Boolean).join(' · ')}
             imageUrl={show.imageUrl}

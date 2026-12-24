@@ -139,3 +139,25 @@ describe('the two editions of the homepage', () => {
     );
   });
 });
+
+describe('a day that has gone by', () => {
+  // Search engines and assistants keep sending readers to old days. A 404 left
+  // them with nowhere to go; the calendar is what they were after.
+
+  it('leads to the calendar, for good', () => {
+    const res = middleware(request('/calendario/2020-01-01'));
+    expect(res.status).toBe(308);
+    expect(res.headers.get('location')).toBe('https://dondego.cl/calendario');
+  });
+
+  it('drops the category and keeps the language of the address', () => {
+    const res = middleware(request('/en/calendario/2020-01-01?category=concierto'));
+    expect(res.headers.get('location')).toBe('https://dondego.cl/en/calendario');
+  });
+
+  it('leaves alone a date that never existed and a day still to come', () => {
+    for (const path of ['/calendario/2020-02-31', '/calendario/2099-01-01']) {
+      expect(middleware(request(path)).headers.get('location')).toBeNull();
+    }
+  });
+});
