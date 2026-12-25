@@ -32,7 +32,7 @@ async function readCapped(req: Request, max: number): Promise<string | null> {
 }
 
 export async function POST(req: NextRequest) {
-  const limit = consumeRateLimit('csp_report_ip', clientIp(req.headers));
+  const limit = await consumeRateLimit('csp_report_ip', clientIp(req.headers));
   if (!limit.ok) return empty(429, { 'Retry-After': String(limit.retryAfterSec) });
 
   const declared = Number(req.headers.get('content-length') ?? 0);
