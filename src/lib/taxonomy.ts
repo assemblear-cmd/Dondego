@@ -222,7 +222,7 @@ export function venueKindCategory(categories: readonly string[] = []): EventCate
  * Everything else in VENUE_KIND_EVENT_CATEGORY stays a last resort: a theater
  * also hosts concerts, a cultural centre hosts anything.
  */
-const SINGLE_PURPOSE_VENUE_KINDS: LocationCategory[] = [
+export const SINGLE_PURPOSE_VENUE_KINDS: LocationCategory[] = [
   'cine',
   'centro-deportivo',
   'hipodromo',
@@ -258,6 +258,24 @@ export function sourceDefaultCategory(slug?: string | null): EventCategory | und
  * false keyword matches live.
  */
 export const CATEGORY_DESCRIPTION_CHARS = 400;
+
+/**
+ * Whether a description carries a film's credits: the "ficha técnica" with the
+ * title the film was released under. A play has a ficha técnica too, but not an
+ * original title. On 25 December 2026 thirteen listings of 881 had both, and all
+ * thirteen were films.
+ *
+ * Asked of the whole text, not of its opening, because the credits come last —
+ * after a synopsis that says "la música" of a cellist's life and "orquestada" of
+ * a conspiracy, and never says "película".
+ */
+export function describesFilm(description?: string | null): boolean {
+  return (
+    !!description &&
+    /ficha\s+t[ée]cnica/i.test(description) &&
+    /t[íi]tulo\s+original/i.test(description)
+  );
+}
 
 export type CategorySignals = {
   title?: string | null;
@@ -303,6 +321,7 @@ export function eventCategoriesFrom(signals: CategorySignals): EventCategory[] {
   // 2. A venue that only does one thing has already answered the question.
   const decisive = decisiveVenueCategory(signals.venueCategories);
   if (decisive) return [decisive];
+  if (describesFilm(signals.description)) return ['cine'];
 
   // 3. The opening of the description — the last place an event describes
   //    itself, and the first place false matches live.
@@ -319,6 +338,35 @@ export function eventCategoriesFrom(signals: CategorySignals): EventCategory[] {
   return fromSource ? [fromSource] : ['otros'];
 }
 
+/** A concert called one. */
+export const CONCERT_BY_NAME = /concier|recital|tocata/i;
+
+// A stage show called one. Bare "teatro" is left out on purpose: in a gig's
+// listing it is the hall ("en el Teatro Coliseo"). A musical is one only as a
+// noun — "el musical", or a label that says nothing else — since "espectáculo
+// musical" and "noche musical" are concerts.
+const STAGE_BY_NAME =
+  /\b(?:obra|juego|pieza|montaje|espect[áa]culo)\s+(?:de\s+)?(?:teatr(?:o|al)|danza)\b|\bteatro\s+(?:musical|f[íi]sico|familiar|infantil|de\s+(?:sombras|t[íi]teres|marionetas|objetos))\b|dramaturg|puesta\s+en\s+escena|comedia\s+del\s+arte|[óo]pera\s+bufa|\b(?:el|un)\s+musical\b|^\s*musical\s*(?::|$)/im;
+
+const COMEDY_BY_NAME = /stand[\s-]?up|comediante|\bchistes\b/i;
+
+/**
+ * Drops "concierto" where the music is an ingredient of something else.
+ *
+ * A play is sold on its "música en vivo" and a comedian promises "chistes,
+ * historias, música": the word is there, a concert is not. So where a text names
+ * the show's own form and never calls it a concert, the form is what it is.
+ */
+function withoutIncidentalMusic(label: string, hits: EventCategory[]): EventCategory[] {
+  if (!hits.includes('concierto') || CONCERT_BY_NAME.test(label)) return hits;
+  const form: EventCategory | null = STAGE_BY_NAME.test(label)
+    ? 'obra-de-teatro'
+    : COMEDY_BY_NAME.test(label)
+      ? 'comedia'
+      : null;
+  return form ? [form, ...hits.filter((c) => c !== 'concierto' && c !== form)] : hits;
+}
+
 export function normalizeEventCategories(raw?: string | null): EventCategory[] {
   const label = (raw ?? '').trim();
   if (!label) return ['otros'];
@@ -326,5 +374,5 @@ export function normalizeEventCategories(raw?: string | null): EventCategory[] {
   for (const [re, slug] of EVENT_KEYWORDS) {
     if (re.test(label)) hits.add(slug);
   }
-  return hits.size ? [...hits] : ['otros'];
+  return hits.size ? withoutIncidentalMusic(label, [...hits]) : ['otros'];
 }

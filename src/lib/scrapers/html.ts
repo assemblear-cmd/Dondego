@@ -119,3 +119,13 @@ export function absoluteUrl(href: string, base: string): string | null {
     return null;
   }
 }
+
+/** Lowercase and strip accents, so "Bío Bío" and "Bio Bio" compare equal. */
+export function foldText(s: string): string {
+  return s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}

@@ -12,6 +12,7 @@ import { hasDirectLink } from '@/lib/data/showQuery';
 import { LEGACY_EVENT_CATEGORY_MAP } from '@/lib/event-categories';
 import {
   CATEGORY_DESCRIPTION_CHARS,
+  describesFilm,
   EVENT_CATEGORIES,
   inEventCategory,
   isEventCategory,
@@ -92,6 +93,8 @@ function hasCinemaSignal(show: CategorySignalShow) {
   // rarely contains the word "cine" — and the Cineteca's whole calendar read as
   // "otros" however it was stored.
   if (show.venueCategories?.includes('cine')) return true;
+  // So are a film's credits, for one shown at a hall sold through a ticketera.
+  if (describesFilm(show.description)) return true;
   return CINEMA_EVENT_RE.test(categorySignalText(show));
 }
 
