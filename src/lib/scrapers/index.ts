@@ -48,6 +48,8 @@ import { ticketmasterScraper } from '@/lib/scrapers/ticketmaster';
 import type { ScrapedShow, TheaterScraper } from '@/lib/scrapers/types';
 import { eventCategoriesFrom, normalizeEventCategories } from '@/lib/taxonomy';
 
+import { SOURCE_VENUES } from '../../../prisma/sourceVenues';
+
 export type { ScrapedShow, TheaterScraper } from '@/lib/scrapers/types';
 
 // ---- Generic JSON-LD Event extractor --------------------------------------
@@ -1265,6 +1267,27 @@ export const SCRAPERS: Record<string, TheaterScraper> = {
 
 // ---- Orchestrator ----------------------------------------------------------
 
+// The adapter each source is meant to be read with, as the catalogue in
+// prisma/sourceVenues.ts declares it.
+const CATALOGUE_ADAPTERS = new Map(SOURCE_VENUES.map((venue) => [venue.slug, venue.adapter]));
+
+/**
+ * The scraper a source is read with.
+ *
+ * `Theater.adapter` is a copy of what the catalogue says, and a copy only as
+ * fresh as the last `db:sync-theaters` anyone ran by hand. Meetup's adapter was
+ * added to the catalogue and shipped, the sync never ran against production,
+ * and for a month the row's null sent Meetup through the generic extractor —
+ * so the per-event cover fetch written for it never executed and every Meetup
+ * listing was stored without its photo. A row that names no adapter therefore
+ * falls back to the catalogue the code itself ships with, and a new adapter
+ * starts working on deploy rather than on someone remembering a script.
+ */
+export function scraperFor(theater: { slug: string; adapter: string | null }): TheaterScraper {
+  const key = theater.adapter ?? CATALOGUE_ADAPTERS.get(theater.slug) ?? null;
+  return (key && SCRAPERS[key]) || genericJsonLdScraper;
+}
+
 export interface ScrapeResult {
   theater: string;
   ok: boolean;
@@ -1480,7 +1503,7 @@ async function migrateExternalIds(theaterId: string): Promise<string[]> {
 async function scrapeOne(
   theater: Awaited<ReturnType<typeof prisma.theater.findMany>>[number]
 ): Promise<ScrapeResult> {
-  const scraper = (theater.adapter && SCRAPERS[theater.adapter]) || genericJsonLdScraper;
+  const scraper = scraperFor(theater);
   const now = new Date();
 
   {

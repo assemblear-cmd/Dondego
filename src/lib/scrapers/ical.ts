@@ -10,6 +10,7 @@
 // Point a venue's `eventSources` at its .ics URL and set `adapter: 'ical'`.
 // First used for lobarnechea.cl/events.ics.
 
+import { fillCoversFromEventPages } from './covers';
 import { PAST_GRACE_MS, isoToInstant, santiagoTime } from './dates';
 import { fetchText } from './http';
 import type { ScrapedShow, TheaterScraper } from './types';
@@ -194,6 +195,11 @@ export const icalScraper: TheaterScraper = {
     if (failures.length === urls.length) {
       throw new Error(`all ${urls.length} calendar feed(s) unreachable — ${failures.join('; ')}`);
     }
-    return [...new Map(shows.map((s) => [s.externalId, s])).values()];
+    const unique = [...new Map(shows.map((s) => [s.externalId, s])).values()];
+    // A calendar feed has no field for artwork, so every event it lists would
+    // reach the site as a bare title tile. The poster is on the event's own
+    // page; the lookup is the bounded, best-effort one written for Meetup.
+    await fillCoversFromEventPages(unique);
+    return unique;
   },
 };

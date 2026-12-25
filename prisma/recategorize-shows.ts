@@ -62,7 +62,15 @@ async function main() {
         // classified it. That label is a placeholder, not a claim — believing it
         // is what filed Songkick's gigs under stage plays. The live scraper
         // already drops it; these rows were written before it did.
-        category: show.theater.adapter ? show.category : null,
+        //
+        // The same holds for the adapters that pass no label of their own
+        // (Meetup, Eventbrite, Ticketplus): the row was created with the
+        // placeholder, and only a venue that really is a theater can mean it.
+        category:
+          show.theater.adapter &&
+          !(show.category === 'teatro' && !show.theater.categories.includes('teatro'))
+            ? show.category
+            : null,
         // What the source is, for listings whose own text says nothing.
         venueCategories: show.theater.categories,
         sourceSlug: show.theater.slug,
