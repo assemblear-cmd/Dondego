@@ -7,7 +7,7 @@ import { sendVerificationEmail } from '@/lib/email/verification-email';
 
 export async function POST(req: Request) {
   // Mass-registration protection; budget shared with /api/v1/auth/register.
-  const limit = consumeRateLimit('register_ip', clientIp(req.headers));
+  const limit = await consumeRateLimit('register_ip', clientIp(req.headers));
   if (!limit.ok) return tooManyRequests(limit);
 
   const body = await req.json();
@@ -46,7 +46,10 @@ export async function POST(req: Request) {
   // mail outage costs the email and nothing else.
   await sendVerificationEmail({ id: user.id, email: user.email });
 
-  const token = await signToken({ id: user.id, email: user.email, name: user.name, role: user.role as 'visitor' | 'organizer' });
+  const token = await signToken(
+    { id: user.id, email: user.email, name: user.name, role: user.role as 'visitor' | 'organizer' },
+    user.sessionVersion
+  );
   await setAuthCookie(token);
 
   return NextResponse.json(

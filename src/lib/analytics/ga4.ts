@@ -1,5 +1,5 @@
 import { SignJWT, importPKCS8 } from 'jose';
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import type { RunReportRequest, RunReportResponse } from './report';
 
 // Reading Google Analytics from the server.

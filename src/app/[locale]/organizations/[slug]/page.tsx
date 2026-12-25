@@ -15,7 +15,7 @@ import { localeAlternates } from '@/lib/seo';
 // Rendered once per language and served from the edge: the locale comes from
 // the path segment, so nothing here reads a cookie.
 // LISTING_REVALIDATE_SECONDS, written out: Next reads this without running the file.
-export const revalidate = 300;
+export const revalidate = 86400;
 
 interface OrganizationPageProps {
   params: Promise<{ slug: string; locale: Locale }>;

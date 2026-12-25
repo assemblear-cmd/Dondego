@@ -12,7 +12,7 @@ import { mobileCategoryCounts } from '@/lib/mobile/events';
 // request unless it says otherwise, so it says so.
 export const dynamic = 'force-static';
 // LISTING_REVALIDATE_SECONDS, written out: Next reads this without running the file.
-export const revalidate = 300;
+export const revalidate = 86400;
 
 export async function GET() {
   try {

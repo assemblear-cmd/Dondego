@@ -49,7 +49,7 @@ describe('the site-wide showtime rule', () => {
     // The calendar is the surface that regressed twice: its poster is the only
     // one with a line dedicated to the hour.
     const source = readFileSync(
-      join(process.cwd(), 'src/app/[locale]/calendario/page.tsx'),
+      join(process.cwd(), 'src/app/[locale]/calendario/CalendarListing.tsx'),
       'utf8'
     );
 

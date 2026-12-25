@@ -2,6 +2,7 @@ import { escapeHtml, type RenderedEmail } from '@/lib/email/ticket-email';
 import { emailConfigured, sendEmail } from '@/lib/email/transport';
 import { getAppUrl } from '@/lib/payments/stripe';
 import { EMAIL_VERIFICATION_TTL_MS, emailVerificationToken } from '@/lib/email-verification';
+import { consumeRateLimit, emailKey } from '@/lib/rate-limit';
 
 // The "confirm your address" email. Rendering is pure and kept apart from
 // sending — the same split the ticket email uses — so the layout is testable
@@ -84,6 +85,12 @@ export function renderVerificationEmail(verifyUrl: string): RenderedEmail {
 export async function sendVerificationEmail(user: { id: string; email: string }): Promise<boolean> {
   if (!emailConfigured()) {
     console.warn('[email] Mail not configured — no verification email sent.');
+    return false;
+  }
+
+  const recipientLimit = await consumeRateLimit('verification_email_recipient', emailKey(user.email));
+  if (!recipientLimit.ok) {
+    console.warn('[email] Verification email skipped: this address got enough of them this hour.');
     return false;
   }
 

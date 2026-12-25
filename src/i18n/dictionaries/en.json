@@ -16,7 +16,8 @@
     "locationPlaceholder": "Location",
     "searchAria": "Search",
     "mobileSearchPlaceholder": "where to go",
-    "menu": "Menu"
+    "menu": "Menu",
+    "logoutEverywhere": "sign out on all devices"
   },
   "auth": {
     "loginTitle": "Log in to DondeGO",
@@ -35,7 +36,25 @@
     "haveAccount": "Already have an account?",
     "login": "Log in",
     "genericError": "Something went wrong. Please try again.",
-    "networkError": "Network error. Please try again."
+    "networkError": "Network error. Please try again.",
+    "forgotPassword": "Forgot your password?"
+  },
+  "passwordReset": {
+    "forgotTitle": "Reset your password",
+    "forgotIntro": "Enter the email on your account and we will send you a link to choose a new password.",
+    "sendLink": "Send link",
+    "sending": "Sending…",
+    "sentTitle": "Check your email",
+    "sentBody": "If there is a DondeGO account with that address, we sent it a link. It works once and expires in 45 minutes.",
+    "resetTitle": "Choose a new password",
+    "resetIntro": "Saving it signs your account out on every device.",
+    "newPassword": "New password",
+    "save": "Save password",
+    "saving": "Saving…",
+    "doneTitle": "Password updated",
+    "doneBody": "You can now sign in with your new password.",
+    "requestNew": "Ask for a new link",
+    "backToLogin": "Go to sign in"
   },
   "theme": {
     "toLight": "Switch to light theme",
@@ -104,6 +123,20 @@
     "free": "Free",
     "tba": "Date TBA",
     "from": "From {price}"
+  },
+  "tiles": {
+    "until": "Until {day}"
+  },
+  "showMeta": {
+    "inChile": "{name} in Chile",
+    "inSantiago": "{name} in Santiago",
+    "at": "{name} at {venue}, Santiago",
+    "until": "until {day}",
+    "tickets": "Tickets",
+    "free": "Free",
+    "finished": "Finished",
+    "ticketsAt": "Tickets at {site}.",
+    "over": "This event is over: see what is coming up."
   },
   "showDetail": {
     "when": "When",
@@ -290,7 +323,10 @@
     "indexTitle": "Venues in Santiago",
     "indexDescription": "What's on at every theatre, concert hall, club and cultural centre in Santiago: dates, prices and tickets for what is coming up.",
     "indexSubtitle": "{places} venues with {shows} upcoming things to do",
-    "metaTitle": "What's on at {name}: events and tickets",
+    "metaTitle": "What's on at {name}: events today, upcoming dates and tickets",
+    "today": "Today at {name}: {titles}.",
+    "todayNone": "Nothing published at {name} for today.",
+    "next": "Coming up next: {title}, {day}.",
     "title": "What's on at {name}",
     "description": "{count} upcoming events at {name}, Santiago: dates, prices and tickets. Coming up: {titles}.",
     "descriptionEmpty": "What's on at {name} in Santiago: dates, prices and tickets for upcoming events.",

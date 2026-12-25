@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { coverImageSchema } from '@/lib/cover-image';
 
 // Zod schemas for the organizer/commerce module. Kept separate from
@@ -28,6 +28,15 @@ export const organizerEventSchema = z.object({
   contactPhone: z.string().max(40).optional().or(z.literal('')),
 });
 
+// Editing an event: every field optional, and none filled in by default. zod 4
+// applies a field's .default() even under .partial(), so deriving this from
+// the create schema alone would reset the category and the paid/free switch on
+// every edit that did not send them.
+export const organizerEventUpdateSchema = organizerEventSchema.partial().extend({
+  category: z.string().min(1).optional(),
+  eventType: z.enum(['paid', 'free']).optional(),
+});
+
 // Optional single ticket type declared straight from the create form, so a
 // paid event does not need a second trip through the ticket manager.
 export const organizerEventTicketSchema = z.object({
@@ -55,7 +64,12 @@ export const ticketTypeCreateSchema = z.object({
   status: z.enum(['DRAFT', 'ACTIVE', 'PAUSED', 'SOLD_OUT', 'ARCHIVED']).default('ACTIVE'),
 });
 
-export const ticketTypeUpdateSchema = ticketTypeCreateSchema.partial();
+// Same rule as organizerEventUpdateSchema: an edit that does not mention the
+// currency or the status must not reset them to the create-time defaults.
+export const ticketTypeUpdateSchema = ticketTypeCreateSchema.partial().extend({
+  currency: z.string().optional(),
+  status: z.enum(['DRAFT', 'ACTIVE', 'PAUSED', 'SOLD_OUT', 'ARCHIVED']).optional(),
+});
 
 export const ticketCheckoutSchema = z.object({
   eventId: z.string().min(1),

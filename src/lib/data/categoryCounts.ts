@@ -1,4 +1,4 @@
-import { getCalendarShows, type ListedShow } from '@/lib/data/shows';
+import type { ListedShow } from '@/lib/data/shows';
 import {
   EVENT_CATEGORIES,
   inEventCategory,
@@ -50,16 +50,4 @@ export function rankCategoryCounts(
   )
     .map((category) => ({ category, count: counts.get(category) ?? 0 }))
     .sort((a, b) => b.count - a.count);
-}
-
-/**
- * Category counts for the navigation strip, taken from the very listing the
- * strip links to (`/calendario`). Counting anything wider is how the strip
- * ended up advertising "Tecnología 2" and opening a page with none: the old
- * query had no horizon and counted undated shows, while the calendar only
- * ever lists the next few weeks. A number in a link is a promise about the
- * page behind it.
- */
-export async function getEventCategoryCounts(): Promise<CategoryCount[]> {
-  return rankCategoryCounts(countListedShowCategories(await getCalendarShows()));
 }

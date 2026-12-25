@@ -11,7 +11,7 @@ import { sendVerificationEmail } from '@/lib/email/verification-email';
 
 export async function POST(req: Request) {
   // Mass-registration protection; budget shared with /api/auth/register.
-  const limit = consumeRateLimit('register_ip', clientIp(req.headers));
+  const limit = await consumeRateLimit('register_ip', clientIp(req.headers));
   if (!limit.ok) return tooManyRequests(limit);
 
   const body = await req.json().catch(() => null);
@@ -51,7 +51,7 @@ export async function POST(req: Request) {
     name: user.name,
     role: user.role as 'visitor' | 'organizer' | 'admin',
   };
-  const token = await signToken(sessionUser);
+  const token = await signToken(sessionUser, user.sessionVersion);
 
   return NextResponse.json({ token, user: sessionUser }, { status: 201 });
 }

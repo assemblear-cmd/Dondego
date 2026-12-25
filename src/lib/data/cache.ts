@@ -21,19 +21,35 @@ const perRequest: <Fn extends (...args: never[]) => unknown>(fn: Fn) => Fn =
 //
 // The fix caches the *data*, not the page, so personalization keeps working
 // while the catalogue is read once per window and shared by every visitor.
-// These listings are a scraped events catalogue refreshed by a daily cron —
-// minutes of staleness are invisible to a reader.
+// These listings are a scraped events catalogue refreshed by a daily cron.
 
 /**
- * How long a cached listing may be served before it is loaded again. Five
- * minutes turns a busy hour into ~12 reads per query instead of one per view.
+ * How long a cached listing may be served before it is loaded again: a day.
+ *
+ * It was five minutes, which sounds like a cache and was not one. The site has
+ * a couple of thousand pages and most of its requests are crawlers, each
+ * asking for a page nobody had asked for in the last five minutes — so nearly
+ * every request was a render, 10 to 16 minutes of CPU a day against the 8 the
+ * host's free plan averages out to.
+ *
+ * Nothing is stale for a day because of it. The catalogue changes when the
+ * nightly scrape lands or when someone edits an event, and both drop every
+ * entry through `revalidateListings`. What changes by itself is the time, and
+ * that is what `NOW_REVALIDATE_SECONDS` and `keepUntil` are for.
  *
  * The pages and route handlers that are themselves kept for this long cannot
  * import it: Next reads `export const revalidate` without running the file, and
  * since 15 refuses anything there but a number. They carry the number, and
  * tests/unit/listing-revalidate-rule.test.ts fails when one drifts from this.
  */
-export const LISTING_REVALIDATE_SECONDS = 300;
+export const LISTING_REVALIDATE_SECONDS = 86400;
+
+/**
+ * For the few listings that start at the present moment — the homepage, the
+ * calendar, the weekend. An hour is how long an event that has begun may stay
+ * at the top of them.
+ */
+export const NOW_REVALIDATE_SECONDS = 3600;
 
 /**
  * Tag on every listing cache entry, so a scrape can publish its results at
@@ -55,6 +71,24 @@ export const LISTINGS_TAG = 'listings';
  */
 export function revalidateListings(): void {
   revalidateTag(LISTINGS_TAG);
+}
+
+/**
+ * Keeps the page being rendered no longer than `instant`, for one whose words
+ * are only true until then: "hoy" until midnight, "Comprar entradas" until the
+ * event is over. A moment that has passed, or is further off than the page is
+ * kept anyway, changes nothing.
+ *
+ * A route's own `revalidate` is a constant Next reads without running the
+ * file, so it cannot say "until midnight". But a page is never kept longer
+ * than the shortest-lived entry it read, and that one can be worked out here.
+ */
+export async function keepUntil(instant: Date, now: Date = new Date()): Promise<void> {
+  const seconds = Math.ceil((instant.getTime() - now.getTime()) / 1000);
+  if (seconds <= 0 || seconds >= LISTING_REVALIDATE_SECONDS) return;
+  await unstable_cache(async () => true, ['keep-until', instant.toISOString()], {
+    revalidate: seconds,
+  })();
 }
 
 // A full ISO-8601 instant, and nothing else. Next's data cache serializes what

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { verifyPassword, signToken } from '@/lib/auth';
+import { checkPassword, signToken } from '@/lib/auth';
 import { loginSchema } from '@/lib/validations';
 import { clientIp, consumeRateLimit, resetRateLimit, tooManyRequests } from '@/lib/rate-limit';
 
@@ -10,7 +10,7 @@ import { clientIp, consumeRateLimit, resetRateLimit, tooManyRequests } from '@/l
 
 export async function POST(req: Request) {
   // Shared brute-force budget with /api/auth/login (same scopes, same keys).
-  const ipLimit = consumeRateLimit('login_ip', clientIp(req.headers));
+  const ipLimit = await consumeRateLimit('login_ip', clientIp(req.headers));
   if (!ipLimit.ok) return tooManyRequests(ipLimit);
 
   const body = await req.json().catch(() => null);
@@ -22,7 +22,7 @@ export async function POST(req: Request) {
 
   const { email, password } = result.data;
 
-  const emailLimit = consumeRateLimit('login_email', email.toLowerCase());
+  const emailLimit = await consumeRateLimit('login_email', email.toLowerCase());
   if (!emailLimit.ok) return tooManyRequests(emailLimit);
 
   // Case-insensitive so accounts registered before emails were canonicalized
@@ -31,11 +31,12 @@ export async function POST(req: Request) {
   const user = await prisma.user.findFirst({
     where: { email: { equals: email, mode: 'insensitive' } },
   });
-  if (!user || !(await verifyPassword(password, user.passwordHash))) {
+  const passwordOk = await checkPassword(password, user?.passwordHash);
+  if (!user || !passwordOk) {
     return NextResponse.json({ error: 'Invalid email or password.' }, { status: 401 });
   }
 
-  resetRateLimit('login_email', email.toLowerCase());
+  await resetRateLimit('login_email', email.toLowerCase());
 
   const sessionUser = {
     id: user.id,
@@ -43,7 +44,7 @@ export async function POST(req: Request) {
     name: user.name,
     role: user.role as 'visitor' | 'organizer' | 'admin',
   };
-  const token = await signToken(sessionUser);
+  const token = await signToken(sessionUser, user.sessionVersion);
 
   return NextResponse.json({ token, user: sessionUser });
 }

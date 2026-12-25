@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { ApiError, errorHandler } from '@/lib/api-error';
 import { requireOrganizer, requireEventOwnership } from '@/lib/authz';
 import { revalidateListings } from '@/lib/data/cache';
-import { organizerEventSchema } from '@/lib/organizer/validation';
+import { organizerEventUpdateSchema } from '@/lib/organizer/validation';
 import { eventHasHistory } from '@/lib/organizer/event-deletion';
 import { isEventEditable } from '@/lib/event-status';
 
@@ -21,7 +21,7 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
       throw new ApiError(400, `Events in status ${event.status} cannot be edited.`);
     }
 
-    const parsed = organizerEventSchema.partial().safeParse(await req.json().catch(() => null));
+    const parsed = organizerEventUpdateSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) {
       throw new ApiError(400, parsed.error.issues[0]?.message ?? 'Validation error.');
     }

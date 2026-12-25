@@ -3,20 +3,17 @@ import { mkdir, writeFile } from 'fs/promises';
 import path from 'path';
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
-import { EVENT_COVER_UPLOAD_PREFIX } from '@/lib/cover-image';
+import {
+  EVENT_COVER_MIME_EXTENSIONS,
+  EVENT_COVER_UPLOAD_PREFIX,
+  MAX_EVENT_COVER_BYTES,
+} from '@/lib/cover-image';
 import { consumeRateLimit, tooManyRequests } from '@/lib/rate-limit';
 import { isObjectStoreConfigured, putPublicObject } from '@/lib/storage/objectStore';
 
 export const runtime = 'nodejs';
 
-const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const UPLOAD_DIR = path.join(process.cwd(), 'public', 'uploads', 'events');
-const MIME_EXTENSIONS: Record<string, string> = {
-  'image/gif': '.gif',
-  'image/jpeg': '.jpg',
-  'image/png': '.png',
-  'image/webp': '.webp',
-};
 
 export async function POST(req: NextRequest) {
   const user = await getCurrentUser();
@@ -26,7 +23,7 @@ export async function POST(req: NextRequest) {
   // Any logged-in user can upload a cover for an event they are creating.
 
   // Each accepted upload writes up to 5 MB to disk — cap the rate per user.
-  const limit = consumeRateLimit('upload_user', user.id);
+  const limit = await consumeRateLimit('upload_user', user.id);
   if (!limit.ok) return tooManyRequests(limit);
 
   let formData: FormData;
@@ -42,14 +39,14 @@ export async function POST(req: NextRequest) {
   }
 
   const file = upload;
-  const extension = MIME_EXTENSIONS[file.type];
+  const extension = EVENT_COVER_MIME_EXTENSIONS[file.type];
   if (!extension) {
     return NextResponse.json({ error: 'Upload a JPG, PNG, WebP, or GIF image.' }, { status: 400 });
   }
   if (file.size <= 0) {
     return NextResponse.json({ error: 'The selected image is empty.' }, { status: 400 });
   }
-  if (file.size > MAX_FILE_BYTES) {
+  if (file.size > MAX_EVENT_COVER_BYTES) {
     return NextResponse.json({ error: 'Poster image must be 5 MB or smaller.' }, { status: 400 });
   }
 

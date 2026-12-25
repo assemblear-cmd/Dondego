@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
 
     // Every attempt writes a TicketScan row — cap the write rate per user.
     // 120/min still allows a busy entrance scanning ~2 tickets per second.
-    const limit = consumeRateLimit('scan_user', user.id);
+    const limit = await consumeRateLimit('scan_user', user.id);
     if (!limit.ok) return tooManyRequests(limit);
 
     const parsed = scanRequestSchema.safeParse(await req.json().catch(() => null));

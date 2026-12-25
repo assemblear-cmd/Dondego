@@ -8,7 +8,7 @@ import { issueTicketsForOrder } from '@/lib/payments/finalize';
 import { sendTicketEmailsForOrder } from '@/lib/email/ticket-delivery';
 import { createStripeCheckoutSession, getAppUrl } from '@/lib/payments/stripe';
 import { orderResultToken } from '@/lib/payments/order-access';
-import { clientIp, consumeRateLimit, tooManyRequests } from '@/lib/rate-limit';
+import { clientIp, consumeRateLimit, emailKey, tooManyRequests } from '@/lib/rate-limit';
 import { checkFreeAllowance, perOrderLimitFor, type FreeTicketHolder } from '@/lib/tickets/free-allowance';
 
 // New checkout for organizer-module events. Free orders (total 0) are issued
@@ -104,7 +104,7 @@ async function resolveFreeAttendees(
 export async function POST(req: NextRequest) {
   // Guests can check out, so the key is the IP. Each request creates DB rows
   // and (for paid orders) a Stripe session — keep the per-IP rate modest.
-  const limit = consumeRateLimit('checkout_ip', clientIp(req.headers));
+  const limit = await consumeRateLimit('checkout_ip', clientIp(req.headers));
   if (!limit.ok) return tooManyRequests(limit);
 
   let body: unknown;
@@ -120,6 +120,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: message }, { status: 400 });
   }
   const { eventId, buyerName, buyerEmail, items } = parsed.data;
+
+  // Tickets are mailed to whatever buyer address the request names, so the
+  // address gets its own budget however many IPs the orders come from.
+  const emailLimit = await consumeRateLimit('checkout_email', emailKey(buyerEmail));
+  if (!emailLimit.ok) return tooManyRequests(emailLimit);
 
   const activeItems = items.filter((item) => item.quantity > 0);
   if (activeItems.length === 0) {
