@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { ticketplusStatedCategory } from '../src/lib/scrapers/ticketplusCategories';
 import { eventCategoriesFrom, type EventCategory } from '../src/lib/taxonomy';
 
 // Re-derives Show.categories with the current rule (src/lib/taxonomy.ts).
@@ -15,6 +16,12 @@ import { eventCategoriesFrom, type EventCategory } from '../src/lib/taxonomy';
 //   npm run db:recategorize -- --apply
 //   npm run db:recategorize -- --only=tecnologia   # preview one category
 //   npm run db:recategorize -- --otros           # only rows sitting in `otros`
+//   npm run db:recategorize -- --source=ticketplus-chile   # only one source
+//
+// Ticketplus is read differently from the rest: most of what says which kind an
+// event is stands on its page and is not stored, so only the rows that say it in
+// their own words are touched. The nightly scrape reads the page and does the
+// others; this is for rows whose page it can no longer read.
 //
 // Idempotent: re-running after an --apply finds nothing to change.
 
@@ -27,6 +34,9 @@ const only = onlyArg ? (onlyArg.slice('--only='.length) as EventCategory) : unde
 // Repair pass: leave rows that already carry a real category alone and only
 // revisit the ones that never got one.
 const otrosOnly = args.includes('--otros');
+
+const sourceArg = args.find((a) => a.startsWith('--source='));
+const source = sourceArg?.slice('--source='.length);
 
 const isUncategorised = (categories: readonly string[]) =>
   categories.length === 0 || categories.every((category) => category === 'otros');
@@ -51,6 +61,7 @@ async function main() {
 
   const changes = shows
     .filter((show) => !otrosOnly || isUncategorised(show.categories))
+    .filter((show) => !source || show.theater.slug === source)
     .map((show) => ({
       show,
       next: eventCategoriesFrom({
@@ -68,13 +79,18 @@ async function main() {
         sourceSlug: show.theater.slug,
       }),
     }))
+    .map(({ show, next }) => {
+      if (show.theater.adapter !== 'ticketplus') return { show, next };
+      const stated = ticketplusStatedCategory(show);
+      return { show, next: stated ? [stated] : (show.categories as EventCategory[]) };
+    })
     .filter(({ show, next }) => !sameSet(show.categories, next))
     .filter(({ next }) => !only || next.includes(only));
 
   console.log(
     `${apply ? 'Applying' : 'Dry run'} — ${shows.length} live shows, ` +
       `${changes.length} would change${otrosOnly ? ' (uncategorised rows only)' : ''}` +
-      `${only ? ` (filtered to ${only})` : ''}.\n`
+      `${only ? ` (filtered to ${only})` : ''}${source ? ` (source ${source})` : ''}.\n`
   );
 
   const gained = new Map<string, number>();

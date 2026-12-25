@@ -54,9 +54,8 @@ describe('ticketplusEventUrlsFromSitemap', () => {
 });
 
 // A Ticketplus event page, reduced to the markup the adapter relies on. The
-// platform publishes a bare `Event` (no MusicEvent/TheaterEvent refinement),
-// which is why the adapter leaves categorisation to runScrape instead of
-// trusting the schema type.
+// platform's schema type is a bare `Event` or the shelf the event is on, not
+// what the event is; see ticketplus-categories.test.ts for what is read instead.
 describe('extractJsonLdEventsFromHtml on a Ticketplus event page', () => {
   const html = `<html><head>
     <script type="application/ld+json">{
