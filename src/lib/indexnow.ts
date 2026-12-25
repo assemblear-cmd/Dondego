@@ -63,6 +63,7 @@ export function indexNowUrls({ shows, events }: IndexNowRows): string[] {
     ...STATIC_ROUTES.map((route) => route.path),
     ...sitemapLandingPaths(),
     '/lugares',
+    '/artistas',
     ...events.map((event) => `/events/${event.id}`),
     ...shows.map((show) => showDetailHref(show)),
   ];

@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { getArtists } from '@/lib/data/artists';
 import { cachedListing } from '@/lib/data/cache';
 import { getComunaCounts } from '@/lib/data/landingShows';
 import { getPlaces } from '@/lib/data/places';
@@ -12,7 +13,7 @@ import {
   type SitemapSection,
 } from '@/lib/seo';
 
-// /sitemaps/pages.xml, /sitemaps/events.xml, /sitemaps/shows.xml — the parts
+// /sitemaps/pages.xml, /sitemaps/events.xml, /sitemaps/shows.xml and the rest — the parts
 // the index at /sitemap.xml points to.
 //
 // Generated per request instead of at build time so a newly published event is
@@ -61,9 +62,10 @@ async function sectionEntries(section: SitemapSection, now: Date) {
   // The places are worked out from the listings rather than stored, by the
   // same cached read their own pages use.
   const places = section === 'places' ? await getPlaces() : [];
+  const artists = section === 'artists' ? await getArtists() : [];
   // So are the comunas: only the ones with something on are worth a crawl.
   const comunas = section === 'pages' ? (await getComunaCounts()).map((comuna) => comuna.slug) : [];
-  return sitemapSections({ now, events, shows, places, comunas })[section];
+  return sitemapSections({ now, events, shows, places, artists, comunas })[section];
 }
 
 export async function GET(_request: Request, props: { params: Promise<{ file: string }> }) {

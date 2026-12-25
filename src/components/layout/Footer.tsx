@@ -27,6 +27,7 @@ export function Footer({ locale }: { locale: Locale }) {
       label: eventCategoryLabel(locale, category),
     })),
     { href: '/lugares', label: getDictionary(locale).places.crumb },
+    { href: '/artistas', label: getDictionary(locale).artists.crumb },
   ];
 
   return (
