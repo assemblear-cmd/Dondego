@@ -5,11 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button, Field, Input } from '@/components/ui';
 import { formatMoney, formatPriceLabel } from '@/lib/money';
-import {
-  FREE_ACCOUNT_TICKET_LIMIT,
-  FREE_GUEST_TICKET_LIMIT,
-  freeTicketLimit,
-} from '@/lib/tickets/free-allowance';
+import { FREE_ACCOUNT_TICKET_LIMIT, perOrderLimitFor } from '@/lib/tickets/free-allowance';
 import type { Dictionary } from '@/i18n/config';
 import { fill } from '@/i18n/fill';
 
@@ -17,11 +13,12 @@ import { fill } from '@/i18n/fill';
 // instantly, paid orders redirect to Stripe Checkout. Prices are display-only
 // here — the server recomputes everything from DB rows.
 //
-// Free seats carry the allowance from src/lib/tickets/free-allowance.ts: a
-// guest may take one, a signed-in visitor up to three, and anything past the
-// first seat names the person attending on it. The widget mirrors those rules
-// so the limit is visible while choosing rather than only on submit; the
-// checkout route is what actually enforces them.
+// Free seats carry the allowance from src/lib/tickets/free-allowance.ts: an
+// order of only free tickets needs an account with a confirmed email and gets
+// up to three, anything past the first seat names the person attending on it,
+// and every free type has a per-order cap. The widget mirrors those rules so
+// the limit is visible while choosing rather than only on submit; the checkout
+// route is what actually enforces them.
 
 type PurchasableTicketType = {
   id: string;
@@ -34,7 +31,7 @@ type PurchasableTicketType = {
 };
 
 /** The signed-in visitor, or null for a guest checkout. */
-type Viewer = { name: string; email: string } | null;
+type Viewer = { name: string; email: string; emailVerified: boolean } | null;
 
 export function TicketPurchase({
   eventId,
@@ -59,8 +56,7 @@ export function TicketPurchase({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const isSignedIn = viewer !== null;
-  const freeLimit = freeTicketLimit(isSignedIn);
+  const canTakeFree = viewer?.emailVerified === true;
   const currency = ticketTypes[0]?.currency ?? 'CLP';
   const totalQty = Object.values(quantities).reduce((sum, qty) => sum + qty, 0);
   const total = ticketTypes.reduce(
@@ -75,6 +71,7 @@ export function TicketPurchase({
   // Only an order that costs nothing is rationed; adding a paid ticket makes
   // this an ordinary purchase.
   const isFreeOrder = totalQty > 0 && total === 0;
+  const hasPaidSeats = total > 0;
   const needsAttendeeNames = isFreeOrder && totalQty > 1;
 
   function setQty(id: string, next: number) {
@@ -142,10 +139,13 @@ export function TicketPurchase({
         const soldOut = tt.remaining <= 0;
         const isFreeType = tt.priceCents === 0;
         const qty = quantities[tt.id] ?? 0;
-        // A free type is capped by the buyer's allowance, counted across every
-        // free type in the cart, not just this one.
-        const freeHeadroom = isFreeType ? qty + Math.max(0, freeLimit - freeQty) : Infinity;
-        const maxQty = Math.min(tt.remaining, tt.perOrderLimit ?? 10, 10, freeHeadroom);
+        // In an order of only free tickets, a free type is capped by the
+        // account allowance, counted across every free type in the cart.
+        const freeHeadroom =
+          isFreeType && !hasPaidSeats
+            ? qty + Math.max(0, FREE_ACCOUNT_TICKET_LIMIT - freeQty)
+            : Infinity;
+        const maxQty = Math.min(tt.remaining, perOrderLimitFor(tt) ?? 10, 10, freeHeadroom);
         return (
           <div key={tt.id} className="flex items-center justify-between gap-3">
             <div className="min-w-0 flex-1">
@@ -187,11 +187,19 @@ export function TicketPurchase({
       {/* The allowance, stated before the buyer bumps into it. */}
       {ticketTypes.some((tt) => tt.priceCents === 0 && tt.remaining > 0) && (
         <p className="text-xs text-muted">
-          {isSignedIn ? (
+          {canTakeFree ? (
             fill(copy.freeAccountAllowance, { limit: FREE_ACCOUNT_TICKET_LIMIT })
+          ) : viewer ? (
+            <>
+              {copy.freeUnverified}{' '}
+              <Link href="/verify-email" className="font-semibold text-coral">
+                {copy.confirmEmail}
+              </Link>{' '}
+              {fill(copy.freeGuestUpsell, { limit: FREE_ACCOUNT_TICKET_LIMIT })}
+            </>
           ) : (
             <>
-              {fill(copy.freeGuestAllowance, { limit: FREE_GUEST_TICKET_LIMIT })}{' '}
+              {copy.freeGuestAllowance}{' '}
               <Link href="/login" className="font-semibold text-coral">
                 {copy.signIn}
               </Link>{' '}
@@ -259,7 +267,11 @@ export function TicketPurchase({
 
       {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
 
-      <Button type="submit" variant="primary" disabled={busy || totalQty === 0}>
+      <Button
+        type="submit"
+        variant="primary"
+        disabled={busy || totalQty === 0 || (isFreeOrder && !canTakeFree)}
+      >
         {busy ? copy.processing : total === 0 ? copy.getFree : copy.payWithStripe}
       </Button>
     </form>

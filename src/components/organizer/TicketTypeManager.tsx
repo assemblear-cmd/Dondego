@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Button, Card, Field, Input, Select } from '@/components/ui';
 import { StatusBadge } from '@/components/organizer/StatusBadge';
 import { formatPriceLabel } from '@/lib/money';
+import { FREE_TYPE_ORDER_LIMIT } from '@/lib/tickets/free-allowance';
 import type { Locale } from '@/i18n/config';
 import { getOrganizerCopy, statusLabel } from '@/i18n/organizer';
 
@@ -116,7 +117,12 @@ export function TicketTypeManager({
                       : formatPriceLabel(tt.price, tt.currency, { freeLabel: t.free })}{' '}
                     ·{' '}
                     {t.soldLine(tt.sold, tt.quantity)}
-                    {tt.perOrderLimit ? t.perOrderMax(tt.perOrderLimit) : ''}
+                    {/* Checkout caps a free type even when no limit was saved. */}
+                    {tt.perOrderLimit
+                      ? t.perOrderMax(tt.perOrderLimit)
+                      : tt.price === 0
+                        ? t.perOrderMax(FREE_TYPE_ORDER_LIMIT)
+                        : ''}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
