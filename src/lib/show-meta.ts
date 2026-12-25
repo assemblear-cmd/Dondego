@@ -53,7 +53,8 @@ export type ShowMetaContext = {
   placeName?: string | null;
 };
 
-function fold(text: string): string {
+/** Text to compare by: no accents, no capitals. */
+export function fold(text: string): string {
   return text
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
