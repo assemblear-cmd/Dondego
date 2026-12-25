@@ -37,8 +37,14 @@ export type ListedShow = {
    */
   endsAt?: Date | null;
   venue: string | null;
+  /** Our own word for what it is — not the source's, which is `sourceGenre`. */
   category: string;
   categories: string[];
+  /**
+   * The genre in the source's words ("Reggaetón", "Música"), or null when it
+   * stated none and `category` is only what we made of the title.
+   */
+  sourceGenre?: string | null;
   priceText: string | null;
   priceCents: number | null;
   isFree?: boolean;
@@ -135,6 +141,9 @@ function showCategories(
   return finalEventCategories(show, candidates);
 }
 
+/** What the scrape stores as a row's `category` when the source stated none. */
+const NO_SOURCE_GENRE = 'teatro';
+
 function scrapedShowToListedShow(
   show: Omit<ListedShow, 'category' | 'categories' | 'isFree' | 'organizer'> & {
     description?: string | null;
@@ -154,6 +163,7 @@ function scrapedShowToListedShow(
     imageUrl: renderableCoverImage(show.imageUrl),
     category: categories[0] ?? 'otros',
     categories,
+    sourceGenre: show.category === NO_SOURCE_GENRE ? null : show.category,
     organizer: organizer ? { name: organizer } : null,
     isFree:
       (show.priceCents != null && show.priceCents <= 0) || sourcePriceIsFree(show.priceText),
@@ -415,7 +425,9 @@ async function loadAllUpcomingShows() {
   return [...shows.map(scrapedShowToListedShow), ...organizerEvents].sort(byNextDate(now));
 }
 
-export const getAllUpcomingShows = cachedListing('all-upcoming-shows', loadAllUpcomingShows);
+// The host keeps entries from one deploy to the next, so the key says which
+// shape is inside: rows stored under the first one carry no `sourceGenre`.
+export const getAllUpcomingShows = cachedListing('all-upcoming-shows-2', loadAllUpcomingShows);
 
 export { isEventCategory };
 

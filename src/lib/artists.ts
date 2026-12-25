@@ -57,12 +57,13 @@ const TRAILING_WORDS =
  * A title with any of these in it is a format, not a billing — whoever plays a
  * tribute night, a Candlelight or a symphonic "Undertale" is not the name on
  * the poster, and the name on the poster is not who plays. A New Year's party
- * is sold under its own name too: "RELOAD 2027 - Año Nuevo Club Hípico".
+ * is sold under its own name too: "RELOAD 2027 - Año Nuevo Club Hípico". "Órbita
+ * Sonora" is the planetarium's series of albums played under the dome.
  *
  * "Gran Sala Sinfónica" is a hall, though, and says nothing about the night.
  */
 const NOT_A_BILLING =
-  /\b(tributo|tribute|candlelight|(?<!sala )sinfonic[oa]|symphonic|homenaje|dance cover|festival|\w*fest|ano nuevo|ciclo|temporada|gala|audiciones|xperience|experience)\b/;
+  /\b(tributo|tribute|candlelight|(?<!sala )sinfonic[oa]|symphonic|homenaje|dance cover|orbita sonora|festival|\w*fest|ano nuevo|ciclo|temporada|gala|audiciones|xperience|experience)\b/;
 
 /**
  * Words no act is called. Found in what is left after the cut, they mean the
@@ -123,28 +124,30 @@ export type ArtistRef = { slug: string; name: string };
 
 type Dates = { startsAt: Date | null; endsAt?: Date | null };
 /** The genre in the seller's own words, when it states one. */
-type Genre = { category?: string | null };
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** What the scrape writes for a genre when the source gave none. */
-const NO_GENRE = 'teatro';
+type Genre = { sourceGenre?: string | null };
 
 /**
- * Whether a listing that goes on for days is a production rather than an act,
- * its title the title of a work.
+ * Longer than any one night and shorter than two. The longest party in the
+ * catalogue runs 13 hours; a listing for two evenings ends 22 to 24 hours after
+ * it starts, since its last day is stored at the hour the doors open.
+ */
+const SECOND_EVENING_MS = 18 * 60 * 60 * 1000;
+
+/**
+ * Whether a listing for more than one evening is a production rather than an
+ * act, its title the title of a work.
  *
- * Its category cannot say: Ticketplus states no genre, and the plays, films and
- * planetarium sessions it sells reach us filed as concerts. "RADIOHEAD: IN
- * RAINBOWS - ORBITA SONORA" is seven weeks of an album played under a dome, and
- * a page saying that Radiohead are coming would be false.
+ * Our own categories cannot say: Ticketplus states no genre, and the plays,
+ * films and planetarium sessions it sells end up filed as concerts. "RADIOHEAD:
+ * IN RAINBOWS - ORBITA SONORA" is seven weeks of an album played under a dome,
+ * and a page saying that Radiohead are coming would be false.
  *
  * Where the seller does state one, several days are several nights: "Karol G",
- * Reggaetón, four evenings at the Estadio Nacional.
+ * Urbano, four evenings at the Estadio Nacional.
  */
-function isProduction({ startsAt, endsAt, category }: Dates & Genre): boolean {
-  if (!startsAt || !endsAt || endsAt.getTime() - startsAt.getTime() <= DAY_MS) return false;
-  return !category || category === NO_GENRE;
+function isProduction({ startsAt, endsAt, sourceGenre }: Dates & Genre): boolean {
+  if (!startsAt || !endsAt || sourceGenre) return false;
+  return endsAt.getTime() - startsAt.getTime() > SECOND_EVENING_MS;
 }
 
 /** The fields of a listing that say who is on. */
