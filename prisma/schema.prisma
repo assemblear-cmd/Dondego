@@ -813,6 +813,20 @@ model InstagramPost {
   @@index([postedAt])
 }
 
+/// Shared rate-limit counters (src/lib/rate-limit.ts): one token bucket per
+/// scope and key, so every server instance draws on the same budget. The id is
+/// the scope plus a hash of the key, so no address or email is stored, and rows
+/// are purged two days after their last use.
+model RateLimitBucket {
+  id          String  @id
+  tokens      Float
+  allowed     Boolean
+  /// Epoch milliseconds of the last request, as the limiter's clock saw it.
+  updatedAtMs BigInt
+
+  @@index([updatedAtMs])
+}
+
 // One "reset your password" link (src/lib/password-reset.ts). Only a SHA-256
 // of the token is kept, so a copy of this table opens no account. A token is
 // spent by stamping `usedAt` in the same transaction that sets the password.

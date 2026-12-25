@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
     const user = await requireOrganizer();
 
     // Each request can create promo orders, placements and a Stripe session.
-    const limit = consumeRateLimit('promo_checkout_user', user.id);
+    const limit = await consumeRateLimit('promo_checkout_user', user.id);
     if (!limit.ok) return tooManyRequests(limit);
 
     const parsed = promotionCheckoutSchema.safeParse(await req.json().catch(() => null));

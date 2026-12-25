@@ -16,7 +16,7 @@ export const runtime = 'nodejs';
 const INVALID_LINK = 'This reset link is invalid or has expired. Ask for a new one.';
 
 export async function POST(req: NextRequest) {
-  const limit = consumeRateLimit('password_reset_confirm_ip', clientIp(req.headers));
+  const limit = await consumeRateLimit('password_reset_confirm_ip', clientIp(req.headers));
   if (!limit.ok) return tooManyRequests(limit);
 
   let body: unknown;

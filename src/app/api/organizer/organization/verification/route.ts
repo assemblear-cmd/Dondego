@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
   try {
     const user = await requireUser();
 
-    const limit = consumeRateLimit('org_verification_user', user.id);
+    const limit = await consumeRateLimit('org_verification_user', user.id);
     if (!limit.ok) return tooManyRequests(limit);
 
     const parsed = verificationRequestSchema.safeParse(await req.json().catch(() => null));

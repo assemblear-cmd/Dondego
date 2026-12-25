@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { verifyPassword, signToken, setAuthCookie } from '@/lib/auth';
+import { checkPassword, signToken, setAuthCookie } from '@/lib/auth';
 import { loginSchema } from '@/lib/validations';
 import { clientIp, consumeRateLimit, resetRateLimit, tooManyRequests } from '@/lib/rate-limit';
 
 export async function POST(req: Request) {
   // Brute-force protection. The scopes are shared with /api/v1/auth/login so
   // alternating endpoints does not double the attempt budget.
-  const ipLimit = consumeRateLimit('login_ip', clientIp(req.headers));
+  const ipLimit = await consumeRateLimit('login_ip', clientIp(req.headers));
   if (!ipLimit.ok) return tooManyRequests(ipLimit);
 
   const body = await req.json();
@@ -22,7 +22,7 @@ export async function POST(req: Request) {
 
   const { email, password } = result.data;
 
-  const emailLimit = consumeRateLimit('login_email', email.toLowerCase());
+  const emailLimit = await consumeRateLimit('login_email', email.toLowerCase());
   if (!emailLimit.ok) return tooManyRequests(emailLimit);
 
   // Case-insensitive so accounts registered before emails were canonicalized
@@ -31,7 +31,8 @@ export async function POST(req: Request) {
   const user = await prisma.user.findFirst({
     where: { email: { equals: email, mode: 'insensitive' } },
   });
-  if (!user || !(await verifyPassword(password, user.passwordHash))) {
+  const passwordOk = await checkPassword(password, user?.passwordHash);
+  if (!user || !passwordOk) {
     return NextResponse.json(
       { error: 'Invalid email or password.' },
       { status: 401 }
@@ -40,7 +41,7 @@ export async function POST(req: Request) {
 
   // Successful login clears the per-email budget so real users never
   // accumulate lockout from their own activity.
-  resetRateLimit('login_email', email.toLowerCase());
+  await resetRateLimit('login_email', email.toLowerCase());
 
   const token = await signToken(
     { id: user.id, email: user.email, name: user.name, role: user.role as 'visitor' | 'organizer' },

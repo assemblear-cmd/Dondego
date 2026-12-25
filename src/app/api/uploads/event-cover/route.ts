@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
   // Any logged-in user can upload a cover for an event they are creating.
 
   // Each accepted upload writes up to 5 MB to disk — cap the rate per user.
-  const limit = consumeRateLimit('upload_user', user.id);
+  const limit = await consumeRateLimit('upload_user', user.id);
   if (!limit.ok) return tooManyRequests(limit);
 
   let formData: FormData;

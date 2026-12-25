@@ -1,7 +1,7 @@
 import { after, NextResponse } from 'next/server';
 import { passwordResetRequestSchema } from '@/lib/validations';
 import { requestPasswordReset } from '@/lib/password-reset';
-import { clientIp, consumeRateLimit, tooManyRequests } from '@/lib/rate-limit';
+import { clientIp, consumeRateLimit, emailKey, tooManyRequests } from '@/lib/rate-limit';
 
 // Asks for a reset link. The answer never says whether the address has an
 // account: it is the same body, the same status, and — because the lookup and
@@ -12,7 +12,7 @@ export const runtime = 'nodejs';
 const ACCEPTED = { ok: true } as const;
 
 export async function POST(req: Request) {
-  const ipLimit = consumeRateLimit('password_reset_ip', clientIp(req.headers));
+  const ipLimit = await consumeRateLimit('password_reset_ip', clientIp(req.headers));
   if (!ipLimit.ok) return tooManyRequests(ipLimit);
 
   let body: unknown;
@@ -31,7 +31,7 @@ export async function POST(req: Request) {
   // out of it changes nothing visible: the link is simply not sent again.
   // Answering 429 here would only tell the asker which addresses they have
   // been probing.
-  if (consumeRateLimit('password_reset_email', email).ok) {
+  if ((await consumeRateLimit('password_reset_email', emailKey(email))).ok) {
     after(async () => {
       try {
         await requestPasswordReset(email);
