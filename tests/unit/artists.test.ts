@@ -23,7 +23,7 @@ function show(
     startsAt?: string | null;
     endsAt?: string;
     source?: string[];
-    category?: string;
+    sourceGenre?: string;
     categories?: string[];
   } = {}
 ): ArtistShow {
@@ -34,7 +34,7 @@ function show(
     title,
     startsAt: startsAt ? new Date(startsAt) : null,
     endsAt: options.endsAt ? new Date(options.endsAt) : null,
-    category: options.category ?? null,
+    sourceGenre: options.sourceGenre ?? null,
     categories: options.categories ?? ['concierto'],
     theater: { categories: options.source ?? SELLER },
   };
@@ -81,6 +81,7 @@ describe('artistName', () => {
     expect(artistName('Fuera de Foco Fest 2000')).toBeNull();
     expect(artistName('Temporada de Ópera 2026')).toBeNull();
     expect(artistName('MFEST 27')).toBeNull();
+    expect(artistName('RADIOHEAD: IN RAINBOWS - ORBITA SONORA')).toBeNull();
     expect(artistName('Dance Cover K-VERSE: El multiverso del K-POP')).toBeNull();
     expect(artistName('RELOAD 2027 - ANO NUEVO CLUB HIPICO')).toBeNull();
     expect(artistName('🎊 AÑO NUEVO SUBTE 2027 🎊 🎵 JUEVES 31 DICIEMBRE ★ Club Subterráneo')).toBeNull();
@@ -132,12 +133,12 @@ describe('artistOf', () => {
   });
 
   // Ticketplus states no genre, so its plays, films and planetarium sessions
-  // reach us as concerts, with the 'teatro' the scrape writes for "not said".
+  // reach us as concerts. tests/unit/artist-listings.test.ts holds the same rule
+  // from the database row on.
   it('does not take a production of several days for an act', () => {
-    const session = show('RADIOHEAD: IN RAINBOWS - ORBITA SONORA', {
+    const session = show('RADIOHEAD: IN RAINBOWS', {
       startsAt: '2027-01-09T19:00:00.000Z',
       endsAt: '2027-02-27T19:00:00.000Z',
-      category: 'teatro',
     });
     expect(artistOf(session)).toBeNull();
     expect(performerOf(session)).toBeNull();
@@ -148,7 +149,7 @@ describe('artistOf', () => {
     const nights = show('Karol G - Viajando por el Mundo TropiTour', {
       startsAt: '2027-01-28T22:00:00.000Z',
       endsAt: '2027-01-31T22:00:00.000Z',
-      category: 'Reggaetón',
+      sourceGenre: 'Urbano',
     });
     expect(artistOf(nights)?.name).toBe('Karol G');
   });
