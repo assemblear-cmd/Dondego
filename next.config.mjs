@@ -1,9 +1,10 @@
 import { NEXT_PATCH_ID } from './scripts/patch-next.mjs';
+import { scriptPolicy } from './src/lib/csp.mjs';
 
-// Baseline security headers applied to every response. These are safe defaults
-// that do not restrict scripts (so Next.js hydration and the inline theme-init
-// script keep working); a full script-src CSP with nonces is a follow-up. The
-// CSP here still blocks framing, plugin/object embedding and <base> hijacking.
+// Baseline security headers applied to every response. The enforced CSP blocks
+// framing, plugin/object embedding and <base> hijacking. Scripts are only
+// reported on for now: src/lib/csp.mjs explains the policy and why it has no
+// nonce.
 const securityHeaders = [
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
@@ -21,6 +22,10 @@ const securityHeaders = [
   {
     key: 'Content-Security-Policy',
     value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+  },
+  {
+    key: 'Content-Security-Policy-Report-Only',
+    value: scriptPolicy({ dev: process.env.NODE_ENV === 'development' }),
   },
 ];
 

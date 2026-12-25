@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
-import { boundedArray } from '@/lib/bounded-array';
+import { z } from '@/lib/zod';
 import { prisma } from '@/lib/prisma';
 import { ApiError, errorHandler } from '@/lib/api-error';
 import { requireAdmin } from '@/lib/authz';
@@ -29,7 +28,7 @@ const addSourceSchema = z.object({
   url: z.string().min(1, 'Paste a link to the venue or its events listing.').max(2000),
   name: z.string().max(MAX_SOURCE_NAME_CHARS).optional(),
   city: z.string().max(120).optional(),
-  categories: boundedArray(z.string().max(60), { max: 10 }).optional(),
+  categories: z.array(z.string().max(60)).max(10).optional(),
   // Set by the "Add anyway" button after the page failed to answer.
   force: z.boolean().optional(),
 });

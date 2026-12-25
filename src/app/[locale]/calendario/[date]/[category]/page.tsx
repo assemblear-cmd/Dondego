@@ -12,7 +12,7 @@ import { DateListing, dateMetadata } from '../DateListing';
 // is rendered once and cached. The filter is the same; where it is read from is
 // what decides whether a crawler's visit costs compute.
 // LISTING_REVALIDATE_SECONDS, written out: Next reads this without running the file.
-export const revalidate = 300;
+export const revalidate = 86400;
 
 // Nothing is built ahead of time, and that is said out loud: an empty list is
 // what lets Next cache each day the first time it is asked for.

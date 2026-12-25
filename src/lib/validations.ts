@@ -1,5 +1,4 @@
-import { z } from 'zod';
-import { boundedArray } from '@/lib/bounded-array';
+import { z } from '@/lib/zod';
 import { coverImageSchema } from '@/lib/cover-image';
 
 export const ROLES = ['visitor', 'organizer'] as const;
@@ -27,6 +26,17 @@ export const loginSchema = z.object({
   password: z.string().min(1),
 });
 
+// Asking for a reset link names nothing but the address.
+export const passwordResetRequestSchema = z.object({
+  email: emailField,
+});
+
+// The new password follows the same rule registration does. The token is not
+// part of the body: it travels in a cookie scoped to the reset routes.
+export const passwordResetSchema = z.object({
+  password: registerSchema.shape.password,
+});
+
 const ticketTypeInputSchema = z.object({
   name: z.string().min(1),
   price: z.coerce.number().min(0),
@@ -43,5 +53,5 @@ export const createEventSchema = z.object({
   startsAt: z.string().min(1),
   endsAt: z.string().min(1),
   coverImage: coverImageSchema,
-  ticketTypes: boundedArray(ticketTypeInputSchema, { min: 1, max: 50 }),
+  ticketTypes: z.array(ticketTypeInputSchema).min(1),
 });

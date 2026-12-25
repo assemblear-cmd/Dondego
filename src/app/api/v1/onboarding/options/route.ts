@@ -18,7 +18,7 @@ import { mobileCategoryCounts } from '@/lib/mobile/events';
 // behind the listing cache — this is what keeps it to one read per window.
 export const dynamic = 'force-static';
 // LISTING_REVALIDATE_SECONDS, written out: Next reads this without running the file.
-export const revalidate = 300;
+export const revalidate = 86400;
 
 const NON_VENUE_CATEGORIES = new Set(['ticketera', 'plataforma-cultural', 'productora']);
 const MAX_VENUES = 30;

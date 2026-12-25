@@ -1,5 +1,4 @@
-import { z } from 'zod';
-import { boundedArray } from '@/lib/bounded-array';
+import { z } from '@/lib/zod';
 import { coverImageSchema } from '@/lib/cover-image';
 
 // Zod schemas for the organizer/commerce module. Kept separate from
@@ -29,6 +28,15 @@ export const organizerEventSchema = z.object({
   contactPhone: z.string().max(40).optional().or(z.literal('')),
 });
 
+// Editing an event: every field optional, and none filled in by default. zod 4
+// applies a field's .default() even under .partial(), so deriving this from
+// the create schema alone would reset the category and the paid/free switch on
+// every edit that did not send them.
+export const organizerEventUpdateSchema = organizerEventSchema.partial().extend({
+  category: z.string().min(1).optional(),
+  eventType: z.enum(['paid', 'free']).optional(),
+});
+
 // Optional single ticket type declared straight from the create form, so a
 // paid event does not need a second trip through the ticket manager.
 export const organizerEventTicketSchema = z.object({
@@ -56,25 +64,29 @@ export const ticketTypeCreateSchema = z.object({
   status: z.enum(['DRAFT', 'ACTIVE', 'PAUSED', 'SOLD_OUT', 'ARCHIVED']).default('ACTIVE'),
 });
 
-export const ticketTypeUpdateSchema = ticketTypeCreateSchema.partial();
+// Same rule as organizerEventUpdateSchema: an edit that does not mention the
+// currency or the status must not reset them to the create-time defaults.
+export const ticketTypeUpdateSchema = ticketTypeCreateSchema.partial().extend({
+  currency: z.string().optional(),
+  status: z.enum(['DRAFT', 'ACTIVE', 'PAUSED', 'SOLD_OUT', 'ARCHIVED']).optional(),
+});
 
 export const ticketCheckoutSchema = z.object({
   eventId: z.string().min(1),
   buyerName: z.string().min(2),
   buyerEmail: z.string().email(),
-  // One line per ticket type the buyer picked; 50 is far more types than an
-  // event has.
-  items: boundedArray(
-    z.object({
-      ticketTypeId: z.string().min(1),
-      quantity: z.coerce.number().int().min(0).max(20),
-      // Free events issue one ticket per attendee, so an order for more than
-      // one seat names each of them (seat order). Ignored for paid orders,
-      // where every seat stays under the buyer's name.
-      attendeeNames: boundedArray(z.string().max(120), { max: 20 }).optional(),
-    }),
-    { min: 1, max: 50 }
-  ),
+  items: z
+    .array(
+      z.object({
+        ticketTypeId: z.string().min(1),
+        quantity: z.coerce.number().int().min(0).max(20),
+        // Free events issue one ticket per attendee, so an order for more than
+        // one seat names each of them (seat order). Ignored for paid orders,
+        // where every seat stays under the buyer's name.
+        attendeeNames: z.array(z.string().max(120)).max(20).optional(),
+      })
+    )
+    .min(1),
 });
 
 // Event owners can issue complimentary guest-list tickets straight from the
@@ -82,12 +94,10 @@ export const ticketCheckoutSchema = z.object({
 // server-side; prices never arrive from the client.
 export const organizerTicketGenerateSchema = z.object({
   ticketTypeId: z.string().min(1),
-  guestNames: boundedArray(z.string().trim().min(2, 'Enter each guest’s name.').max(120), {
-    min: 1,
-    minMessage: 'Add at least one guest.',
-    max: 20,
-    maxMessage: 'Generate at most 20 tickets at a time.',
-  }),
+  guestNames: z
+    .array(z.string().trim().min(2, 'Enter each guest’s name.').max(120))
+    .min(1, 'Add at least one guest.')
+    .max(20, 'Generate at most 20 tickets at a time.'),
 });
 
 export const organizerTicketEmailSchema = z.object({
@@ -109,7 +119,7 @@ export const promotionCheckoutSchema = z.object({
       hours: z.coerce.number().int().min(1),
     })
     .optional(),
-  serviceCodes: boundedArray(z.string().min(1), { max: 20 }).default([]),
+  serviceCodes: z.array(z.string().min(1)).default([]),
 });
 
 export const scanRequestSchema = z.object({
@@ -173,14 +183,12 @@ export const deletionRequestActionSchema = z.object({
 });
 
 export const adminPricingSchema = z.object({
-  tiles: boundedArray(
-    z.object({ id: z.string().min(1), hourlyPriceClp: z.coerce.number().int().positive() }),
-    { max: 100 }
-  ).default([]),
-  services: boundedArray(
-    z.object({ id: z.string().min(1), priceClp: z.coerce.number().int().positive() }),
-    { max: 100 }
-  ).default([]),
+  tiles: z
+    .array(z.object({ id: z.string().min(1), hourlyPriceClp: z.coerce.number().int().positive() }))
+    .default([]),
+  services: z
+    .array(z.object({ id: z.string().min(1), priceClp: z.coerce.number().int().positive() }))
+    .default([]),
 });
 
 export const ticketAdminActionSchema = z.object({

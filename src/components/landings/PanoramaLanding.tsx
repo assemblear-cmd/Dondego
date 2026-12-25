@@ -7,6 +7,7 @@ import { getDictionary, type Locale } from '@/i18n/config';
 import { fill } from '@/i18n/fill';
 import { eventCategoryLabel } from '@/i18n/homeNav';
 import { comunaName } from '@/lib/comunas';
+import { keepUntil } from '@/lib/data/cache';
 import { getComunaCounts, getLandingShows } from '@/lib/data/landingShows';
 import { listedShowHref } from '@/lib/event-href';
 import { landingBreadcrumbs, landingCopy } from '@/lib/landing-copy';
@@ -20,7 +21,7 @@ import {
 } from '@/lib/landings';
 import { absoluteUrl, localeAlternates, localePath } from '@/lib/seo';
 import { breadcrumbJsonLd, faqJsonLd, itemListJsonLd } from '@/lib/structured-data';
-import { santiagoDateKey } from '@/lib/weekend';
+import { dateKeyRange, santiagoDateKey } from '@/lib/weekend';
 
 // A landing page: one answer to one search — "panoramas hoy", "conciertos en
 // Santiago", "panoramas gratis fin de semana". Every address in
@@ -40,6 +41,8 @@ const ITEM_LIST_LIMIT = 30;
 
 async function loadLanding(locale: Locale, landing: Landing) {
   const todayKey = santiagoDateKey(new Date());
+  // "Hoy" stops being today at midnight, whatever else is still fresh.
+  if (landing.period) await keepUntil(dateKeyRange(todayKey).endExclusive);
   const shows = await getLandingShows(landing, todayKey);
   return { shows, todayKey, copy: landingCopy(locale, landing, todayKey, shows) };
 }
@@ -197,6 +200,7 @@ export async function PanoramaLanding({ locale, landing }: { locale: Locale; lan
             freeLabel={t.free}
             locale={locale}
             shows={shows}
+            showDay={landing.period !== 'hoy' && landing.period !== 'manana'}
           />
         )}
 

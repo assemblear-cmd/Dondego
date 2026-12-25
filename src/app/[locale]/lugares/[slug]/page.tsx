@@ -6,12 +6,16 @@ import { JsonLd } from '@/components/seo/JsonLd';
 import { ShowTileGrid } from '@/components/shows/ShowTileGrid';
 import { getDictionary, type Locale } from '@/i18n/config';
 import { fill } from '@/i18n/fill';
-import { getPlace, type ListedPlace } from '@/lib/data/places';
+import { keepUntil } from '@/lib/data/cache';
+import { getPlace, getPlaceShowsForDate, type ListedPlace } from '@/lib/data/places';
+import type { ListedShow } from '@/lib/data/shows';
 import { listedShowHref } from '@/lib/event-href';
+import { formatDayShort } from '@/lib/format';
 import { HOME_CRUMB } from '@/lib/landing-copy';
 import { placePath } from '@/lib/places';
 import { absoluteUrl, localeAlternates, localePath } from '@/lib/seo';
 import { breadcrumbJsonLd, itemListJsonLd } from '@/lib/structured-data';
+import { dateKeyRange, santiagoDateKey } from '@/lib/weekend';
 
 // /lugares/<slug> — one venue's cartelera: everything it has coming up,
 // whichever source each listing was read from.
@@ -19,7 +23,7 @@ import { breadcrumbJsonLd, itemListJsonLd } from '@/lib/structured-data';
 // The slug is the whole input, so the page renders once per language and is
 // served from the cache like the other listings.
 // LISTING_REVALIDATE_SECONDS, written out: Next reads this without running the file.
-export const revalidate = 300;
+export const revalidate = 86400;
 
 export function generateStaticParams() {
   return [];
@@ -42,6 +46,31 @@ function description(place: ListedPlace, locale: Locale): string {
       .map((show) => show.title.trim())
       .join('; '),
   });
+}
+
+/**
+ * The answer to "¿qué hay hoy en …?", which is how most people search for a
+ * venue: tonight's events by name, or a plain no and the next date there is.
+ */
+function todayLine(place: ListedPlace, today: ListedShow[], locale: Locale, now: Date): string {
+  const t = getDictionary(locale).places;
+  if (today.length > 0) {
+    return fill(t.today, {
+      name: place.name,
+      titles: today
+        .slice(0, NAMED_TITLES)
+        .map((show) => show.title.trim())
+        .join('; '),
+    });
+  }
+  const next = place.shows.find((show) => show.startsAt && show.startsAt >= now);
+  const none = fill(t.todayNone, { name: place.name });
+  return next?.startsAt
+    ? `${none} ${fill(t.next, {
+        title: next.title.trim(),
+        day: formatDayShort(next.startsAt, locale, now),
+      })}`
+    : none;
 }
 
 export async function generateMetadata(props: PlacePageProps): Promise<Metadata> {
@@ -75,6 +104,11 @@ export default async function PlacePage(props: PlacePageProps) {
   const t = getDictionary(locale).places;
   const heading = fill(t.title, { name: place.name });
   const count = place.shows.length;
+  const now = new Date();
+  const todayKey = santiagoDateKey(now);
+  // The page says what is on today, so it is kept for as long as today lasts.
+  await keepUntil(dateKeyRange(todayKey).endExclusive, now);
+  const today = await getPlaceShowsForDate(place.slug, todayKey);
 
   return (
     <main className="min-h-screen bg-surface">
@@ -109,6 +143,7 @@ export default async function PlacePage(props: PlacePageProps) {
           <p className="mt-2 text-sm text-muted">
             {count === 1 ? t.countOne : fill(t.count, { count })}
           </p>
+          <p className="mt-2 text-sm font-semibold text-ink">{todayLine(place, today, locale, now)}</p>
           {place.website && (
             <a
               href={place.website}
@@ -135,7 +170,7 @@ export default async function PlacePage(props: PlacePageProps) {
             </Link>
           </div>
         ) : (
-          <ShowTileGrid freeLabel={t.free} locale={locale} shows={place.shows} />
+          <ShowTileGrid freeLabel={t.free} locale={locale} shows={place.shows} showDay />
         )}
 
         <p className="mt-10 text-sm">

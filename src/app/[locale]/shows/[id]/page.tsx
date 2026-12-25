@@ -12,11 +12,13 @@ import {
   isEventCategory,
   type ShowDetail,
 } from '@/lib/data/shows';
+import { keepUntil } from '@/lib/data/cache';
 import { getPlaceRef } from '@/lib/data/places';
 import { isShowOver } from '@/lib/data/showQuery';
 import { placePath } from '@/lib/places';
 import { EVENT_CATEGORY_EMOJI } from '@/lib/event-categories';
 import { showDetailHref, sourceSiteName } from '@/lib/event-href';
+import { showMetaDescription, showMetaTitle } from '@/lib/show-meta';
 import { showIdFromSegment } from '@/lib/show-slug';
 import { formatDate, formatShowDateTime } from '@/lib/format';
 import { formatPriceLabel } from '@/lib/money';
@@ -35,7 +37,7 @@ import { JsonLd } from '@/components/seo/JsonLd';
 // Rendered once per language and served from the edge: the locale comes from
 // the path segment, so nothing here reads a cookie.
 // LISTING_REVALIDATE_SECONDS, written out: Next reads this without running the file.
-export const revalidate = 300;
+export const revalidate = 86400;
 
 // Without this the line above did nothing: a route with a dynamic segment is
 // only cached on demand once it declares what to build ahead of time, even
@@ -46,13 +48,6 @@ export function generateStaticParams() {
 
 interface ShowPageProps {
   params: Promise<{ id: string; locale: Locale }>;
-}
-
-/** The first paragraph or so, for the meta description and social cards. */
-function summarize(description: string | null): string | undefined {
-  const text = description?.replace(/\s+/g, ' ').trim();
-  if (!text) return undefined;
-  return text.length > 200 ? `${text.slice(0, 197)}…` : text;
 }
 
 /**
@@ -78,9 +73,16 @@ export async function generateMetadata(props: ShowPageProps): Promise<Metadata> 
   const show = await resolveShow(params.id);
   if (!show) return { title: 'Evento' };
 
-  const description = summarize(show.description);
+  const now = new Date();
+  const context = {
+    locale: params.locale,
+    now,
+    over: isShowOver(show, now),
+    placeName: (await getPlaceRef(show))?.name,
+  };
+  const description = showMetaDescription(show, context);
   return {
-    title: show.title,
+    title: showMetaTitle(show, context),
     description,
     alternates: localeAlternates(showDetailHref(show), params.locale),
     openGraph: {
@@ -118,7 +120,11 @@ export default async function ShowPage(props: ShowPageProps) {
   // A show that is over keeps its page — people still arrive from search, and
   // a 404 tells them nothing — but it stops offering tickets and points at
   // what the same venue has next.
-  const over = isShowOver(show, new Date());
+  const now = new Date();
+  const over = isShowOver(show, now);
+  // Until then the page offers tickets; from then on it must not.
+  const ends = show.endsAt ?? show.startsAt;
+  if (ends) await keepUntil(ends, now);
   const upcoming = over
     ? (await getUpcomingAtTheater(show.theaterId)).filter((next) => next.id !== show.id)
     : [];

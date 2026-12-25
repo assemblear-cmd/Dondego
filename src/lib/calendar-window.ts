@@ -16,6 +16,22 @@ export const DATE_PAGE_DAYS_BACK = 7;
 /** How many days ahead of today already have one. */
 export const DATE_PAGE_DAYS_AHEAD = 90;
 
+/**
+ * True for a real date that is already behind the window: a day that had a
+ * page once and no longer does.
+ *
+ * Search engines and assistants go on sending readers to those days for weeks
+ * after they pass, and a 404 gives them nowhere to go. The middleware sends
+ * them to the calendar instead. A redirect costs no render and leads to one
+ * address, so the corridor described above stays closed.
+ */
+export function isExpiredDateKey(
+  value: string | undefined | null,
+  now: Date = new Date()
+): value is string {
+  return isDateKey(value) && value < addDaysToKey(santiagoDateKey(now), -DATE_PAGE_DAYS_BACK);
+}
+
 /** True for a well-formed date inside the window around `now`, in Santiago. */
 export function isDatePageKey(value: string | undefined | null, now: Date = new Date()): value is string {
   if (!isDateKey(value)) return false;

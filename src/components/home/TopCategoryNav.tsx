@@ -2,9 +2,12 @@ import Link from 'next/link';
 import clsx from 'clsx';
 import { Container } from '@/components/ui';
 import { CategoryMoreMenu } from '@/components/home/CategoryMoreMenu';
-import { eventCategoryLabel, getHomeNav, navSectionTitles } from '@/i18n/homeNav';
-import { getEventCategoryCounts } from '@/lib/data/categoryCounts';
-import { getCategoryNavLinks, getVibeNavLinks } from '@/lib/data/navSections';
+import { getHomeNav, navSectionTitles } from '@/i18n/homeNav';
+import {
+  getCategoryNavLinks,
+  getCategoryStripLinks,
+  getVibeNavLinks,
+} from '@/lib/data/navSections';
 import type { Locale } from '@/i18n/config';
 
 // The navigation strip at the very top of the homepage (afisha-style),
@@ -17,7 +20,7 @@ export async function TopCategoryNav({ locale }: { locale: Locale }) {
   // The same categories twice over: the strip prints every one of them, while
   // the panel leaves out the one an idea above it already carries.
   const [categories, vibes, categoryLinks] = await Promise.all([
-    getEventCategoryCounts(),
+    getCategoryStripLinks(locale),
     getVibeNavLinks(locale),
     getCategoryNavLinks(locale),
   ]);
@@ -36,10 +39,10 @@ export async function TopCategoryNav({ locale }: { locale: Locale }) {
               aria-label={nav.primaryAria}
               className="-mx-3 flex items-center overflow-hidden py-3 sm:py-2.5"
             >
-              {categories.map(({ category, count }, index) => (
+              {categories.map(({ href, label, count }, index) => (
                 <Link
-                  key={category}
-                  href={`/calendario?category=${category}`}
+                  key={href}
+                  href={href}
                   className={clsx(
                     'whitespace-nowrap border-l border-[#D8D0E5] px-3 text-[#1E0A3C] no-underline first:border-l-0 hover:text-coral sm:border-white/15 sm:text-white/90 sm:hover:text-white',
                     index >= 3 && 'hidden sm:inline',
@@ -47,7 +50,7 @@ export async function TopCategoryNav({ locale }: { locale: Locale }) {
                     index >= 9 && 'lg:hidden'
                   )}
                 >
-                  {eventCategoryLabel(locale, category)}
+                  {label}
                   <span className="ml-1 font-normal opacity-60">{count}</span>
                 </Link>
               ))}

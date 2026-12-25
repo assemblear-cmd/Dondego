@@ -12,7 +12,7 @@ import { DateListing, dateMetadata } from './DateListing';
 // filtered view lives one segment deeper (see ./[category]/page.tsx), and a
 // render is kept and served to everyone until it goes stale.
 // LISTING_REVALIDATE_SECONDS, written out: Next reads this without running the file.
-export const revalidate = 300;
+export const revalidate = 86400;
 
 // Nothing is built ahead of time, and that is said out loud: an empty list is
 // what lets Next cache each day the first time it is asked for.

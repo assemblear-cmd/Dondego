@@ -2,6 +2,7 @@ import {
   DATE_PAGE_DAYS_AHEAD,
   DATE_PAGE_DAYS_BACK,
   isDatePageKey,
+  isExpiredDateKey,
 } from '@/lib/calendar-window';
 import { addDaysToKey } from '@/lib/weekend';
 
@@ -46,5 +47,17 @@ describe('the days that have a page', () => {
     const lateEvening = new Date('2026-12-18T01:00:00Z');
     expect(isDatePageKey(addDaysToKey(TODAY, DATE_PAGE_DAYS_AHEAD), lateEvening)).toBe(true);
     expect(isDatePageKey(addDaysToKey(TODAY, DATE_PAGE_DAYS_AHEAD + 1), lateEvening)).toBe(false);
+  });
+});
+
+describe('the days that no longer have one', () => {
+  it('starts where the window ends', () => {
+    expect(isExpiredDateKey(addDaysToKey(TODAY, -DATE_PAGE_DAYS_BACK), NOW)).toBe(false);
+    expect(isExpiredDateKey(addDaysToKey(TODAY, -DATE_PAGE_DAYS_BACK - 1), NOW)).toBe(true);
+  });
+
+  it('is never a day still to come, nor something that is not a date', () => {
+    expect(isExpiredDateKey('2099-01-01', NOW)).toBe(false);
+    expect(isExpiredDateKey('2026-02-30', NOW)).toBe(false);
   });
 });

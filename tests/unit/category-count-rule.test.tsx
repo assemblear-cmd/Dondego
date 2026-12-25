@@ -30,8 +30,9 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 
-import CalendarPage from '@/app/[locale]/calendario/page';
+import { CalendarListing } from '@/app/[locale]/calendario/CalendarListing';
 import { DateListing } from '@/app/[locale]/calendario/[date]/DateListing';
+import { readCalendarFilter } from '@/lib/calendar-filters';
 import { isEventCategory } from '@/lib/taxonomy';
 import EventsPage from '@/app/[locale]/events/page';
 import WeekendPage from '@/app/[locale]/fin-de-semana/page';
@@ -118,7 +119,9 @@ const PAGES: { name: string; render: (searchParams: Record<string, string>) => P
     {
       name: '/calendario',
       render: async (searchParams) =>
-        renderToStaticMarkup(await CalendarPage(pageProps(searchParams))),
+        renderToStaticMarkup(
+          await CalendarListing({ locale: 'es', ...readCalendarFilter(searchParams) })
+        ),
     },
     {
       name: '/calendario/[date]',
