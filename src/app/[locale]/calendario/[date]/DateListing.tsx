@@ -5,9 +5,10 @@ import { DateStrip, type DayChip } from '@/components/home/DateStrip';
 import { EventCategoryStrip } from '@/components/events/EventCategoryStrip';
 import { ShowTileGrid } from '@/components/shows/ShowTileGrid';
 import { getDictionary, type Locale } from '@/i18n/config';
-import { localeAlternates } from '@/lib/seo';
+import { localeAlternates, localePath } from '@/lib/seo';
 import { eventCategoryLabel } from '@/i18n/homeNav';
 import { isDatePageKey } from '@/lib/calendar-window';
+import { dateMetaDescription, dateMetaTitle } from '@/lib/date-copy';
 import {
   countListedShowCategories,
   listedShowInCategory,
@@ -69,14 +70,20 @@ function dateStripDays(dateKey: string, locale: string): DayChip[] {
   );
 }
 
-export function dateMetadata(locale: Locale, date: string): Metadata {
-  const t = getDictionary(locale).datePage;
-  if (!isDatePageKey(date)) return { title: t.metaTitle };
+export async function dateMetadata(locale: Locale, date: string): Promise<Metadata> {
+  // Checked before anything is read, as the page itself does.
+  if (!isDatePageKey(date)) return { title: getDictionary(locale).datePage.metaTitle };
+
+  // The same cached read the page makes, so the description costs no query.
+  const title = dateMetaTitle(locale, date);
+  const description = dateMetaDescription(locale, date, await getShowsForDate(date));
 
   return {
-    title: `${dateHeading(date, locale)} — ${t.metaTitle}`,
+    title,
+    description,
     // The category filter is a view of the same day, not another page.
     alternates: localeAlternates(`/calendario/${date}`, locale),
+    openGraph: { title, description, url: localePath(`/calendario/${date}`, locale) },
   };
 }
 
