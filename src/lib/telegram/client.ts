@@ -5,6 +5,8 @@
 // a log line or a thrown message. Failures are reported from the API's own
 // `description` field only.
 
+import { fetchPublicImage } from '@/lib/net/public-image';
+
 const API_ORIGIN = 'https://api.telegram.org';
 
 /** Telegram's own limits. A caption over the limit is rejected outright. */
@@ -148,26 +150,27 @@ async function sendPhotoByUrl(
   );
 }
 
+const EXTENSIONS: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+};
+
+// The poster address comes from a scraped page or an organizer, and this runs
+// on our own runner, so it goes through fetchPublicImage: public https hosts
+// only, every redirect checked, size, time and type capped.
 async function downloadImage(imageUrl: string): Promise<{ blob: Blob; filename: string }> {
-  const response = await fetch(imageUrl, {
-    cache: 'no-store',
-    signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
+  const image = await fetchPublicImage(imageUrl, {
+    maxBytes: MAX_UPLOAD_BYTES,
+    timeoutMs: DOWNLOAD_TIMEOUT_MS,
     // Some venue CDNs answer a bare fetch with a 403 and a browser UA with the
     // real image.
-    headers: { 'user-agent': 'Mozilla/5.0 (compatible; DondeGOBot/1.0; +https://dondego.cl)' },
+    userAgent: 'Mozilla/5.0 (compatible; DondeGOBot/1.0; +https://dondego.cl)',
   });
-  if (!response.ok) throw new Error(`poster download returned HTTP ${response.status}`);
-
-  const blob = await response.blob();
-  if (blob.size === 0) throw new Error('poster download was empty');
-  if (blob.size > MAX_UPLOAD_BYTES) {
-    throw new Error(`poster is ${Math.round(blob.size / 1024)}KB, over the upload limit`);
-  }
-
-  const extension = (
-    new URL(imageUrl).pathname.match(/\.(jpe?g|png|webp)$/i)?.[1] ?? 'jpg'
-  ).toLowerCase();
-  return { blob, filename: `poster.${extension}` };
+  return {
+    blob: new Blob([new Uint8Array(image.bytes)], { type: image.contentType }),
+    filename: `poster.${EXTENSIONS[image.contentType] ?? 'jpg'}`,
+  };
 }
 
 async function sendPhotoByUpload(
