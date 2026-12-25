@@ -1,6 +1,6 @@
 import { isAggregator } from '@/lib/places';
 import { showSlug } from '@/lib/show-slug';
-import { santiagoDateKey } from '@/lib/weekend';
+import { dateKeyRange, santiagoDateKey } from '@/lib/weekend';
 
 // Who is playing, as a page of their own: /artistas/<slug>.
 //
@@ -56,11 +56,13 @@ const TRAILING_WORDS =
 /**
  * A title with any of these in it is a format, not a billing — whoever plays a
  * tribute night, a Candlelight or a symphonic "Undertale" is not the name on
- * the poster, and the name on the poster is not who plays. "Gran Sala
- * Sinfónica" is a hall, though, and says nothing about the night.
+ * the poster, and the name on the poster is not who plays. A New Year's party
+ * is sold under its own name too: "RELOAD 2027 - Año Nuevo Club Hípico".
+ *
+ * "Gran Sala Sinfónica" is a hall, though, and says nothing about the night.
  */
 const NOT_A_BILLING =
-  /\b(tributo|tribute|candlelight|(?<!sala )sinfonic[oa]|symphonic|homenaje|festival|fest|ciclo|temporada|gala|audiciones|xperience|experience)\b/;
+  /\b(tributo|tribute|candlelight|(?<!sala )sinfonic[oa]|symphonic|homenaje|dance cover|festival|\w*fest|ano nuevo|ciclo|temporada|gala|audiciones|xperience|experience)\b/;
 
 /**
  * Words no act is called. Found in what is left after the cut, they mean the
@@ -74,7 +76,13 @@ const NOT_A_NAME =
  * A club's standing night, billed under its own name when nobody in particular
  * is announced: "JAZZ CLUB 🎵 MIÉRCOLES 23 DICIEMBRE".
  */
-const HOUSE_NIGHTS: readonly string[] = ['jazz club', 'jam session', 'open mic', 'karaoke'];
+const HOUSE_NIGHTS: readonly string[] = [
+  'jazz club',
+  'jam session',
+  'jam sessions',
+  'open mic',
+  'karaoke',
+];
 
 /** Longer than this and it is a sentence: "La Oreja de Van Gogh" is five words. */
 const MAX_NAME_WORDS = 5;
@@ -113,20 +121,46 @@ export function artistName(title: string): string | null {
 
 export type ArtistRef = { slug: string; name: string };
 
+type Dates = { startsAt: Date | null; endsAt?: Date | null };
+/** The genre in the seller's own words, when it states one. */
+type Genre = { category?: string | null };
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** What the scrape writes for a genre when the source gave none. */
+const NO_GENRE = 'teatro';
+
+/**
+ * Whether a listing that goes on for days is a production rather than an act,
+ * its title the title of a work.
+ *
+ * Its category cannot say: Ticketplus states no genre, and the plays, films and
+ * planetarium sessions it sells reach us filed as concerts. "RADIOHEAD: IN
+ * RAINBOWS - ORBITA SONORA" is seven weeks of an album played under a dome, and
+ * a page saying that Radiohead are coming would be false.
+ *
+ * Where the seller does state one, several days are several nights: "Karol G",
+ * Reggaetón, four evenings at the Estadio Nacional.
+ */
+function isProduction({ startsAt, endsAt, category }: Dates & Genre): boolean {
+  if (!startsAt || !endsAt || endsAt.getTime() - startsAt.getTime() <= DAY_MS) return false;
+  return !category || category === NO_GENRE;
+}
+
 /** The fields of a listing that say who is on. */
-export type ArtistShow = {
-  id: string;
-  title: string;
-  startsAt: Date | null;
-  categories: readonly string[];
-  theater: { categories?: string[] };
-};
+export type ArtistShow = Dates &
+  Genre & {
+    id: string;
+    title: string;
+    categories: readonly string[];
+    theater: { categories?: string[] };
+  };
+
+type Billing = Omit<ArtistShow, 'id'>;
 
 /** Who a listing is billed under, or null when it does not say. */
-export function artistOf(
-  show: Pick<ArtistShow, 'title' | 'categories' | 'theater'>
-): ArtistRef | null {
-  if (!isAggregator(show.theater.categories)) return null;
+export function artistOf(show: Billing): ArtistRef | null {
+  if (!isAggregator(show.theater.categories) || isProduction(show)) return null;
   if (!show.categories.some((category) => ARTIST_CATEGORIES.includes(category))) return null;
 
   const name = artistName(show.title);
@@ -140,9 +174,7 @@ export function artistOf(
  * MusicGroup whether it is a band or one person — schema.org says so in as
  * many words — and whoever is billed on a comedy night is a Person.
  */
-export function performerOf(
-  show: Pick<ArtistShow, 'title' | 'categories' | 'theater'>
-): { name: string; type: 'MusicGroup' | 'Person' } | null {
+export function performerOf(show: Billing): { name: string; type: 'MusicGroup' | 'Person' } | null {
   const artist = artistOf(show);
   if (!artist) return null;
   const music = show.categories.some((category) => category === 'concierto');
@@ -217,6 +249,27 @@ export function groupArtists<T extends ArtistShow>(shows: readonly T[]): Artist<
   return artists.sort(
     (a, b) => b.shows.length - a.shows.length || a.name.localeCompare(b.name, 'es')
   );
+}
+
+/**
+ * When a date stops being one an artist has coming up: at the end of its day in
+ * Santiago, or later if it runs past midnight. A concert that began an hour ago
+ * is still tonight's, and that is the hour it is looked up most.
+ *
+ * Null when no start is known: there is nothing to measure it against.
+ */
+export function dateOverAt({ startsAt, endsAt }: Dates): Date | null {
+  if (!startsAt) return null;
+  const midnight = dateKeyRange(santiagoDateKey(startsAt)).endExclusive;
+  return endsAt && endsAt > midnight ? endsAt : midnight;
+}
+
+/** Whether a listing is still one to announce. */
+export function isDateAhead(show: Dates, now: Date): boolean {
+  // Most of the catalogue has not begun, and needs no calendar to say so.
+  if (!show.startsAt || show.startsAt >= now) return true;
+  const over = dateOverAt(show);
+  return over == null || over > now;
 }
 
 /** The address of an artist's page. */

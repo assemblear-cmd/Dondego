@@ -74,7 +74,8 @@ describe('internalReferrerPath', () => {
 });
 
 describe('pageKind', () => {
-  it('counts every event, day and venue as one kind of page', () => {
+  it('counts every event, day, venue and artist as one kind of page', () => {
+    expect(pageKind('/artistas/pixies')).toBe(pageKind('/artistas/zayn'));
     expect(pageKind('/shows/abc')).toBe(pageKind('/shows/xyz'));
     expect(pageKind('/calendario/2026-12-20')).toBe(pageKind('/calendario/2026-12-21/musica'));
     expect(pageKind('/lugares/teatro-municipal')).toContain('/lugares/');

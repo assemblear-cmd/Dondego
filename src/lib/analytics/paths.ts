@@ -78,6 +78,7 @@ const KINDS: Array<[prefix: string, label: string]> = [
   ['/events/', '/events/… (organizer events)'],
   ['/calendario/', '/calendario/… (calendar days)'],
   ['/lugares/', '/lugares/… (venues)'],
+  ['/artistas/', '/artistas/… (artists)'],
   ['/organizations/', '/organizations/…'],
   ['/account/', '/account/…'],
   ['/organizer/', '/organizer/…'],

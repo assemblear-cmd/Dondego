@@ -1,4 +1,4 @@
-import { groupArtists, type Artist } from '@/lib/artists';
+import { groupArtists, isDateAhead, type Artist } from '@/lib/artists';
 import { getAllUpcomingShows, type ListedShow } from '@/lib/data/shows';
 
 // The artist pages' data: who has something coming up, and what. See
@@ -10,9 +10,15 @@ import { getAllUpcomingShows, type ListedShow } from '@/lib/data/shows';
 
 export type ListedArtist = Artist<ListedShow>;
 
-/** Every artist with a date coming up, the one with most dates first. */
-export async function getArtists(): Promise<ListedArtist[]> {
-  return groupArtists(await getAllUpcomingShows());
+/**
+ * Every artist with a date coming up, the one with most dates first.
+ *
+ * The catalogue is kept for a day, so a concert in it may have been and gone;
+ * those are left out here, or a page would call last night the next date.
+ */
+export async function getArtists(now: Date = new Date()): Promise<ListedArtist[]> {
+  const shows = await getAllUpcomingShows();
+  return groupArtists(shows.filter((show) => isDateAhead(show, now)));
 }
 
 /**

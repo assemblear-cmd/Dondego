@@ -81,7 +81,7 @@ describe('indexNowUrls', () => {
 
   it('names the pages a catalogue pass rewrites even when nothing is new', () => {
     const urls = indexNowUrls({ shows: [], events: [] });
-    for (const path of ['/', '/calendario', '/fin-de-semana', '/hoy', '/gratis', '/conciertos', '/lugares']) {
+    for (const path of ['/', '/calendario', '/fin-de-semana', '/hoy', '/gratis', '/conciertos', '/lugares', '/artistas']) {
       expect(urls).toContain(`https://dondego.cl${path}`);
     }
   });

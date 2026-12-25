@@ -3,7 +3,9 @@ import {
   artistName,
   artistOf,
   artistPath,
+  dateOverAt,
   groupArtists,
+  isDateAhead,
   performerOf,
   type ArtistShow,
 } from '@/lib/artists';
@@ -17,7 +19,13 @@ const VENUE = ['teatro', 'sala-de-conciertos'];
 let nextId = 0;
 function show(
   title: string,
-  options: { startsAt?: string | null; source?: string[]; categories?: string[] } = {}
+  options: {
+    startsAt?: string | null;
+    endsAt?: string;
+    source?: string[];
+    category?: string;
+    categories?: string[];
+  } = {}
 ): ArtistShow {
   nextId += 1;
   const startsAt = options.startsAt === undefined ? '2027-03-10T00:00:00.000Z' : options.startsAt;
@@ -25,6 +33,8 @@ function show(
     id: `s${nextId}`,
     title,
     startsAt: startsAt ? new Date(startsAt) : null,
+    endsAt: options.endsAt ? new Date(options.endsAt) : null,
+    category: options.category ?? null,
     categories: options.categories ?? ['concierto'],
     theater: { categories: options.source ?? SELLER },
   };
@@ -56,6 +66,7 @@ describe('artistName', () => {
 
   it('keeps the marks that are part of a name', () => {
     expect(artistName('Ha*Ash - No Me Hablen De Amor Tour')).toBe('Ha*Ash');
+    expect(artistName('Foo Fighters - Take Cover Tour 2027')).toBe('Foo Fighters');
     expect(artistName('Kase.O')).toBe('Kase.O');
     expect(artistName('Inti-Illimani')).toBe('Inti-Illimani');
     expect(artistName('AC/DC - Power Up Tour')).toBe('AC/DC');
@@ -69,10 +80,15 @@ describe('artistName', () => {
     expect(artistName('Undertale Sinfónico')).toBeNull();
     expect(artistName('Fuera de Foco Fest 2000')).toBeNull();
     expect(artistName('Temporada de Ópera 2026')).toBeNull();
+    expect(artistName('MFEST 27')).toBeNull();
+    expect(artistName('Dance Cover K-VERSE: El multiverso del K-POP')).toBeNull();
+    expect(artistName('RELOAD 2027 - ANO NUEVO CLUB HIPICO')).toBeNull();
+    expect(artistName('🎊 AÑO NUEVO SUBTE 2027 🎊 🎵 JUEVES 31 DICIEMBRE ★ Club Subterráneo')).toBeNull();
   });
 
   it('gives no name to a club\'s standing night, and reads who plays it', () => {
     expect(artistName('JAZZ CLUB 🎵 MIÉRCOLES 23 DICIEMBRE ★ Club Subterráneo')).toBeNull();
+    expect(artistName('JAM SESSIONS 🎵 SÁBADO 26 DICIEMBRE ★ Club Subterráneo')).toBeNull();
     expect(artistName('ÁNGEL PARRA EN JAZZ CLUB 🎵 SÁBADO 19 DICIEMBRE ★ Club Subterráneo')).toBe(
       'ÁNGEL PARRA'
     );
@@ -113,6 +129,36 @@ describe('artistOf', () => {
   it("does not read a venue's own programme", () => {
     expect(artistOf(show('Bach Santiago 56', { source: VENUE }))).toBeNull();
     expect(artistOf(show('Los Tres', { source: [] }))).toBeNull();
+  });
+
+  // Ticketplus states no genre, so its plays, films and planetarium sessions
+  // reach us as concerts, with the 'teatro' the scrape writes for "not said".
+  it('does not take a production of several days for an act', () => {
+    const session = show('RADIOHEAD: IN RAINBOWS - ORBITA SONORA', {
+      startsAt: '2027-01-09T19:00:00.000Z',
+      endsAt: '2027-02-27T19:00:00.000Z',
+      category: 'teatro',
+    });
+    expect(artistOf(session)).toBeNull();
+    expect(performerOf(session)).toBeNull();
+    expect(groupArtists([session])).toEqual([]);
+  });
+
+  it('reads several nights in a row when the seller states the genre', () => {
+    const nights = show('Karol G - Viajando por el Mundo TropiTour', {
+      startsAt: '2027-01-28T22:00:00.000Z',
+      endsAt: '2027-01-31T22:00:00.000Z',
+      category: 'Reggaetón',
+    });
+    expect(artistOf(nights)?.name).toBe('Karol G');
+  });
+
+  it('still reads a night that ends the next morning', () => {
+    const night = show('DJ Raff @ Galeria CIMA', {
+      startsAt: '2027-01-09T02:00:00.000Z',
+      endsAt: '2027-01-09T08:00:00.000Z',
+    });
+    expect(artistOf(night)?.name).toBe('DJ Raff');
   });
 
   it('does not read a kind of night that is not billed by its act', () => {
@@ -166,6 +212,31 @@ describe('groupArtists', () => {
       show('Camilo', { startsAt: '2027-05-02T00:00:00.000Z' }),
     ]);
     expect(artists.map((artist) => artist.name)).toEqual(['Camilo', 'Aitana', 'Morat']);
+  });
+});
+
+describe('when a date stops being ahead', () => {
+  // 21:00 on 9 March in Santiago, which is UTC-3 then.
+  const startsAt = new Date('2027-03-10T00:00:00.000Z');
+  const midnight = new Date('2027-03-10T03:00:00.000Z');
+
+  it('is at the end of its day in Santiago, not when the doors open', () => {
+    expect(dateOverAt({ startsAt })).toEqual(midnight);
+    expect(dateOverAt({ startsAt, endsAt: new Date('2027-03-10T02:00:00.000Z') })).toEqual(midnight);
+    expect(isDateAhead({ startsAt }, new Date('2027-03-10T01:00:00.000Z'))).toBe(true);
+    expect(isDateAhead({ startsAt }, midnight)).toBe(false);
+  });
+
+  it('is when it ends, for one that runs past midnight', () => {
+    const endsAt = new Date('2027-03-10T07:00:00.000Z');
+    expect(dateOverAt({ startsAt, endsAt })).toEqual(endsAt);
+    expect(isDateAhead({ startsAt, endsAt }, new Date('2027-03-10T06:00:00.000Z'))).toBe(true);
+    expect(isDateAhead({ startsAt, endsAt }, endsAt)).toBe(false);
+  });
+
+  it('is never, for a listing with no date', () => {
+    expect(dateOverAt({ startsAt: null })).toBeNull();
+    expect(isDateAhead({ startsAt: null }, midnight)).toBe(true);
   });
 });
 

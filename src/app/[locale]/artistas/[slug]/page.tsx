@@ -6,9 +6,9 @@ import { JsonLd } from '@/components/seo/JsonLd';
 import { ShowTileGrid } from '@/components/shows/ShowTileGrid';
 import { getDictionary, type Locale } from '@/i18n/config';
 import { fill } from '@/i18n/fill';
-import { artistPath } from '@/lib/artists';
+import { artistPath, dateOverAt } from '@/lib/artists';
 import { getArtist, type ListedArtist } from '@/lib/data/artists';
-import { LISTING_REVALIDATE_SECONDS } from '@/lib/data/cache';
+import { keepUntil } from '@/lib/data/cache';
 import { listedShowHref, sourceSiteName } from '@/lib/event-href';
 import { formatShowDateTime } from '@/lib/format';
 import { HOME_CRUMB } from '@/lib/landing-copy';
@@ -22,13 +22,14 @@ import { breadcrumbJsonLd, faqJsonLd, itemListJsonLd } from '@/lib/structured-da
 //
 // The slug is the whole input, so the page renders once per language and is
 // served from the cache like the other listings.
-export const revalidate = LISTING_REVALIDATE_SECONDS;
+// LISTING_REVALIDATE_SECONDS, written out: Next reads this without running the file.
+export const revalidate = 86400;
 
 export function generateStaticParams() {
   return [];
 }
 
-type ArtistPageProps = { params: { locale: Locale; slug: string } };
+type ArtistPageProps = { params: Promise<{ locale: Locale; slug: string }> };
 
 type ArtistCopy = {
   heading: string;
@@ -96,7 +97,8 @@ function artistCopy(artist: ListedArtist, locale: Locale): ArtistCopy {
   };
 }
 
-export async function generateMetadata({ params }: ArtistPageProps): Promise<Metadata> {
+export async function generateMetadata(props: ArtistPageProps): Promise<Metadata> {
+  const params = await props.params;
   const artist = await getArtist(params.slug);
   if (!artist) return {};
 
@@ -117,9 +119,15 @@ export async function generateMetadata({ params }: ArtistPageProps): Promise<Met
   };
 }
 
-export default async function ArtistPage({ params }: ArtistPageProps) {
+export default async function ArtistPage(props: ArtistPageProps) {
+  const params = await props.params;
   const artist = await getArtist(params.slug);
   if (!artist) notFound();
+
+  // The page names the next date and counts the rest, so it is kept only until
+  // the first of them is over.
+  const over = artist.shows.flatMap((show) => dateOverAt(show)?.getTime() ?? []);
+  if (over.length > 0) await keepUntil(new Date(Math.min(...over)));
 
   const locale = params.locale;
   const t = getDictionary(locale).artists;
@@ -164,7 +172,7 @@ export default async function ArtistPage({ params }: ArtistPageProps) {
       </div>
 
       <Container size="wide" className="py-6">
-        <ShowTileGrid freeLabel={t.free} locale={locale} shows={artist.shows} />
+        <ShowTileGrid freeLabel={t.free} locale={locale} shows={artist.shows} showDay />
 
         <section className="mt-12 max-w-3xl">
           <h2 className="text-xl font-bold text-ink">{t.faqTitle}</h2>

@@ -6,19 +6,22 @@ import { getDictionary, type Locale } from '@/i18n/config';
 import { fill } from '@/i18n/fill';
 import { artistPath } from '@/lib/artists';
 import { getArtists } from '@/lib/data/artists';
-import { LISTING_REVALIDATE_SECONDS } from '@/lib/data/cache';
+import { keepUntil } from '@/lib/data/cache';
 import { HOME_CRUMB } from '@/lib/landing-copy';
 import { absoluteUrl, localeAlternates } from '@/lib/seo';
 import { breadcrumbJsonLd, itemListJsonLd } from '@/lib/structured-data';
+import { dateKeyRange, santiagoDateKey } from '@/lib/weekend';
 
 // /artistas — everyone with a date coming up in Santiago. It is the way in to
 // the artist pages for a reader, and the one page a crawler needs to reach all
 // of them.
-export const revalidate = LISTING_REVALIDATE_SECONDS;
+// LISTING_REVALIDATE_SECONDS, written out: Next reads this without running the file.
+export const revalidate = 86400;
 
-type ArtistsPageProps = { params: { locale: Locale } };
+type ArtistsPageProps = { params: Promise<{ locale: Locale }> };
 
-export function generateMetadata({ params }: ArtistsPageProps): Metadata {
+export async function generateMetadata(props: ArtistsPageProps): Promise<Metadata> {
+  const params = await props.params;
   const t = getDictionary(params.locale).artists;
   return {
     title: t.indexMetaTitle,
@@ -27,8 +30,13 @@ export function generateMetadata({ params }: ArtistsPageProps): Metadata {
   };
 }
 
-export default async function ArtistsPage({ params }: ArtistsPageProps) {
+export default async function ArtistsPage(props: ArtistsPageProps) {
+  const params = await props.params;
   const t = getDictionary(params.locale).artists;
+  // An artist whose last date was today has no page tomorrow, so the list that
+  // links to it is kept for as long as today lasts.
+  const now = new Date();
+  await keepUntil(dateKeyRange(santiagoDateKey(now)).endExclusive, now);
   // Read by name here: with one or two dates each, "busiest first" is no order
   // a reader looking for someone can use.
   const artists = [...(await getArtists())].sort((a, b) => a.name.localeCompare(b.name, 'es'));
