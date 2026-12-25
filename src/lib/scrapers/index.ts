@@ -474,9 +474,10 @@ export function gamPrice(html: string): { priceCents: number | null; priceText: 
 
 /**
  * A GAM listing's categories: the section it was found under, plus what its
- * title adds. A title may not add a concert, though. GAM keeps music in sections
- * of its own, so a music word in the title of anything else is part of a name —
- * the play "El beso de Rock Hudson", the dance piece "Sillas musicales".
+ * title adds. A title adds a concert only by calling itself one, though: GAM
+ * keeps music in sections of its own, so any other music word in the title of a
+ * play or a dance piece is part of its name — "El beso de Rock Hudson",
+ * "Sillas musicales".
  *
  * Exported for the unit test.
  */
