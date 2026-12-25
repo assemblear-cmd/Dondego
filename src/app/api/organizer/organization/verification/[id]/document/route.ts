@@ -14,7 +14,8 @@ import {
 
 export const runtime = 'nodejs';
 
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const user = await requireUser();
 
@@ -33,11 +34,17 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       throw new ApiError(404, 'Document not found.');
     }
 
-    const resolved = await resolveVerificationDocument(request.documentPath);
+    const filename = (request.documentName || 'document').replace(/"/g, '');
+    const resolved = await resolveVerificationDocument(request.documentPath, filename);
     if (!resolved) throw new ApiError(404, 'Document not found.');
 
     if (resolved.kind === 'redirect') {
-      return NextResponse.redirect(resolved.url);
+      // A signed link that expires in a minute. Nothing may keep it: not a
+      // cache along the way, and not the referrer header of the next page.
+      const response = NextResponse.redirect(resolved.url, 302);
+      response.headers.set('Cache-Control', 'private, no-store');
+      response.headers.set('Referrer-Policy', 'no-referrer');
+      return response;
     }
 
     // Only content types this app itself accepted are echoed back, and always
@@ -46,7 +53,6 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
     const contentType = VERIFICATION_DOC_EXTENSIONS[request.documentType ?? '']
       ? (request.documentType as string)
       : 'application/octet-stream';
-    const filename = (request.documentName || 'document').replace(/"/g, '');
 
     return new NextResponse(new Uint8Array(resolved.bytes), {
       headers: {

@@ -6,7 +6,6 @@ import { formatPriceLabel } from '@/lib/money';
 import { eventCategoryEmoji } from '@/lib/event-categories';
 import { showDetailHref } from '@/lib/event-href';
 import { getTheatersWithShows } from '@/lib/data/shows';
-import { LISTING_REVALIDATE_SECONDS } from '@/lib/data/cache';
 import { isAggregator, placePath } from '@/lib/places';
 import { getDictionary, type Locale } from '@/i18n/config';
 import { localeAlternates } from '@/lib/seo';
@@ -14,20 +13,23 @@ import { localeAlternates } from '@/lib/seo';
 // Theater-first cartelera: lists every theater in the DB, each with its own
 // afisha (upcoming shows scraped into the Show table), or a "coming soon"
 // placeholder. Server Component → queries Prisma directly.
-type TeatrosPageProps = { params: { locale: Locale } };
+type TeatrosPageProps = { params: Promise<{ locale: Locale }> };
 
 // Rendered once per language and served from the edge: the locale comes from
 // the path segment, so nothing here reads a cookie.
-export const revalidate = LISTING_REVALIDATE_SECONDS;
+// LISTING_REVALIDATE_SECONDS, written out: Next reads this without running the file.
+export const revalidate = 86400;
 
-export async function generateMetadata({ params }: TeatrosPageProps): Promise<Metadata> {
+export async function generateMetadata(props: TeatrosPageProps): Promise<Metadata> {
+  const params = await props.params;
   return {
     title: getDictionary(params.locale).teatros.metaTitle,
     alternates: localeAlternates('/teatros', params.locale),
   };
 }
 
-export default async function TeatrosPage({ params }: TeatrosPageProps) {
+export default async function TeatrosPage(props: TeatrosPageProps) {
+  const params = await props.params;
   const locale = params.locale;
   const t = getDictionary(locale).teatros;
   const theaters = await getTheatersWithShows();

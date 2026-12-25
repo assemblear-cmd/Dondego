@@ -18,7 +18,7 @@ export const dynamic = 'force-dynamic';
 // checked before it ever goes to moderation.
 
 interface PreviewPageProps {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 export function generateMetadata(): Metadata {
@@ -26,7 +26,8 @@ export function generateMetadata(): Metadata {
   return { title: 'Preview', robots: { index: false, follow: false } };
 }
 
-export default async function EventPreviewPage({ params }: PreviewPageProps) {
+export default async function EventPreviewPage(props: PreviewPageProps) {
+  const params = await props.params;
   const viewer = await getCurrentUser();
   if (!viewer) {
     redirect(`/login?redirect=${encodeURIComponent(`/events/${params.id}/preview`)}`);
@@ -45,7 +46,7 @@ export default async function EventPreviewPage({ params }: PreviewPageProps) {
   // event that does not exist — a preview URL must not confirm a draft.
   if (!event || (!isAdmin(viewer) && event.organizerId !== viewer.id)) notFound();
 
-  const locale = getLocale();
+  const locale = await getLocale();
   const t = getDictionary(locale).eventDetail;
   const live = event.status === 'PUBLISHED' && event.isPublished;
 

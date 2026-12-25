@@ -12,7 +12,8 @@ import { mobileOrganizerEvent } from '@/lib/mobile/organizer';
 // grants, and the ledger-derived counters. Ownership is enforced by
 // requireEventOwnership (admins bypass, exactly as on the web).
 
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const user = await requireOrganizer();
     await requireEventOwnership(params.id, user);

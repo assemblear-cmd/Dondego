@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider  = "postgresql"
   // Runtime queries go through the Neon pooler. Migrations cannot: the pooler is
   // in transaction mode and `migrate deploy` needs session-level advisory locks,
   // so it gets the direct connection. Vercel's Neon integration supplies both.
@@ -25,12 +25,16 @@ model User {
   emailVerifiedAt     DateTime?
   // role: "visitor" (customer) | "organizer" | "admin"
   role                String    @default("visitor")
+  // Copied into every session token this account is issued. Raising it ends
+  // all of them at once: a password reset, a password replaced by a Google
+  // sign-in, and "sign out on all devices" do that (src/lib/auth.ts).
+  sessionVersion      Int       @default(0)
   // Onboarding answers: event-category slugs (EVENT_CATEGORIES in
   // src/lib/taxonomy.ts) and venue (Theater) slugs the user follows. They
   // drive personalized feed ordering on web and mobile.
-  preferredCategories String[] @default([])
-  preferredVenues     String[] @default([])
-  createdAt           DateTime @default(now())
+  preferredCategories String[]  @default([])
+  preferredVenues     String[]  @default([])
+  createdAt           DateTime  @default(now())
   events              Event[]
   orders              Order[]
 
@@ -52,6 +56,7 @@ model User {
   // for why it is one per account).
   organization          Organization?                     @relation("OrganizationOwner")
   verificationRequests  OrganizationVerificationRequest[] @relation("VerificationSubmitter")
+  passwordResetTokens   PasswordResetToken[]
   verificationsReviewed OrganizationVerificationRequest[] @relation("VerificationReviewer")
 }
 
@@ -759,7 +764,7 @@ model Show {
 // agent reads it back to keep an event off the channel for a week after it ran
 // — without it, every run would repost whatever currently ranks top.
 model TelegramPost {
-  id String @id @default(cuid())
+  id        String    @id @default(cuid())
   // Which table the poster came from: "show" (scraped listing) or "event"
   // (native DondeGO event). Ids are only unique inside their own table, so the
   // pair is the identity — and there is deliberately no foreign key, because
@@ -806,4 +811,33 @@ model InstagramPost {
   @@index([source, sourceId, postedAt])
   // "what went out recently" — the status listing.
   @@index([postedAt])
+}
+
+/// Shared rate-limit counters (src/lib/rate-limit.ts): one token bucket per
+/// scope and key, so every server instance draws on the same budget. The id is
+/// the scope plus a hash of the key, so no address or email is stored, and rows
+/// are purged two days after their last use.
+model RateLimitBucket {
+  id          String  @id
+  tokens      Float
+  allowed     Boolean
+  /// Epoch milliseconds of the last request, as the limiter's clock saw it.
+  updatedAtMs BigInt
+
+  @@index([updatedAtMs])
+}
+
+// One "reset your password" link (src/lib/password-reset.ts). Only a SHA-256
+// of the token is kept, so a copy of this table opens no account. A token is
+// spent by stamping `usedAt` in the same transaction that sets the password.
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
 }

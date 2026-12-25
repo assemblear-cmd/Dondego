@@ -1,7 +1,10 @@
-// Baseline security headers applied to every response. These are safe defaults
-// that do not restrict scripts (so Next.js hydration and the inline theme-init
-// script keep working); a full script-src CSP with nonces is a follow-up. The
-// CSP here still blocks framing, plugin/object embedding and <base> hijacking.
+import { NEXT_PATCH_ID } from './scripts/patch-next.mjs';
+import { scriptPolicy } from './src/lib/csp.mjs';
+
+// Baseline security headers applied to every response. The enforced CSP blocks
+// framing, plugin/object embedding and <base> hijacking. Scripts are only
+// reported on for now: src/lib/csp.mjs explains the policy and why it has no
+// nonce.
 const securityHeaders = [
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
@@ -20,9 +23,16 @@ const securityHeaders = [
     key: 'Content-Security-Policy',
     value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
   },
+  {
+    key: 'Content-Security-Policy-Report-Only',
+    value: scriptPolicy({ dev: process.env.NODE_ENV === 'development' }),
+  },
 ];
 
 const nextConfig = {
+  // `X-Powered-By: Next.js` tells a scanner which advisories to try and tells a
+  // visitor nothing.
+  poweredByHeader: false,
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: 'picsum.photos' },
@@ -44,6 +54,18 @@ const nextConfig = {
     return {
       afterFiles: [{ source: '/:file([^/]*\\.[^/]*)/:rest*', destination: '/es/-' }],
     };
+  },
+  // scripts/patch-next.mjs edits a file inside node_modules, and webpack's
+  // persistent cache takes everything there to be unchanged for as long as the
+  // package's version is. A build made after the patch was added, changed or
+  // removed would reuse pages compiled before it and silently ship the old
+  // behaviour. Naming the patch in the cache's version makes that build start
+  // clean.
+  webpack(config) {
+    if (config.cache && typeof config.cache === 'object') {
+      config.cache.version = `${config.cache.version}|${NEXT_PATCH_ID}`;
+    }
+    return config;
   },
 };
 

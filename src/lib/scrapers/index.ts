@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { hasDirectLink } from '@/lib/data/showQuery';
+import { hasDirectLink, isTestListing } from '@/lib/data/showQuery';
 import { scrapedCoverImage } from '@/lib/cover-image';
 import { amountToMinorUnits } from '@/lib/money';
 import { canonicalExternalId, planExternalIdMigration } from '@/lib/scrapers/externalId';
@@ -1507,6 +1507,7 @@ async function scrapeOne(
       const priceIssues: string[] = [];
       const confirmed: ShowOccurrence[] = [];
       for (const s of shows) {
+        if (isTestListing(s)) continue;
         const sourceUrl = directEventUrl(s);
         if (!sourceUrl) {
           skippedLinkless++;

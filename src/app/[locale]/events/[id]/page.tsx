@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
+import { hasVerifiedEmail } from '@/lib/authz';
 import { EventPublicView } from '@/components/events/EventPublicView';
 import type { Locale } from '@/i18n/config';
 import { localeAlternates } from '@/lib/seo';
@@ -12,10 +13,11 @@ import { JsonLd } from '@/components/seo/JsonLd';
 export const dynamic = 'force-dynamic';
 
 interface EventPageProps {
-  params: { id: string; locale: Locale };
+  params: Promise<{ id: string; locale: Locale }>;
 }
 
-export async function generateMetadata({ params }: EventPageProps): Promise<Metadata> {
+export async function generateMetadata(props: EventPageProps): Promise<Metadata> {
+  const params = await props.params;
   const event = await prisma.event.findUnique({
     where: { id: params.id },
     select: { title: true, status: true, isPublished: true, shortDescription: true },
@@ -28,7 +30,8 @@ export async function generateMetadata({ params }: EventPageProps): Promise<Meta
   };
 }
 
-export default async function EventPage({ params }: EventPageProps) {
+export default async function EventPage(props: EventPageProps) {
+  const params = await props.params;
   const event = await prisma.event.findUnique({
     where: { id: params.id },
     include: {
@@ -42,9 +45,12 @@ export default async function EventPage({ params }: EventPageProps) {
 
   if (!event || event.status !== 'PUBLISHED' || !event.isPublished) notFound();
 
-  // Free tickets are rationed by DondeGO account, so the widget needs to know
-  // whether anyone is signed in (and can prefill their details).
-  const viewer = await getCurrentUser();
+  // Free tickets are rationed by DondeGO account and need a confirmed email, so
+  // the widget needs to know who is signed in (and can prefill their details).
+  const sessionUser = await getCurrentUser();
+  const viewer = sessionUser
+    ? { ...sessionUser, emailVerified: await hasVerifiedEmail(sessionUser.id) }
+    : null;
   // From the path, not the cookie: /en/events/<id> has to be in English for a
   // reader — or a crawler — arriving with no cookie at all.
   const locale = params.locale;

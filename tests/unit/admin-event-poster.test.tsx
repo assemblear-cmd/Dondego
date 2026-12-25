@@ -21,6 +21,12 @@ vi.mock('@/lib/prisma', () => ({
 // The detail page renders the client-side moderation buttons, which reach for
 // the app router that only exists inside a real Next render.
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+// Both pages ask for an admin before they read anything
+// (src/lib/admin/guard.ts). That check has tests of its own, so here it simply
+// lets the render through.
+vi.mock('@/lib/admin/guard', () => ({
+  requireAdminPage: vi.fn(async () => ({ id: 'admin_1', role: 'admin' })),
+}));
 vi.mock('@/lib/finance/ledger', () => ({
   eventFinance: vi.fn(async () => ({
     soldTickets: 0,
@@ -53,7 +59,7 @@ const EVENT = {
   organizer: { name: 'Serg', email: 'organizer@example.com' },
 };
 
-async function renderPage(element: Promise<JSX.Element>) {
+async function renderPage(element: Promise<React.JSX.Element>) {
   return renderToStaticMarkup(await element);
 }
 
@@ -65,13 +71,13 @@ describe('poster on the moderation list', () => {
 
   it('renders the artwork for an event that has one', async () => {
     findMany.mockResolvedValue([EVENT]);
-    const html = await renderPage(AdminEventsPage({ searchParams: {} }));
+    const html = await renderPage(AdminEventsPage({ searchParams: Promise.resolve({}) }));
     expect(html).toContain('https://example.com/poster.jpg');
   });
 
   it('falls back to the black title poster when there is no artwork', async () => {
     findMany.mockResolvedValue([{ ...EVENT, coverImage: '' }]);
-    const html = await renderPage(AdminEventsPage({ searchParams: {} }));
+    const html = await renderPage(AdminEventsPage({ searchParams: Promise.resolve({}) }));
     expect(html).not.toContain('<img');
     // TitlePoster sets the title on a black card, so the row is never blank.
     expect(html).toContain('bg-black');
@@ -86,7 +92,7 @@ describe('poster on the admin event page', () => {
 
   it('renders the artwork beside the event facts', async () => {
     findUnique.mockResolvedValue({ ...EVENT, ticketTypes: [], moderationLogs: [] });
-    const html = await renderPage(AdminEventDetailPage({ params: { id: 'evt_1' } }));
+    const html = await renderPage(AdminEventDetailPage({ params: Promise.resolve({ id: 'evt_1' }) }));
     expect(html).toContain('https://example.com/poster.jpg');
     expect(html).toContain('Lecture poster');
     expect(html).toContain('Delete event');
@@ -99,7 +105,7 @@ describe('poster on the admin event page', () => {
       ticketTypes: [],
       moderationLogs: [],
     });
-    const html = await renderPage(AdminEventDetailPage({ params: { id: 'evt_1' } }));
+    const html = await renderPage(AdminEventDetailPage({ params: Promise.resolve({ id: 'evt_1' }) }));
     expect(html).not.toContain('<img');
     expect(html).toContain('bg-black');
   });
@@ -113,7 +119,7 @@ describe('event facts on the admin event page', () => {
 
   async function renderDetail(overrides: Partial<typeof EVENT> = {}) {
     findUnique.mockResolvedValue({ ...EVENT, ...overrides, ticketTypes: [], moderationLogs: [] });
-    return renderPage(AdminEventDetailPage({ params: { id: 'evt_1' } }));
+    return renderPage(AdminEventDetailPage({ params: Promise.resolve({ id: 'evt_1' }) }));
   }
 
   it('gives the start and the end a row each, as date then time', async () => {

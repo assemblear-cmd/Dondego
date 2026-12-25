@@ -12,6 +12,14 @@ import { mobileCategoryCounts } from '@/lib/mobile/events';
 // aggregator platforms (ticketing sites etc.) are excluded — only real places
 // people can follow.
 
+// It reads nothing from the request. Up to Next 14 that alone had it built once
+// and refreshed on the listings' window; from 15 a GET handler runs for every
+// request unless it says otherwise, so it says so. The venue query below is not
+// behind the listing cache — this is what keeps it to one read per window.
+export const dynamic = 'force-static';
+// LISTING_REVALIDATE_SECONDS, written out: Next reads this without running the file.
+export const revalidate = 86400;
+
 const NON_VENUE_CATEGORIES = new Set(['ticketera', 'plataforma-cultural', 'productora']);
 const MAX_VENUES = 30;
 

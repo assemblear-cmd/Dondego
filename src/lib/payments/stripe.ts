@@ -40,10 +40,20 @@ export type CreateSessionInput = {
   metadata: Record<string, string>;
 };
 
+// How long a buyer has to finish paying. Stripe's default is 24 hours, and for
+// all of that time the order holds its seats (or its homepage slot) — so an
+// order nobody means to pay for would keep them off sale for a day. Half an
+// hour is the shortest session Stripe allows; the extra minute keeps the
+// request clear of that floor when the two clocks disagree.
+const CHECKOUT_SESSION_TTL_SEC = 31 * 60;
+
 export async function createStripeCheckoutSession(input: CreateSessionInput) {
   const stripe = getStripe();
   return stripe.checkout.sessions.create({
     mode: 'payment',
+    // When it lapses Stripe sends `checkout.session.expired`, and the webhook
+    // cancels the order and releases what it held.
+    expires_at: Math.floor(Date.now() / 1000) + CHECKOUT_SESSION_TTL_SEC,
     line_items: input.lineItems.map((item) => ({
       quantity: item.quantity,
       price_data: {

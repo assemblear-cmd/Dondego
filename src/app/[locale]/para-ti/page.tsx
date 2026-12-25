@@ -18,7 +18,8 @@ export const dynamic = 'force-dynamic';
 // order, and letting it be indexed would put the same page in twice.
 export const metadata: Metadata = { robots: { index: false, follow: true } };
 
-export default async function PersonalHomePage({ params }: { params: { locale: Locale } }) {
+export default async function PersonalHomePage(props: { params: Promise<{ locale: Locale }> }) {
+  const params = await props.params;
   const user = await getCurrentUser();
   // A stale or forged cookie gets the reader here with nobody behind it; the
   // page then simply draws the public order rather than failing.

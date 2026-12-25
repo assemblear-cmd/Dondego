@@ -1,0 +1,81 @@
+name: Uptime
+
+# Knocks on the site every half hour and opens an issue when it does not answer.
+#
+# GitHub mails the repository's watchers about a new issue, so an outage reaches
+# someone within the hour instead of showing up in the traffic a month later.
+# There is one issue per outage: it is opened once, and closed by the first
+# check that finds the site back.
+#
+# The pages asked for are cached ones, so the check itself costs the host next
+# to nothing. See scripts/check-site.sh.
+#
+# Needs the repository variable SITE_URL, which the scrape already uses.
+
+on:
+  schedule:
+    # Off the hour: GitHub's queue is longest at :00 and :30.
+    - cron: '13,43 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ask for the pages
+        id: check
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          if [ -z "${SITE_URL}" ]; then
+            echo "Missing repository variable: SITE_URL" >&2
+            exit 1
+          fi
+          if scripts/check-site.sh "${SITE_URL}" > report.txt; then
+            echo "up=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "up=false" >> "$GITHUB_OUTPUT"
+          fi
+          cat report.txt
+
+      - name: Open or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          UP: ${{ steps.check.outputs.up }}
+          TITLE: 'El sitio no responde'
+        run: |
+          open="$(gh issue list --state open --search "in:title \"${TITLE}\"" \
+            --json number,title --jq ".[] | select(.title == \"${TITLE}\") | .number" | head -n 1)"
+          if [ "${UP}" = "true" ]; then
+            if [ -n "${open}" ]; then
+              gh issue close "${open}" --comment "El sitio volvió a responder."
+            fi
+            exit 0
+          fi
+          if [ -z "${open}" ]; then
+            {
+              echo "Estas páginas fallaron dos veces seguidas:"
+              echo
+              echo '```'
+              cat report.txt
+              echo '```'
+              echo
+              echo "Un \`402 DEPLOYMENT_DISABLED\` significa que Vercel apagó el proyecto por límites del plan:"
+              echo "revisar Usage y Billing. Mientras dure, Google va sacando las páginas del índice."
+            } > body.md
+            gh issue create --title "${TITLE}" --body-file body.md
+          fi
+          # Red in the Actions tab as well, for as long as it lasts.
+          exit 1

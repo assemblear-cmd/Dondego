@@ -9,8 +9,8 @@ import { getDictionary, type Dictionary } from '@/i18n/config';
 
 export const dynamic = 'force-dynamic';
 
-export function generateMetadata(): Metadata {
-  return { title: getDictionary(getLocale()).verifyEmail.metaTitle };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: getDictionary(await getLocale()).verifyEmail.metaTitle };
 }
 
 // Where the link in the confirmation email lands.
@@ -67,13 +67,12 @@ function outcomeCopy(
   }
 }
 
-export default async function VerifyEmailPage({
-  searchParams,
-}: {
-  searchParams: { token?: string };
+export default async function VerifyEmailPage(props: {
+  searchParams: Promise<{ token?: string }>;
 }) {
+  const searchParams = await props.searchParams;
   const outcome = await applyToken(searchParams.token);
-  const t = getDictionary(getLocale()).verifyEmail;
+  const t = getDictionary(await getLocale()).verifyEmail;
   const copy = outcomeCopy(outcome, t);
   const settled = outcome === 'verified' || outcome === 'already';
   // Only a signed-in visitor is offered a new link: the endpoint mails the

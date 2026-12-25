@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import type { Locale } from '@/i18n/config';
-import { LISTING_REVALIDATE_SECONDS } from '@/lib/data/cache';
 import { DateListing, dateMetadata } from './DateListing';
 
 // One day of the calendar.
@@ -12,7 +11,8 @@ import { DateListing, dateMetadata } from './DateListing';
 // nothing from the request now: the locale and the date come from the path, the
 // filtered view lives one segment deeper (see ./[category]/page.tsx), and a
 // render is kept and served to everyone until it goes stale.
-export const revalidate = LISTING_REVALIDATE_SECONDS;
+// LISTING_REVALIDATE_SECONDS, written out: Next reads this without running the file.
+export const revalidate = 86400;
 
 // Nothing is built ahead of time, and that is said out loud: an empty list is
 // what lets Next cache each day the first time it is asked for.
@@ -21,16 +21,18 @@ export function generateStaticParams() {
 }
 
 type DatePageProps = {
-  params: {
+  params: Promise<{
     locale: Locale;
     date: string;
-  };
+  }>;
 };
 
-export function generateMetadata({ params }: DatePageProps): Metadata {
+export async function generateMetadata(props: DatePageProps): Promise<Metadata> {
+  const params = await props.params;
   return dateMetadata(params.locale, params.date);
 }
 
-export default function DatePage({ params }: DatePageProps) {
+export default async function DatePage(props: DatePageProps) {
+  const params = await props.params;
   return <DateListing locale={params.locale} date={params.date} />;
 }

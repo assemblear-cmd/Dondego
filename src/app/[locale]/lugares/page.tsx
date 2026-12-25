@@ -4,7 +4,6 @@ import { Container } from '@/components/ui';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { getDictionary, type Locale } from '@/i18n/config';
 import { fill } from '@/i18n/fill';
-import { LISTING_REVALIDATE_SECONDS } from '@/lib/data/cache';
 import { getPlaces } from '@/lib/data/places';
 import { HOME_CRUMB } from '@/lib/landing-copy';
 import { placePath } from '@/lib/places';
@@ -14,11 +13,13 @@ import { breadcrumbJsonLd, itemListJsonLd } from '@/lib/structured-data';
 // /lugares — every place with something coming up, busiest first. It is the
 // way in to the place pages for a reader, and the one page a crawler needs to
 // reach all of them.
-export const revalidate = LISTING_REVALIDATE_SECONDS;
+// LISTING_REVALIDATE_SECONDS, written out: Next reads this without running the file.
+export const revalidate = 86400;
 
-type PlacesPageProps = { params: { locale: Locale } };
+type PlacesPageProps = { params: Promise<{ locale: Locale }> };
 
-export function generateMetadata({ params }: PlacesPageProps): Metadata {
+export async function generateMetadata(props: PlacesPageProps): Promise<Metadata> {
+  const params = await props.params;
   const t = getDictionary(params.locale).places;
   return {
     title: t.indexMetaTitle,
@@ -27,7 +28,8 @@ export function generateMetadata({ params }: PlacesPageProps): Metadata {
   };
 }
 
-export default async function PlacesPage({ params }: PlacesPageProps) {
+export default async function PlacesPage(props: PlacesPageProps) {
+  const params = await props.params;
   const t = getDictionary(params.locale).places;
   const places = await getPlaces();
   const shows = places.reduce((total, place) => total + place.shows.length, 0);

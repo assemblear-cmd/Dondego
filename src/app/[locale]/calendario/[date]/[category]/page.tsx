@@ -1,7 +1,6 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import type { Locale } from '@/i18n/config';
-import { LISTING_REVALIDATE_SECONDS } from '@/lib/data/cache';
 import { isEventCategory } from '@/lib/taxonomy';
 import { DateListing, dateMetadata } from '../DateListing';
 
@@ -12,7 +11,8 @@ import { DateListing, dateMetadata } from '../DateListing';
 // string is rendered again for every request, and one that reads only its path
 // is rendered once and cached. The filter is the same; where it is read from is
 // what decides whether a crawler's visit costs compute.
-export const revalidate = LISTING_REVALIDATE_SECONDS;
+// LISTING_REVALIDATE_SECONDS, written out: Next reads this without running the file.
+export const revalidate = 86400;
 
 // Nothing is built ahead of time, and that is said out loud: an empty list is
 // what lets Next cache each day the first time it is asked for.
@@ -21,18 +21,20 @@ export function generateStaticParams() {
 }
 
 type CategoryDatePageProps = {
-  params: {
+  params: Promise<{
     locale: Locale;
     date: string;
     category: string;
-  };
+  }>;
 };
 
-export function generateMetadata({ params }: CategoryDatePageProps): Metadata {
+export async function generateMetadata(props: CategoryDatePageProps): Promise<Metadata> {
+  const params = await props.params;
   return dateMetadata(params.locale, params.date);
 }
 
-export default function CategoryDatePage({ params }: CategoryDatePageProps) {
+export default async function CategoryDatePage(props: CategoryDatePageProps) {
+  const params = await props.params;
   if (!isEventCategory(params.category)) notFound();
 
   return <DateListing locale={params.locale} date={params.date} category={params.category} />;

@@ -15,11 +15,10 @@ export const dynamic = 'force-dynamic';
 // Landing page for Stripe success/cancel redirects and free-order
 // confirmations. The redirect never decides payment status — we show what the
 // webhook has (or hasn't yet) confirmed in the DB.
-export default async function CheckoutResultPage({
-  searchParams,
-}: {
-  searchParams: { order?: string; outcome?: string; t?: string };
+export default async function CheckoutResultPage(props: {
+  searchParams: Promise<{ order?: string; outcome?: string; t?: string }>;
 }) {
+  const searchParams = await props.searchParams;
   const orderId = searchParams.order;
   if (!orderId) notFound();
 
@@ -45,7 +44,7 @@ export default async function CheckoutResultPage({
   // does not lose the page by reloading it.
   const resultToken = searchParams.t ? `&t=${encodeURIComponent(searchParams.t)}` : '';
 
-  const t = getDictionary(getLocale()).checkout;
+  const t = getDictionary(await getLocale()).checkout;
   const isPaid = order.status === 'PAID' || order.status === 'paid';
   const isPending = order.status === 'PENDING';
   const cancelled = searchParams.outcome === 'cancelled';

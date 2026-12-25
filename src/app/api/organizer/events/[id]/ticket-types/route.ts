@@ -4,6 +4,7 @@ import { ApiError, errorHandler } from '@/lib/api-error';
 import { requireOrganizer, requireEventOwnership } from '@/lib/authz';
 import { ticketTypeCreateSchema } from '@/lib/organizer/validation';
 import { isEventEditable } from '@/lib/event-status';
+import { FREE_TYPE_ORDER_LIMIT } from '@/lib/tickets/free-allowance';
 
 function parseOptionalDate(value: string | undefined, label: string): Date | null {
   if (!value) return null;
@@ -12,7 +13,8 @@ function parseOptionalDate(value: string | undefined, label: string): Date | nul
   return date;
 }
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const user = await requireOrganizer();
     const event = await requireEventOwnership(params.id, user);
@@ -44,7 +46,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         priceCents: data.price,
         currency: data.currency.toUpperCase(),
         quantity: data.quantity,
-        perOrderLimit: data.perOrderLimit ?? null,
+        // A free type always gets a cap; the organizer can change it.
+        perOrderLimit: data.perOrderLimit ?? (data.price === 0 ? FREE_TYPE_ORDER_LIMIT : null),
         salesStartAt,
         salesEndAt,
         status: data.status,

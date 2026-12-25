@@ -26,6 +26,12 @@ export type TileProps = {
   /** Optional label above the title (used for paid placements). */
   eyebrow?: ReactNode;
   /**
+   * When it is, printed under the title. Under and not over it because the
+   * text is held to the tile's bottom edge: a title too long for a small tile
+   * runs out through the top, and the day must not be what goes with it.
+   */
+  day?: { label: string; dateTime: string } | null;
+  /**
    * Who is putting the event on, printed under the title. Never the ticketing
    * platform the listing came through — see lib/event-organizer.ts.
    */
@@ -59,6 +65,7 @@ export function Tile({
   glyph,
   blackPoster = false,
   eyebrow,
+  day,
   organizer,
   prominent = false,
   priority = false,
@@ -111,6 +118,11 @@ export function Tile({
           </span>
           {meta && <span className="ml-2 font-normal text-white/55">{meta}</span>}
         </h3>
+        {day && (
+          <p className="tile-title mt-1 text-[11px] font-bold uppercase tracking-[0.06em] text-white sm:text-xs">
+            <time dateTime={day.dateTime}>{day.label}</time>
+          </p>
+        )}
         {organizer && (
           // The credit sits under the title in the tile's own scrim: small and
           // quiet, so it reads as an attribution rather than as a second title.

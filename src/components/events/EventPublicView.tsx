@@ -49,7 +49,13 @@ export type PublicEventData = Pick<
   ticketTypes: TicketType[];
 };
 
-export type PublicEventViewer = { id: string; name: string; email: string } | null;
+export type PublicEventViewer = {
+  id: string;
+  name: string;
+  email: string;
+  /** Whether the account confirmed its email — what free tickets require. */
+  emailVerified?: boolean;
+} | null;
 
 export function EventPublicView({
   event,
@@ -210,7 +216,11 @@ export function EventPublicView({
                   <TicketPurchase
                     eventId={id}
                     copy={getDictionary(locale).ticketWidget}
-                    viewer={audience ? { name: audience.name, email: audience.email } : null}
+                    viewer={
+                      audience
+                        ? { name: audience.name, email: audience.email, emailVerified: audience.emailVerified === true }
+                        : null
+                    }
                     ticketTypes={ticketTypes
                       .filter((tt) => tt.status === 'ACTIVE' || tt.status === 'SOLD_OUT')
                       .map((tt) => ({

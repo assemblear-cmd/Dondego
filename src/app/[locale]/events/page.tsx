@@ -11,7 +11,7 @@ import {
 import { searchListedShows } from '@/lib/data/shows';
 import { localizedEventCategories, toEventCategory } from '@/lib/event-categories';
 import { getDictionary, type Locale } from '@/i18n/config';
-import { localeAlternates } from '@/lib/seo';
+import { listingIndexing } from '@/lib/seo';
 import { eventCategoryLabel } from '@/i18n/homeNav';
 import { fill } from '@/i18n/fill';
 
@@ -20,26 +20,37 @@ import { fill } from '@/i18n/fill';
 // cookie, which is what keeps the shared header out of the dynamic path.
 export const dynamic = 'force-dynamic';
 
-export function generateMetadata({ params }: EventsPageProps): Metadata {
+export async function generateMetadata(props: EventsPageProps): Promise<Metadata> {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
+  const { query, city, date, period } = searchParams;
   return {
     title: getDictionary(params.locale).events.metaTitle,
-    alternates: localeAlternates('/events', params.locale),
+    // The catalogue is a page; a search of it is a view, and so is one category
+    // of it — see `listingIndexing`. The category is read the way the page
+    // reads it, so a slug that filters nothing leaves this the catalogue.
+    ...listingIndexing('/events', params.locale, {
+      filtered: Boolean(query || city || date || period || toEventCategory(searchParams.category)),
+    }),
   };
 }
 
 interface EventsPageProps {
-  params: { locale: Locale };
-  searchParams: {
+  params: Promise<{ locale: Locale }>;
+  searchParams: Promise<{
     query?: string;
     city?: string;
     category?: string;
     date?: string;
     period?: string;
-  };
+  }>;
 }
 
 /** The current search with one filter swapped — how the category strip links. */
-function searchHref(searchParams: EventsPageProps['searchParams'], category?: string): string {
+function searchHref(
+  searchParams: Awaited<EventsPageProps['searchParams']>,
+  category?: string
+): string {
   const params = new URLSearchParams();
   const { query, city, date, period } = searchParams;
   if (query) params.set('query', query);
@@ -51,7 +62,9 @@ function searchHref(searchParams: EventsPageProps['searchParams'], category?: st
   return search ? `/events?${search}` : '/events';
 }
 
-export default async function EventsPage({ params, searchParams }: EventsPageProps) {
+export default async function EventsPage(props: EventsPageProps) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { query, city, date, period } = searchParams;
   const locale = params.locale;
   const t = getDictionary(locale).events;

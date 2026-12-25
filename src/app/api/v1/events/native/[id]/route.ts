@@ -2,12 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { errorHandler } from '@/lib/api-error';
 import { isPubliclyVisible } from '@/lib/mobile/events';
+import { perOrderLimitFor } from '@/lib/tickets/free-allowance';
 
 // Native organizer event detail. Mirrors the /api/events/[id] visibility
 // rule (PUBLISHED + isPublished only) and adds mobile-friendly ticket type
 // availability. Accepts both the raw cuid and the "event_<id>" wire id.
 
-export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const id = params.id.startsWith('event_') ? params.id.slice('event_'.length) : params.id;
 
@@ -51,7 +53,8 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
             currency: tt.currency,
             status: tt.status,
             remaining: Math.max(tt.quantity - tt.sold, 0),
-            perOrderLimit: tt.perOrderLimit,
+            // The cap checkout applies, so the app never offers more seats.
+            perOrderLimit: perOrderLimitFor(tt),
             salesStartAt: tt.salesStartAt?.toISOString() ?? null,
             salesEndAt: tt.salesEndAt?.toISOString() ?? null,
             onSaleNow:

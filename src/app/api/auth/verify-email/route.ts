@@ -13,7 +13,7 @@ export async function POST() {
   try {
     const user = await requireUser();
 
-    const limit = consumeRateLimit('email_verification_user', user.id);
+    const limit = await consumeRateLimit('email_verification_user', user.id);
     if (!limit.ok) return tooManyRequests(limit);
 
     // The address comes from the row rather than from the session: a JWT issued

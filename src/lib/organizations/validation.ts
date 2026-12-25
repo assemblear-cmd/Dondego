@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { coverImageSchema } from '@/lib/cover-image';
 
 // Zod schemas for organization pages and their blue-check applications. Split
@@ -44,17 +44,22 @@ export const organizationProfileSchema = z.object({
 
 export const organizationUpdateSchema = organizationProfileSchema.partial();
 
-// Where an uploaded document lives. `blob:` is a Vercel Blob URL, `local:` a
-// filename inside private-uploads/verification. The shapes are pinned here
-// because the value makes a round trip through the browser between upload and
-// submit: without this, a crafted value could point the download route at an
-// arbitrary path or host.
-const BLOB_DOCUMENT_RE =
-  /^blob:https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\/[A-Za-z0-9/._-]+$/;
+// Where an uploaded document lives. `private:` is followed by the object's key
+// in the private bucket, `local:` by a filename inside
+// private-uploads/verification. Neither is a URL: the document has no address
+// of its own, and only the gated download route turns a handle into something
+// a browser can open. The shapes are pinned here because the value makes a
+// round trip through the browser between upload and submit: without this, a
+// crafted value could point the download route at another object or path.
+//
+// The key has to be one storeVerificationDocument could have written, which
+// also keeps it inside the verification/ folder.
+const PRIVATE_DOCUMENT_RE =
+  /^private:verification\/[a-f0-9]{32}-[a-f0-9-]{36}\.(?:pdf|jpg|png|webp)$/;
 const LOCAL_DOCUMENT_RE = /^local:[A-Za-z0-9-]+\.(?:pdf|jpg|png|webp)$/;
 
 export function isVerificationDocumentPath(value: string): boolean {
-  return BLOB_DOCUMENT_RE.test(value) || LOCAL_DOCUMENT_RE.test(value);
+  return PRIVATE_DOCUMENT_RE.test(value) || LOCAL_DOCUMENT_RE.test(value);
 }
 
 const documentPathSchema = z

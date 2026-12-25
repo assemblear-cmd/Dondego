@@ -53,6 +53,7 @@ export function MobileMenu({
   accountCopy,
   browseSections = [],
   logoutLabel,
+  logoutEverywhereLabel,
   locale,
   calendarLabel,
   themeCopy,
@@ -62,6 +63,8 @@ export function MobileMenu({
   accountCopy: { login: string; myEvents: string; dashboard: string };
   browseSections?: MenuSection[];
   logoutLabel: string;
+  /** Ends every session the account has, on every device (src/lib/auth.ts). */
+  logoutEverywhereLabel: string;
   locale: Locale;
   calendarLabel: string;
   themeCopy: Dictionary['theme'];
@@ -147,6 +150,11 @@ export function MobileMenu({
               <form action="/api/auth/logout" method="post" className="contents">
                 <button type="submit" className="text-muted transition hover:text-coral">
                   {logoutLabel}
+                </button>
+              </form>
+              <form action="/api/auth/logout-all" method="post" className="contents">
+                <button type="submit" className="text-muted transition hover:text-coral">
+                  {logoutEverywhereLabel}
                 </button>
               </form>
               <span className="ml-auto min-w-0 truncate text-xs normal-case text-muted/80">

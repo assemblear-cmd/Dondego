@@ -3,7 +3,7 @@ import { getArtists } from '@/lib/data/artists';
 import { cachedListing } from '@/lib/data/cache';
 import { getComunaCounts } from '@/lib/data/landingShows';
 import { getPlaces } from '@/lib/data/places';
-import { upcomingShowWhere } from '@/lib/data/showFilters';
+import { currentShowWhere } from '@/lib/data/showFilters';
 import {
   SITEMAP_EVENT_LIMIT,
   sitemapSectionFromFile,
@@ -36,10 +36,11 @@ async function loadEventRows(nowIso: string): Promise<SitemapEvent[]> {
 }
 
 // Only listings whose page renders: the same rule the listings use, so a
-// crawler is never sent to a show the site has dropped.
+// crawler is never sent to a show the site has dropped. A run stays in until it
+// closes, not only until it opens.
 async function loadShowRows(nowIso: string): Promise<SitemapEvent[]> {
   const rows = await prisma.show.findMany({
-    where: upcomingShowWhere(new Date(nowIso)),
+    where: currentShowWhere(new Date(nowIso)),
     select: { id: true, title: true, updatedAt: true },
     orderBy: { startsAt: 'asc' },
     take: SITEMAP_EVENT_LIMIT,
@@ -67,7 +68,8 @@ async function sectionEntries(section: SitemapSection, now: Date) {
   return sitemapSections({ now, events, shows, places, artists, comunas })[section];
 }
 
-export async function GET(_request: Request, { params }: { params: { file: string } }) {
+export async function GET(_request: Request, props: { params: Promise<{ file: string }> }) {
+  const params = await props.params;
   const section = sitemapSectionFromFile(params.file);
   if (!section) return new Response('Not found', { status: 404 });
 

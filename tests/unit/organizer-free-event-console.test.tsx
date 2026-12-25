@@ -75,7 +75,7 @@ const MONEY_UI = [
 // The actions only exist in the DOM once the menu is open, so the tests that
 // care about them render the console for real and press the button.
 async function openOptions() {
-  render(await OrganizerEventPage({ params: { id: 'evt-1' } }));
+  render(await OrganizerEventPage({ params: Promise.resolve({ id: 'evt-1' }) }));
   fireEvent.click(screen.getByRole('button', { name: /Opciones/ }));
   return screen.getAllByRole('menuitem');
 }
@@ -85,7 +85,7 @@ afterEach(cleanup);
 describe('the organizer console for a free event', () => {
   it('keeps every way out of the event folded behind one Options menu', async () => {
     stubEvent(true, 'DRAFT');
-    const html = renderToStaticMarkup(await OrganizerEventPage({ params: { id: 'evt-1' } }));
+    const html = renderToStaticMarkup(await OrganizerEventPage({ params: Promise.resolve({ id: 'evt-1' }) }));
 
     // Closed, the console shows one button and no row of links.
     expect(html).toContain('Opciones');
@@ -126,7 +126,7 @@ describe('the organizer console for a free event', () => {
 
   it('shows no finance tab and no money figures', async () => {
     stubEvent(true);
-    const html = renderToStaticMarkup(await OrganizerEventPage({ params: { id: 'evt-1' } }));
+    const html = renderToStaticMarkup(await OrganizerEventPage({ params: Promise.resolve({ id: 'evt-1' }) }));
 
     expect(html).toContain('Evento gratuito');
     for (const label of MONEY_UI) expect(html).not.toContain(label);
@@ -142,7 +142,7 @@ describe('the organizer console for a free event', () => {
 
   it('keeps the event itself to poster, name, date, address and blurb', async () => {
     stubEvent(true);
-    const html = renderToStaticMarkup(await OrganizerEventPage({ params: { id: 'evt-1' } }));
+    const html = renderToStaticMarkup(await OrganizerEventPage({ params: Promise.resolve({ id: 'evt-1' }) }));
 
     expect(html).toContain('Afiche de Lecture');
     expect(html).toContain('Av. Providencia 1, Santiago');
@@ -160,7 +160,7 @@ describe('the organizer console for a free event', () => {
 
   it('leaves deletion at the bottom, under the event and the edit form', async () => {
     stubEvent(true, 'DRAFT');
-    const html = renderToStaticMarkup(await OrganizerEventPage({ params: { id: 'evt-1' } }));
+    const html = renderToStaticMarkup(await OrganizerEventPage({ params: Promise.resolve({ id: 'evt-1' }) }));
 
     const options = html.indexOf('Opciones');
     const poster = html.indexOf('Afiche de Lecture');
@@ -174,7 +174,7 @@ describe('the organizer console for a free event', () => {
 
   it('keeps paid-event amounts inside the Finance page', async () => {
     stubEvent(false);
-    const html = renderToStaticMarkup(await OrganizerEventPage({ params: { id: 'evt-1' } }));
+    const html = renderToStaticMarkup(await OrganizerEventPage({ params: Promise.resolve({ id: 'evt-1' }) }));
 
     expect(html).toContain('Evento de pago');
     for (const label of MONEY_UI.slice(0, 3)) expect(html).not.toContain(label);

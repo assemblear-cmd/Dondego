@@ -13,9 +13,10 @@ import { fill } from '@/i18n/fill';
 // cookie, which is what keeps the shared header out of the dynamic path.
 export const dynamic = 'force-dynamic';
 
-type LecturesPageProps = { params: { locale: Locale } };
+type LecturesPageProps = { params: Promise<{ locale: Locale }> };
 
-export function generateMetadata({ params }: LecturesPageProps): Metadata {
+export async function generateMetadata(props: LecturesPageProps): Promise<Metadata> {
+  const params = await props.params;
   return {
     title: getDictionary(params.locale).lectures.metaTitle,
     alternates: localeAlternates('/lectures', params.locale),
@@ -45,7 +46,8 @@ function formatPrice(price: number | null, currency: string, locale: Locale, fre
   return `${new Intl.NumberFormat(locale === 'es' ? 'es-CL' : 'en-US').format(price)} ${currency}`;
 }
 
-export default async function LecturesPage({ params }: LecturesPageProps) {
+export default async function LecturesPage(props: LecturesPageProps) {
+  const params = await props.params;
   const { data, error } = await afishaFetch<Lecture[]>('/api/lectures', []);
   const locale = params.locale;
   const dict = getDictionary(locale);

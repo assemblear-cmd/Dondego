@@ -6,13 +6,12 @@ import { getLocale } from '@/i18n/getLocale';
 
 export const dynamic = 'force-dynamic';
 
-export default async function OrganizerScannerPage({
-  searchParams,
-}: {
-  searchParams?: { eventId?: string };
+export default async function OrganizerScannerPage(props: {
+  searchParams?: Promise<{ eventId?: string }>;
 }) {
+  const searchParams = await props.searchParams;
   const user = (await getCurrentUser())!;
-  const locale = getLocale();
+  const locale = await getLocale();
   const requestedId = searchParams?.eventId;
 
   // Linked from a single event's console: the door is already chosen, so the

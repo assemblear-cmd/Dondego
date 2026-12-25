@@ -14,14 +14,14 @@ import { getOrganizerCopy } from '@/i18n/organizer';
 
 export const dynamic = 'force-dynamic';
 
-export function generateMetadata(): Metadata {
-  return { title: getOrganizerCopy(getLocale()).organization.metaTitle };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: getOrganizerCopy(await getLocale()).organization.metaTitle };
 }
 
 export default async function OrganizerOrganizationPage() {
   // The layout already redirected anonymous visitors to /login.
   const user = (await getCurrentUser())!;
-  const locale = getLocale();
+  const locale = await getLocale();
   const t = getOrganizerCopy(locale).organization;
 
   const organization = await prisma.organization.findUnique({

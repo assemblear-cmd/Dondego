@@ -8,17 +8,19 @@ import { issueTicketsForOrder } from '@/lib/payments/finalize';
 import { sendTicketEmailsForOrder } from '@/lib/email/ticket-delivery';
 import { createStripeCheckoutSession, getAppUrl } from '@/lib/payments/stripe';
 import { orderResultToken } from '@/lib/payments/order-access';
-import { clientIp, consumeRateLimit, tooManyRequests } from '@/lib/rate-limit';
-import { checkFreeAllowance } from '@/lib/tickets/free-allowance';
+import { clientIp, consumeRateLimit, emailKey, tooManyRequests } from '@/lib/rate-limit';
+import { checkFreeAllowance, perOrderLimitFor, type FreeTicketHolder } from '@/lib/tickets/free-allowance';
 
 // New checkout for organizer-module events. Free orders (total 0) are issued
 // immediately without Stripe; paid orders create a PENDING order + Payment and
 // redirect to Stripe Checkout. Prices always come from DB rows, and the order
 // only becomes PAID when the webhook confirms it.
 //
-// Free orders carry one extra gate: seats are rationed per attendee and per
-// email (src/lib/tickets/free-allowance.ts), because nothing else stops a
-// single visitor from emptying a free guest list.
+// Free orders carry one extra gate: they need an account with a confirmed
+// email, and seats are rationed per attendee and per account
+// (src/lib/tickets/free-allowance.ts), because nothing else stops a single
+// visitor from emptying a free guest list. Free ticket types also have a
+// per-order cap in every order, paid ones included.
 
 type FreeOrderItem = { ticketTypeId: string; quantity: number; attendeeNames?: string[] };
 
@@ -37,6 +39,30 @@ async function resolveFreeAttendees(
     items: FreeOrderItem[];
   }
 ): Promise<Map<string, string[]>> {
+  // Read from the database, not the session: a session issued before the
+  // buyer clicked the confirmation link would otherwise keep them out.
+  let holder: FreeTicketHolder = 'guest';
+  if (input.userId) {
+    const account = await tx.user.findUnique({
+      where: { id: input.userId },
+      select: { emailVerifiedAt: true },
+    });
+    holder = account?.emailVerifiedAt ? 'verified' : 'unverified';
+  }
+
+  // Two requests for the same buyer, sent together, would both read "holds
+  // nothing" below and both be issued a seat. A lock named after the buyer
+  // makes the second wait until the first has committed, so it counts the
+  // ticket the first one issued. The lock ends with the transaction, and the
+  // keys are taken in a fixed order so two orders can never wait on each other.
+  const buyerKeys = [
+    `free-seat:${input.eventId}:email:${input.buyerEmail.toLowerCase()}`,
+    ...(input.userId ? [`free-seat:${input.eventId}:user:${input.userId}`] : []),
+  ].sort();
+  for (const key of buyerKeys) {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${key}))`;
+  }
+
   // What this buyer already holds for the event. A signed-in buyer is matched
   // by account as well as by email, so swapping in a fresh address does not
   // reset the count. Only live tickets occupy the allowance — a cancelled or
@@ -54,7 +80,7 @@ async function resolveFreeAttendees(
   });
 
   const allowance = checkFreeAllowance({
-    isSignedIn: input.userId !== null,
+    holder,
     buyerName: input.buyerName,
     quantity: input.items.reduce((sum, item) => sum + item.quantity, 0),
     attendeeNames: input.items.flatMap((item) => item.attendeeNames ?? []),
@@ -78,7 +104,7 @@ async function resolveFreeAttendees(
 export async function POST(req: NextRequest) {
   // Guests can check out, so the key is the IP. Each request creates DB rows
   // and (for paid orders) a Stripe session — keep the per-IP rate modest.
-  const limit = consumeRateLimit('checkout_ip', clientIp(req.headers));
+  const limit = await consumeRateLimit('checkout_ip', clientIp(req.headers));
   if (!limit.ok) return tooManyRequests(limit);
 
   let body: unknown;
@@ -94,6 +120,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: message }, { status: 400 });
   }
   const { eventId, buyerName, buyerEmail, items } = parsed.data;
+
+  // Tickets are mailed to whatever buyer address the request names, so the
+  // address gets its own budget however many IPs the orders come from.
+  const emailLimit = await consumeRateLimit('checkout_email', emailKey(buyerEmail));
+  if (!emailLimit.ok) return tooManyRequests(emailLimit);
 
   const activeItems = items.filter((item) => item.quantity > 0);
   if (activeItems.length === 0) {
@@ -139,8 +170,11 @@ export async function POST(req: NextRequest) {
         if (tt.salesEndAt && now > tt.salesEndAt) {
           throw new ApiError(400, `"${tt.name}" sales have ended.`);
         }
-        if (tt.perOrderLimit && item.quantity > tt.perOrderLimit) {
-          throw new ApiError(400, `"${tt.name}" is limited to ${tt.perOrderLimit} per order.`);
+        // A free type is always capped, so a paid ticket cannot carry an
+        // unlimited number of free seats along with it.
+        const perOrder = perOrderLimitFor(tt);
+        if (perOrder !== null && item.quantity > perOrder) {
+          throw new ApiError(400, `"${tt.name}" is limited to ${perOrder} per order.`);
         }
         const remaining = tt.quantity - tt.sold;
         if (item.quantity > remaining) {

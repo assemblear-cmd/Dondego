@@ -4,14 +4,15 @@ import { prisma } from '@/lib/prisma';
 import { ApiError, errorHandler } from '@/lib/api-error';
 import { requireOrganizer, requireEventOwnership } from '@/lib/authz';
 import { revalidateListings } from '@/lib/data/cache';
-import { organizerEventSchema } from '@/lib/organizer/validation';
+import { organizerEventUpdateSchema } from '@/lib/organizer/validation';
 import { eventHasHistory } from '@/lib/organizer/event-deletion';
 import { isEventEditable } from '@/lib/event-status';
 
 // Organizer edits are only allowed while the event is DRAFT or REJECTED;
 // anything after submission is admin territory.
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const user = await requireOrganizer();
     const event = await requireEventOwnership(params.id, user);
@@ -20,7 +21,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       throw new ApiError(400, `Events in status ${event.status} cannot be edited.`);
     }
 
-    const parsed = organizerEventSchema.partial().safeParse(await req.json().catch(() => null));
+    const parsed = organizerEventUpdateSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) {
       throw new ApiError(400, parsed.error.issues[0]?.message ?? 'Validation error.');
     }
@@ -65,7 +66,8 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
 // Only events with no history can be deleted — see `eventHasHistory` for what
 // counts and why. Everything else is archived or cancelled instead.
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const user = await requireOrganizer();
     const event = await requireEventOwnership(params.id, user);

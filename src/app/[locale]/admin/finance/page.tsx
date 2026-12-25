@@ -2,10 +2,13 @@ import { prisma } from '@/lib/prisma';
 import { formatMoney } from '@/lib/money';
 import { formatDateTime } from '@/lib/format';
 import { Card } from '@/components/ui';
+import { requireAdminPage } from '@/lib/admin/guard';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AdminFinancePage() {
+  await requireAdminPage();
+
   const [totals, entries] = await Promise.all([
     prisma.ledgerTransaction.groupBy({
       by: ['type'],

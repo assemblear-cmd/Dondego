@@ -8,7 +8,8 @@ import { mobileOrganizerAttendee } from '@/lib/mobile/organizer';
 const PAGE_SIZE = 100;
 
 /** Paginated registrations/check-ins for one event owned by the caller. */
-export async function GET(req: Request, { params }: { params: { id: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const user = await requireOrganizer();
     await requireEventOwnership(params.id, user);

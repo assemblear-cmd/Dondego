@@ -4,11 +4,20 @@ import { ApiError, errorHandler } from '@/lib/api-error';
 import { requireAdmin } from '@/lib/authz';
 import { payoutActionSchema } from '@/lib/organizer/validation';
 import { postPayoutPaid, postPayoutRelease } from '@/lib/finance/ledger';
+import { canMovePayout, movePayout, type PayoutAction } from '@/lib/finance/payout-status';
+
+const ACTION_VERBS: Record<PayoutAction, string> = {
+  start_review: 'review',
+  approve: 'approve',
+  reject: 'reject',
+  mark_paid: 'mark as paid',
+};
 
 // Admin payout moderation: approve / reject / mark as paid (manual transfer).
 // TODO: Stripe Connect automated payouts as a future extension.
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const admin = await requireAdmin();
 
@@ -26,52 +35,32 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       amountClp: payout.amountClp,
     };
 
-    await prisma.$transaction(async (tx) => {
-      if (action === 'start_review') {
-        if (payout.status !== 'PENDING') {
-          throw new ApiError(400, `Cannot review a payout in status ${payout.status}.`);
-        }
-        await tx.payoutRequest.update({
-          where: { id: payout.id },
-          data: { status: 'IN_REVIEW', reviewedById: admin.id, adminNotes: notes || null },
-        });
-      }
+    if (!canMovePayout(action, payout.status)) {
+      throw new ApiError(400, `Cannot ${ACTION_VERBS[action]} a payout in status ${payout.status}.`);
+    }
 
-      if (action === 'approve') {
-        if (!['PENDING', 'IN_REVIEW'].includes(payout.status)) {
-          throw new ApiError(400, `Cannot approve a payout in status ${payout.status}.`);
-        }
-        await tx.payoutRequest.update({
-          where: { id: payout.id },
-          data: { status: 'APPROVED', reviewedById: admin.id, adminNotes: notes || null },
-        });
+    // The check above reads a snapshot. The move itself is conditional on the
+    // status still allowing it, so a second admin — or the organizer
+    // cancelling — acting at the same moment cannot apply a second transition
+    // or post a second set of ledger entries; whoever comes second gets a 409.
+    await prisma.$transaction(async (tx) => {
+      const moved = await movePayout(tx, payout.id, action, {
+        reviewedById: admin.id,
+        adminNotes: notes || null,
+        ...(action === 'mark_paid' ? { paidAt: new Date() } : {}),
+      });
+      if (!moved) {
+        throw new ApiError(
+          409,
+          'This payout changed while you were looking at it. Reload the page and try again.'
+        );
       }
 
       if (action === 'reject') {
-        if (!['PENDING', 'IN_REVIEW', 'APPROVED'].includes(payout.status)) {
-          throw new ApiError(400, `Cannot reject a payout in status ${payout.status}.`);
-        }
-        await tx.payoutRequest.update({
-          where: { id: payout.id },
-          data: { status: 'REJECTED', reviewedById: admin.id, adminNotes: notes || null },
-        });
         // Return the held amount to the organizer's available balance.
         await postPayoutRelease(tx, ledgerInput);
       }
-
       if (action === 'mark_paid') {
-        if (!['APPROVED', 'PROCESSING'].includes(payout.status)) {
-          throw new ApiError(400, `Cannot mark a payout in status ${payout.status} as paid.`);
-        }
-        await tx.payoutRequest.update({
-          where: { id: payout.id },
-          data: {
-            status: 'PAID',
-            paidAt: new Date(),
-            reviewedById: admin.id,
-            adminNotes: notes || null,
-          },
-        });
         await postPayoutPaid(tx, ledgerInput);
       }
     });

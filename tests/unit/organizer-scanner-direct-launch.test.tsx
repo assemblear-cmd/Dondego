@@ -55,7 +55,7 @@ import OrganizerScannerPage from '@/app/[locale]/organizer/scanner/page';
 describe('organizer scanner direct launch', () => {
   it('opens on the requested event even while it is in moderation', async () => {
     const html = renderToStaticMarkup(
-      await OrganizerScannerPage({ searchParams: { eventId: 'evt-moderated' } })
+      await OrganizerScannerPage({ searchParams: Promise.resolve({ eventId: 'evt-moderated' }) })
     );
 
     // No picker, and nothing from the published-only list leaks in.
@@ -69,7 +69,7 @@ describe('organizer scanner direct launch', () => {
     db.eventFindUnique.mockResolvedValueOnce(null as never);
 
     await expect(
-      OrganizerScannerPage({ searchParams: { eventId: 'evt-missing' } })
+      OrganizerScannerPage({ searchParams: Promise.resolve({ eventId: 'evt-missing' }) })
     ).rejects.toThrow('NEXT_NOT_FOUND');
     expect(notFound).toHaveBeenCalled();
   });

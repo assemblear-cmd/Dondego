@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
   try {
     const user = await requireUser();
 
-    const limit = consumeRateLimit('org_write_user', user.id);
+    const limit = await consumeRateLimit('org_write_user', user.id);
     if (!limit.ok) return tooManyRequests(limit);
 
     const parsed = organizationProfileSchema.safeParse(await req.json().catch(() => null));
@@ -110,7 +110,7 @@ export async function PATCH(req: NextRequest) {
   try {
     const user = await requireUser();
 
-    const limit = consumeRateLimit('org_write_user', user.id);
+    const limit = await consumeRateLimit('org_write_user', user.id);
     if (!limit.ok) return tooManyRequests(limit);
 
     const parsed = organizationUpdateSchema.safeParse(await req.json().catch(() => null));
