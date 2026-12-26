@@ -1,8 +1,16 @@
 import { amountToMinorUnits } from '@/lib/money';
 
-import { parseSpanishDateRange, santiagoTime, type DateRange } from './dates';
+import {
+  endOfSantiagoDay,
+  isoToInstant,
+  parseSpanishDateRange,
+  santiagoParts,
+  santiagoTime,
+  withSantiagoTime,
+  type DateRange,
+} from './dates';
 import { absoluteUrl, decodeEntities, metaContent, parseClpAmount, stripTags } from './html';
-import { fetchText, mapLimit } from './http';
+import { fetchJson, fetchText, mapLimit } from './http';
 import { isSantiagoRegion } from './region';
 import { ticketeraCategories } from './ticketeraCategories';
 import type { ScrapedShow, TheaterScraper } from './types';
@@ -22,7 +30,10 @@ import type { ScrapedShow, TheaterScraper } from './types';
 // is read afterwards for the exact time and the cheapest ticket. Two templates
 // sit behind those links: the canonical /evento/<slug> page, which states both
 // in structured markup, and bespoke marketing landings for the big tours, which
-// state neither — those keep what the index said.
+// state neither. For those the hour comes from the ticket calendar the site's own
+// buy widget reads (/CalendarioEvento), which lists every session on sale. When
+// that is silent too the show keeps its day and no hour: an unknown time is
+// never filled in.
 
 const PUNTOTICKET_ORIGIN = 'https://www.puntoticket.com';
 const PUNTOTICKET_CATALOG = `${PUNTOTICKET_ORIGIN}/todos`;
@@ -37,9 +48,12 @@ const MAX_DETAIL_PAGES = 320;
 // service charge included — the number worth showing.
 const CURRENCY = 'CLP';
 
-// The hour to assume when a source gives a day but no time. Matches what the
-// venue adapters do for the same case.
-const DEFAULT_HOUR = 19;
+const PUNTOTICKET_SESSIONS = `${PUNTOTICKET_ORIGIN}/CalendarioEvento`;
+
+// How many sessions of one event to ask the calendar about. They travel in the
+// query string, and a daily tour can have hundreds on sale; the earliest are the
+// ones that decide what the listing says.
+const MAX_SESSIONS = 60;
 
 // Boilerplate the site generates for every event page ("Compra tu entrada para
 // X, miércoles 19 de agosto 2026 20:00 hrs. en Y."). That is a date line, not a
@@ -103,29 +117,42 @@ export interface PuntoTicketDetail {
   /** The run as the event page states it: "19-08-2026", "…-… al …-…". */
   dates: DateRange;
   /** Curtain time, when the page gives one. */
-  hour: { hour: number; minute: number } | null;
+  hour: ClockTime | null;
   priceCents: number | null;
   priceText: string | null;
   description: string | null;
 }
 
-/** "19-08-2026 al 28-10-2026" → the run it stands for, at the given time. */
-function parseDdMmYyyy(text: string, hour: number, minute: number): DateRange {
+type ClockTime = { hour: number; minute: number };
+
+/**
+ * "19-08-2026 al 28-10-2026" → the run it stands for, at the given time. With no
+ * time it opens on Santiago midnight — "hour not given" — and closes with its
+ * last day.
+ */
+function parseDdMmYyyy(text: string, time: ClockTime | null): DateRange {
   const days: number[] = [];
   for (const m of text.matchAll(/(\d{2})-(\d{2})-(\d{4})/g)) {
-    const t = santiagoTime(+m[3], +m[2] - 1, +m[1], hour, minute).getTime();
+    const t = santiagoTime(
+      +m[3],
+      +m[2] - 1,
+      +m[1],
+      time?.hour ?? 0,
+      time?.minute ?? 0
+    ).getTime();
     if (!isNaN(t)) days.push(t);
   }
   if (days.length === 0) return { startsAt: null, endsAt: null };
   days.sort((a, b) => a - b);
+  const last = new Date(days[days.length - 1]);
   return {
     startsAt: new Date(days[0]),
-    endsAt: days.length > 1 ? new Date(days[days.length - 1]) : null,
+    endsAt: days.length > 1 ? (time ? last : endOfSantiagoDay(last)) : null,
   };
 }
 
 /** The showtime a page prints — "19:30 Hrs.", "a las 21:00 hrs". */
-function parseHour(text: string): { hour: number; minute: number } | null {
+function parseHour(text: string): ClockTime | null {
   const m = text.match(/\b(\d{1,2}):(\d{2})\b/);
   if (!m) return null;
   const hour = parseInt(m[1], 10);
@@ -157,7 +184,7 @@ export function parsePuntoTicketDetail(html: string): PuntoTicketDetail {
 
   const dateStamp = stamps.find((s) => /\d{2}-\d{2}-\d{4}/.test(s));
   const dates = dateStamp
-    ? parseDdMmYyyy(dateStamp, hour?.hour ?? DEFAULT_HOUR, hour?.minute ?? 0)
+    ? parseDdMmYyyy(dateStamp, hour)
     : { startsAt: null, endsAt: null };
 
   // "Precio desde" table: one cell per sector, every figure a total. The header
@@ -185,7 +212,8 @@ export function puntoTicketListingToShow(
   listing: PuntoTicketListing,
   now = Date.now()
 ): ScrapedShow {
-  const dates = parseSpanishDateRange(listing.dateText ?? '', { hour: DEFAULT_HOUR, now });
+  // The index prints days only, so no hour is passed and none is assumed.
+  const dates = parseSpanishDateRange(listing.dateText ?? '', { now });
   return {
     externalId: listing.url,
     title: listing.title,
@@ -208,23 +236,96 @@ export function puntoTicketEnrich(show: ScrapedShow, detail: PuntoTicketDetail):
   // The event page states the run exactly; the index only printed the day. When
   // the page says nothing (a landing), keep the index's dates and only move
   // them to the hour the page announced.
-  const withHour =
-    detail.hour && show.startsAt
-      ? new Date(
-          show.startsAt.getTime() +
-            (detail.hour.hour - DEFAULT_HOUR) * 3600_000 +
-            detail.hour.minute * 60_000
-        )
-      : show.startsAt ?? null;
+  const { hour } = detail;
+  const atHour = (day: Date | null | undefined): Date | null =>
+    day && hour ? withSantiagoTime(day, hour.hour, hour.minute) : (day ?? null);
 
   return {
     ...show,
-    startsAt: detail.dates.startsAt ?? withHour,
-    endsAt: detail.dates.endsAt ?? show.endsAt,
+    startsAt: detail.dates.startsAt ?? atHour(show.startsAt),
+    endsAt: detail.dates.endsAt ?? atHour(show.endsAt),
     description: detail.description ?? show.description,
     priceCents: detail.priceCents,
     priceText: detail.priceText,
   };
+}
+
+/** One day of an event's ticket calendar, with the ids of its sessions. */
+interface CalendarDay {
+  calendarios?: number[] | null;
+}
+
+/** One session as the calendar lists it: "2026-12-26T10:00:00-03:00". */
+export interface PuntoTicketSession {
+  fecha?: string | null;
+}
+
+/**
+ * The instants an event is actually played, earliest first and without repeats
+ * (a session sold in two ticket groups is listed twice).
+ *
+ * 23:59 is what the site stores for something with no time of its own — a season
+ * pass, a membership — so it is read as "no hour given", not as a session.
+ */
+export function puntoTicketSessionTimes(sessions: PuntoTicketSession[]): Date[] {
+  const times = new Set<number>();
+  for (const { fecha } of sessions) {
+    const at = fecha ? isoToInstant(fecha) : null;
+    if (!at) continue;
+    const { hour, minute } = santiagoParts(at);
+    if (hour === 23 && minute === 59) continue;
+    times.add(at.getTime());
+  }
+  return [...times].sort((a, b) => a - b).map((t) => new Date(t));
+}
+
+/**
+ * A show placed on its real sessions: it opens on the next one still to come and
+ * runs to the last. A run the index says goes on for longer than the sessions
+ * read here keeps its own end.
+ */
+export function puntoTicketWithSessions(
+  show: ScrapedShow,
+  sessions: Date[],
+  now = Date.now()
+): ScrapedShow {
+  if (sessions.length === 0) return show;
+  const next = sessions.find((at) => at.getTime() >= now) ?? sessions[0];
+  const last = sessions[sessions.length - 1];
+  const runsLonger = show.endsAt != null && show.endsAt > endOfSantiagoDay(last);
+  return {
+    ...show,
+    startsAt: next,
+    endsAt: runsLonger ? show.endsAt : last > next ? last : null,
+  };
+}
+
+/** Every session on sale for an event, from the calendar its buy widget reads. */
+async function fetchSessions(eventId: string, now: number): Promise<Date[]> {
+  const today = santiagoParts(new Date(now));
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const range = new URLSearchParams({
+    fechaInicio: `${today.year}-${pad(today.month + 1)}-${pad(today.day)}`,
+    fechafin: `${today.year + 1}-12-31`,
+    eventoID: eventId,
+    tipoGroup: 'dd',
+  });
+  const days = await fetchJson<CalendarDay[]>(
+    `${PUNTOTICKET_SESSIONS}/GetFuncionesPorFechas?${range}`,
+    { timeoutMs: 12000 }
+  );
+  const ids = (Array.isArray(days) ? days : [])
+    .flatMap((day) => day.calendarios ?? [])
+    .slice(0, MAX_SESSIONS);
+  if (ids.length === 0) return [];
+
+  const query = new URLSearchParams(ids.map((id) => ['CalendariosID', String(id)]));
+  query.set('eventoID', eventId);
+  const sessions = await fetchJson<PuntoTicketSession[]>(
+    `${PUNTOTICKET_SESSIONS}/GetEventoCalendarios?${query}`,
+    { timeoutMs: 12000 }
+  );
+  return puntoTicketSessionTimes(Array.isArray(sessions) ? sessions : []);
 }
 
 export const puntoTicketScraper: TheaterScraper = {
@@ -235,26 +336,33 @@ export const puntoTicketScraper: TheaterScraper = {
     );
 
     // A national ticketera; this site lists Santiago. See scrapers/region.ts.
-    const shows = catalog
+    const listings = catalog
       .filter((listing) => isSantiagoRegion(listing.venue))
-      .slice(0, MAX_DETAIL_PAGES)
-      .map((listing) => puntoTicketListingToShow(listing));
+      .slice(0, MAX_DETAIL_PAGES);
+    const now = Date.now();
+    const shows = listings.map((listing) => puntoTicketListingToShow(listing, now));
 
     await mapLimit(
       shows.map((_, index) => index),
       DETAIL_CONCURRENCY,
       async (index) => {
-        const show = shows[index];
-        if (!show.sourceUrl) return;
+        const { url, eventId } = listings[index];
+        let hourKnown = false;
         try {
-          const detail = parsePuntoTicketDetail(
-            await fetchText(show.sourceUrl, { timeoutMs: 12000 })
-          );
-          shows[index] = puntoTicketEnrich(show, detail);
+          const detail = parsePuntoTicketDetail(await fetchText(url, { timeoutMs: 12000 }));
+          shows[index] = puntoTicketEnrich(shows[index], detail);
+          hourKnown = detail.hour != null;
         } catch {
           // One unreachable event page never costs us the rest of the
           // catalogue; the index card already carries title, venue, date and
           // poster.
+        }
+        if (hourKnown || !eventId) return;
+        try {
+          const sessions = await fetchSessions(eventId, now);
+          shows[index] = puntoTicketWithSessions(shows[index], sessions, now);
+        } catch {
+          // No calendar, no hour: the show stays on its day without one.
         }
       }
     );

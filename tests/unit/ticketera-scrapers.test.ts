@@ -1,9 +1,18 @@
-import { parseSpanishDateRange, santiagoTime } from '@/lib/scrapers/dates';
+import {
+  isSantiagoMidnight,
+  parseSpanishDateRange,
+  santiagoParts,
+  santiagoTime,
+  withSantiagoTime,
+} from '@/lib/scrapers/dates';
+import { formatWhen } from '@/lib/poster/event';
 import {
   parsePuntoTicketCatalog,
   parsePuntoTicketDetail,
   puntoTicketEnrich,
   puntoTicketListingToShow,
+  puntoTicketSessionTimes,
+  puntoTicketWithSessions,
 } from '@/lib/scrapers/puntoticket';
 import { isSantiagoRegion } from '@/lib/scrapers/region';
 import { ticketeraCategories } from '@/lib/scrapers/ticketeraCategories';
@@ -34,33 +43,67 @@ describe('isSantiagoRegion', () => {
   });
 });
 
+describe('santiagoTime on the nights the clocks change', () => {
+  it('keeps midnight on its own day when the hour goes back', () => {
+    const midnight = santiagoTime(2027, 3, 4);
+    expect(santiagoParts(midnight)).toEqual({ year: 2027, month: 3, day: 4, hour: 0, minute: 0 });
+    expect(withSantiagoTime(midnight, 20, 0)).toEqual(new Date('2027-04-05T00:00:00Z'));
+  });
+
+  it('opens the day at its first instant when midnight is skipped', () => {
+    const start = santiagoTime(2026, 8, 6);
+    expect(start).toEqual(new Date('2026-09-06T04:00:00Z'));
+    expect(santiagoParts(start).day).toBe(6);
+    expect(isSantiagoMidnight(start)).toBe(true);
+  });
+});
+
 describe('parseSpanishDateRange', () => {
   it('reads a single dated line', () => {
     const { startsAt, endsAt } = parseSpanishDateRange('16 de agosto 2026', { now: NOW });
-    expect(startsAt).toEqual(santiagoTime(2026, 7, 16, 19, 0));
+    // No hour printed, so none is given: Santiago midnight is "not stated".
+    expect(startsAt).toEqual(santiagoTime(2026, 7, 16));
+    expect(isSantiagoMidnight(startsAt!)).toBe(true);
     expect(endsAt).toBeNull();
+  });
+
+  it('puts the day at the hour the source did print', () => {
+    const { startsAt, endsAt } = parseSpanishDateRange('16 y 17 de agosto 2026', {
+      hour: 20,
+      minute: 30,
+      now: NOW,
+    });
+    expect(startsAt).toEqual(santiagoTime(2026, 7, 16, 20, 30));
+    expect(endsAt).toEqual(santiagoTime(2026, 7, 17, 20, 30));
+  });
+
+  it('keeps a day with no hour ahead until that day is over', () => {
+    const evening = santiagoTime(2026, 9, 24, 21, 0).getTime();
+    const { startsAt } = parseSpanishDateRange('24 y 25 de Octubre de 2026', { now: evening });
+    expect(startsAt).toEqual(santiagoTime(2026, 9, 24));
   });
 
   it('reads a run as its first and last day', () => {
     const { startsAt, endsAt } = parseSpanishDateRange('19 de agosto 2026 - 28 de octubre 2026', {
       now: NOW,
     });
-    expect(startsAt).toEqual(santiagoTime(2026, 7, 19, 19, 0));
-    expect(endsAt).toEqual(santiagoTime(2026, 9, 28, 19, 0));
+    expect(startsAt).toEqual(santiagoTime(2026, 7, 19));
+    // Open to the end of its last day, not shut at the start of it.
+    expect(endsAt).toEqual(santiagoTime(2026, 9, 28, 23, 59));
   });
 
   it('reads a list of days that share one month name', () => {
     const { startsAt, endsAt } = parseSpanishDateRange('21, 22 y 23 de Septiembre 2026', {
       now: NOW,
     });
-    expect(startsAt).toEqual(santiagoTime(2026, 8, 21, 19, 0));
-    expect(endsAt).toEqual(santiagoTime(2026, 8, 23, 19, 0));
+    expect(startsAt).toEqual(santiagoTime(2026, 8, 21));
+    expect(endsAt).toEqual(santiagoTime(2026, 8, 23, 23, 59));
   });
 
   it('opens on the next day still ahead, not on one already played', () => {
     const now = santiagoTime(2026, 9, 25, 12, 0).getTime();
     const { startsAt } = parseSpanishDateRange('24 y 25 de Octubre de 2026', { now });
-    expect(startsAt).toEqual(santiagoTime(2026, 9, 25, 19, 0));
+    expect(startsAt).toEqual(santiagoTime(2026, 9, 25));
   });
 
   it('reads a month-only line as covering those months whole', () => {
@@ -137,7 +180,7 @@ describe('parsePuntoTicketCatalog', () => {
     const show = puntoTicketListingToShow(card, NOW);
     expect(show.externalId).toBe('https://www.puntoticket.com/evento/ejemplo-2026');
     expect(show.sourceUrl).toBe(show.externalId);
-    expect(show.startsAt).toEqual(santiagoTime(2026, 7, 16, 19, 0));
+    expect(show.startsAt).toEqual(santiagoTime(2026, 7, 16));
     expect(show.venue).toBe('Sala Ejemplo - Providencia');
     expect(show.categories).toEqual(['concierto']);
     // Nothing is invented before the event's own page has been read.
@@ -205,6 +248,79 @@ describe('parsePuntoTicketDetail', () => {
   });
 });
 
+// What /CalendarioEvento/GetEventoCalendarios answers for a stadium tour sold in
+// hourly slots over two days. Its landing prints the days and no hour, and used
+// to be published as "sábado, 26 de diciembre · 19:00".
+const session = (fecha: string) => ({ fecha, id: 1, disponibilidad: 0 });
+const TOUR_SESSIONS = ['26', '27'].flatMap((day) =>
+  ['10', '11', '14', '15', '16'].map((hour) => session(`2026-12-${day}T${hour}:00:00-03:00`))
+);
+
+describe('PuntoTicket sessions', () => {
+  const NIGHT_BEFORE = santiagoTime(2026, 11, 25, 22, 0).getTime();
+  const tour = puntoTicketListingToShow(
+    {
+      url: 'https://www.puntoticket.com/tour-ejemplo-2026',
+      eventId: 'ABC123',
+      title: 'Tour Ejemplo',
+      venue: 'Estadio Ejemplo - Macul',
+      genre: 'Fútbol',
+      dateText: '26 de diciembre 2026 - 27 de diciembre 2026',
+      imageUrl: null,
+    },
+    NIGHT_BEFORE
+  );
+
+  it('opens the show on its first session and closes it on its last', () => {
+    const show = puntoTicketWithSessions(tour, puntoTicketSessionTimes(TOUR_SESSIONS), NIGHT_BEFORE);
+    expect(show.startsAt).toEqual(santiagoTime(2026, 11, 26, 10, 0));
+    expect(show.endsAt).toEqual(santiagoTime(2026, 11, 27, 16, 0));
+    expect(formatWhen(show.startsAt!, 'show')).toBe('sábado, 26 de diciembre · 10:00');
+  });
+
+  it('moves on to the next session once the earlier ones have started', () => {
+    const now = santiagoTime(2026, 11, 26, 12, 0).getTime();
+    const show = puntoTicketWithSessions(tour, puntoTicketSessionTimes(TOUR_SESSIONS), now);
+    expect(show.startsAt).toEqual(santiagoTime(2026, 11, 26, 14, 0));
+  });
+
+  it('announces the day alone when the calendar has no sessions', () => {
+    const show = puntoTicketWithSessions(tour, [], NIGHT_BEFORE);
+    expect(show).toEqual(tour);
+    expect(formatWhen(show.startsAt!, 'show')).toBe('sábado, 26 de diciembre');
+  });
+
+  it('gives a single session no end', () => {
+    const times = puntoTicketSessionTimes([session('2027-01-22T20:00:00-03:00')]);
+    const show = puntoTicketWithSessions({ ...tour, endsAt: null }, times, NIGHT_BEFORE);
+    expect(show.startsAt).toEqual(santiagoTime(2027, 0, 22, 20, 0));
+    expect(show.endsAt).toBeNull();
+  });
+
+  it('keeps the end of a run longer than the sessions that were read', () => {
+    const end = santiagoTime(2027, 2, 31, 23, 59);
+    const show = puntoTicketWithSessions(
+      { ...tour, endsAt: end },
+      puntoTicketSessionTimes(TOUR_SESSIONS),
+      NIGHT_BEFORE
+    );
+    expect(show.endsAt).toEqual(end);
+  });
+
+  it('drops repeats, unreadable entries and the 23:59 a season pass carries', () => {
+    expect(
+      puntoTicketSessionTimes([
+        session('2027-03-24T12:00:00-03:00'),
+        session('2027-03-23T12:00:00-03:00'),
+        session('2027-03-24T12:00:00-03:00'),
+        session('2027-12-31T23:59:00-03:00'),
+        { fecha: null },
+        {},
+      ])
+    ).toEqual([santiagoTime(2027, 2, 23, 12, 0), santiagoTime(2027, 2, 24, 12, 0)]);
+  });
+});
+
 describe('ticketmasterEventToShow', () => {
   const santiagoEvent = {
     id: 17774,
@@ -224,7 +340,8 @@ describe('ticketmasterEventToShow', () => {
     const show = ticketmasterEventToShow(santiagoEvent, NOW);
     expect(show).not.toBeNull();
     expect(show!.externalId).toBe('https://www.ticketmaster.cl/event/ejemplo-2026');
-    expect(show!.startsAt).toEqual(santiagoTime(2026, 11, 12, 19, 0));
+    // The API states no hour, and none is invented.
+    expect(show!.startsAt).toEqual(santiagoTime(2026, 11, 12));
     expect(show!.venue).toBe('Sala Ejemplo');
     expect(show!.categories).toEqual(['concierto']);
     expect(show!.imageUrl).toBe('https://cdn.example.test/1920.png');

@@ -19,7 +19,7 @@
 // ("Centro Artesanal Los Dominicos"), which is also how the site itself files
 // them. Genre categories on this site are written with a leading "#".
 
-import { PAST_GRACE_MS, parseSpanishDateRange } from './dates';
+import { PAST_GRACE_MS, endOfSantiagoDay, parseSpanishDateRange } from './dates';
 import { decodeEntities, htmlText, metaContent, parseClpAmount } from './html';
 import { fetchJsonTolerantOfChain, fetchTextTolerantOfChain, mapLimit } from './http';
 import type { ScrapedShow, TheaterScraper } from './types';
@@ -94,14 +94,15 @@ export function clcShowFromPage(
 
   const time = clcTime(when);
   const { startsAt, endsAt } = parseSpanishDateRange(when, {
-    hour: time?.hour ?? 19,
-    minute: time?.minute ?? 0,
+    hour: time?.hour,
+    minute: time?.minute,
     now,
   });
   if (!startsAt) return null;
   // The REST index reaches back over the whole archive; a run that has already
   // closed is not a listing.
-  if ((endsAt ?? startsAt).getTime() < now - PAST_GRACE_MS) return null;
+  const closes = endsAt ?? (time ? startsAt : endOfSantiagoDay(startsAt));
+  if (closes.getTime() < now - PAST_GRACE_MS) return null;
 
   const priceBox = messageBox(html, 'fa-tag');
   // "$ 15.000 general" — the first amount printed is general admission; the
