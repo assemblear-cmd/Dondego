@@ -10,8 +10,8 @@ import { santiagoDateKey } from '@/lib/weekend';
 // independent selection would put two different events on the two channels on
 // the same day. So this mirrors, and these are the mirror's rules.
 //
-// Kept apart from the poster itself because the poster opens a browser and
-// these rules are worth testing without one.
+// Kept apart from the poster itself because the poster talks to Instagram and
+// these rules are worth testing without it.
 
 /**
  * How far back the mirror will reach. The channel posts every six hours, so a
@@ -53,19 +53,15 @@ export function pickMirrorTarget(
 }
 
 /**
- * Whether Instagram has already had its post for the day.
+ * Whether one of the account's own captions already sells this event.
  *
- * The channel publishes every six hours and this mirror follows it, so without
- * a ceiling one day on the channel would be four posts on Instagram. One a day
- * is the deliberate rate: it is what the account would plausibly do by hand,
- * and it is the pace that keeps the run from reading as a bot.
- *
- * The day is Santiago's, not UTC's — the account, the events and the audience
- * are all there, and a UTC day would cut the evening in half.
+ * `InstagramPost` is the mirror's memory, but it only knows what the mirror
+ * itself published. A post put up by hand, or one whose database write failed,
+ * is on the account all the same, and the ticket link in its caption says so.
  */
-export function alreadyPostedToday(lastPostedAt: Date | null, now: Date): boolean {
-  if (!lastPostedAt) return false;
-  return santiagoDateKey(lastPostedAt) === santiagoDateKey(now);
+export function alreadyOnAccount(ticketUrl: string, captions: string[]): boolean {
+  // Whole words: ".../fiesta" is not ".../fiesta-2".
+  return captions.some((caption) => caption.split(/\s+/).includes(ticketUrl));
 }
 
 /** Whether the event falls in the Friday–Sunday block the channel banners. */

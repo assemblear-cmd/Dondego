@@ -1,39 +1,27 @@
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { prisma } from '@/lib/prisma';
+import { feedImage, storyImage } from '@/lib/instagram/frame';
+import { buildInstagramCaption } from '@/lib/instagram/format';
+import {
+  createInstagramApi,
+  readInstagramConfig,
+  type InstagramApi,
+  type InstagramConfig,
+  type InstagramSurface,
+} from '@/lib/instagram/graph';
+import { hostImages, readHostingConfig } from '@/lib/instagram/hosting';
+import { downloadPoster } from '@/lib/instagram/media';
 import {
   MIRROR_WINDOW_HOURS,
-  alreadyPostedToday,
+  alreadyOnAccount,
   isThisWeekend,
   pickMirrorTarget,
   type MirrorRow,
 } from '@/lib/instagram/mirror';
+import { cleanDescription } from '@/lib/poster/event';
 import { loadPosterEvent } from '@/lib/poster/source';
-import {
-  accountHandle,
-  buildInstagramCaption,
-  buildStoryCard,
-  type StoryCard,
-} from '@/lib/instagram/format';
-import {
-  landOnFeed,
-  openInstagram,
-  openRenderBrowser,
-  type BrowserSession,
-} from '@/lib/instagram/browser';
-import { idle, jitter } from '@/lib/instagram/human';
-import { downloadPoster } from '@/lib/instagram/media';
-import { renderCard } from '@/lib/instagram/render';
-import {
-  captureFailure,
-  confirmOnProfile,
-  newestPostId,
-  publishFeedPost,
-  publishStory,
-} from '@/lib/instagram/publish';
-import { readInstagramSession, type InstagramSession } from '@/lib/instagram/session';
 
 // The Instagram half of the poster agent.
 //
@@ -44,54 +32,61 @@ import { readInstagramSession, type InstagramSession } from '@/lib/instagram/ses
 // day. So this mirrors: whatever went out on the channel and has not been
 // carried over yet is what gets posted here.
 
-export type InstagramSurface = 'feed' | 'story';
+export type { InstagramSurface };
 
 export const ALL_SURFACES: InstagramSurface[] = ['feed', 'story'];
 
+/**
+ * - `publish` puts the post on the account.
+ * - `rehearse` does everything up to the call that would make it public: the
+ *   token, the hosting and Instagram's own reading of the pictures are all
+ *   exercised, and nothing appears on the account or in the database.
+ * - `dry-run` picks an event, writes the caption and the pictures, and talks to
+ *   neither Instagram nor GitHub.
+ */
+export type InstagramRunMode = 'publish' | 'rehearse' | 'dry-run';
+
 export type InstagramRunResult = {
-  status: 'posted' | 'dry-run' | 'skipped';
+  status: 'posted' | 'rehearsed' | 'dry-run' | 'skipped';
   reason?: string;
   selected?: {
     source: string;
     id: string;
     title: string;
-    venue: string | null;
-    startsAt: string | null;
     ticketUrl: string;
     imageUrl: string | null;
-    isThisWeekend: boolean;
     /** When the channel published it — this run is the mirror of that post. */
     channelPostedAt: string;
   };
   caption?: string;
-  storyCard?: StoryCard;
   /** Surfaces that actually landed. */
   posted?: InstagramSurface[];
-  warnings?: string[];
-  /** Files left behind for inspection: rendered cards, failure screenshots. */
-  artifacts?: string[];
+  warnings: string[];
+  /** The run did not do all it set out to; the schedule has to notice. */
+  failed: boolean;
 };
 
 export type InstagramRunOptions = {
   now?: Date;
-  dryRun?: boolean;
+  mode?: InstagramRunMode;
   surfaces?: InstagramSurface[];
-  session?: InstagramSession;
-  headless?: boolean;
-  seed?: number;
-  /** Where rendered cards and failure screenshots go. */
+  /** Where to leave a copy of the pictures. */
   artifactDir?: string;
-  /**
-   * Keeps the rendered cards without opening a browser. Used by `--render-only`
-   * to eyeball what would be posted.
-   */
-  renderOnly?: boolean;
+  /** Tests replace everything that leaves the machine. */
+  config?: InstagramConfig;
+  api?: InstagramApi;
+  download?: (url: string) => Promise<Buffer>;
+  host?: (files: { name: string; bytes: Buffer }[]) => Promise<string[]>;
 };
 
-async function loadMirrorState(now: Date): Promise<{
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+async function loadMirrorState(
+  now: Date,
+  surfaces: InstagramSurface[]
+): Promise<{
   channelPosts: MirrorRow[];
   mirrored: Set<string>;
-  lastPostedAt: Date | null;
 }> {
   const cutoff = new Date(now.getTime() - MIRROR_WINDOW_HOURS * 3_600_000);
   const [channelPosts, instagramPosts] = await Promise.all([
@@ -101,242 +96,149 @@ async function loadMirrorState(now: Date): Promise<{
       orderBy: { postedAt: 'desc' },
     }),
     // Reaches further back than the window on purpose: an event mirrored eight
-    // days ago must not come round again just because the window moved.
+    // days ago must not come round again just because the window moved. Only the
+    // surfaces asked for count, so a story that failed can be sent on its own.
     prisma.instagramPost.findMany({
-      where: { postedAt: { gte: new Date(now.getTime() - 30 * 86_400_000) } },
-      select: { source: true, sourceId: true, postedAt: true },
+      where: {
+        postedAt: { gte: new Date(now.getTime() - 30 * 86_400_000) },
+        surfaces: { hasSome: surfaces },
+      },
+      select: { source: true, sourceId: true },
     }),
   ]);
-
-  // Max rather than a fourth query: the 30-day read already has the timestamps,
-  // and anything older than that cannot be today.
-  const lastPostedAt = instagramPosts.reduce<Date | null>(
-    (latest, row) => (latest && latest >= row.postedAt ? latest : row.postedAt),
-    null
-  );
-
   return {
     channelPosts,
     mirrored: new Set(instagramPosts.map((row) => `${row.source}:${row.sourceId}`)),
-    lastPostedAt,
   };
 }
 
 /**
  * Publishes one event to Instagram, mirroring the Telegram channel.
  *
- * The surfaces are attempted in order and recorded individually: a story that
- * fails after the feed post landed leaves the feed post recorded, a warning in
- * the result, and a non-zero exit — it never re-posts the feed on the next run.
+ * The feed post goes first and the first failure stops the run. If it was the
+ * feed post, nothing is recorded and the next run tries the event again; if it
+ * was the story, the feed post is recorded and never repeated.
  */
 export async function runInstagramPoster(
   options: InstagramRunOptions = {}
 ): Promise<InstagramRunResult> {
   const now = options.now ?? new Date();
+  const mode = options.mode ?? 'publish';
   const surfaces = options.surfaces ?? ALL_SURFACES;
+  const download = options.download ?? downloadPoster;
   const warnings: string[] = [];
-  const artifacts: string[] = [];
 
-  const { channelPosts, mirrored, lastPostedAt } = await loadMirrorState(now);
-
-  // Checked before anything is picked: the channel fires this run four times a
-  // day and only the first of them is allowed to publish.
-  if (alreadyPostedToday(lastPostedAt, now)) {
-    return {
-      status: 'skipped',
-      reason: 'Instagram has already had a post today. One a day is the limit.',
-    };
+  // The account comes first, so a dead token is reported on the next run
+  // rather than on the next run that happens to have something to post.
+  let account: { api: InstagramApi; id: string; username: string } | null = null;
+  let captions: string[] = [];
+  if (mode !== 'dry-run') {
+    const config = options.config ?? readInstagramConfig();
+    const api = options.api ?? createInstagramApi(config);
+    account = { api, id: await api.accountId(), username: config.username };
+    captions = await api.recentCaptions(account.id);
   }
 
-  const target = pickMirrorTarget(channelPosts, mirrored, now);
+  const { channelPosts, mirrored } = await loadMirrorState(now, surfaces);
 
-  if (!target) {
-    return {
-      status: 'skipped',
-      reason:
-        channelPosts.length === 0
-          ? `The channel has published nothing in the last ${MIRROR_WINDOW_HOURS} hours.`
-          : 'Everything the channel published recently has already been mirrored, or has started.',
-    };
-  }
+  // The newest channel post wins, but one that cannot be carried over must not
+  // hold up the ones behind it.
+  for (;;) {
+    const target = pickMirrorTarget(channelPosts, mirrored, now);
+    if (!target) {
+      return {
+        status: 'skipped',
+        reason:
+          channelPosts.length === 0
+            ? `The channel has published nothing in the last ${MIRROR_WINDOW_HOURS} hours.`
+            : 'Nothing the channel published recently is left to mirror.',
+        warnings,
+        failed: warnings.length > 0,
+      };
+    }
+    mirrored.add(`${target.source}:${target.sourceId}`);
 
-  const event = await loadPosterEvent(target.source, target.sourceId);
-  if (!event) {
-    return {
-      status: 'skipped',
-      reason:
-        `"${target.title}" is no longer in the database — it was cleaned up after the channel ` +
-        'posted it. Nothing to mirror.',
-    };
-  }
+    // Null once the cleanup job has removed an event that is over.
+    const event = await loadPosterEvent(target.source, target.sourceId);
+    if (!event) continue;
+    if (surfaces.includes('feed') && alreadyOnAccount(event.ticketUrl, captions)) continue;
 
-  const weekend = isThisWeekend(event, now);
-  const postOptions = { isThisWeekend: weekend, handle: accountHandle() };
-  const caption = buildInstagramCaption(event, postOptions);
-  const storyCard = buildStoryCard(event, postOptions);
-  const selected = {
-    source: event.source,
-    id: event.id,
-    title: event.title,
-    venue: event.venue,
-    startsAt: event.startsAt?.toISOString() ?? null,
-    ticketUrl: event.ticketUrl,
-    imageUrl: event.imageUrl,
-    isThisWeekend: weekend,
-    channelPostedAt: target.postedAt.toISOString(),
-  };
-
-  if (options.dryRun) {
-    return { status: 'dry-run', selected, caption, storyCard };
-  }
-
-  // Read before opening anything: an expired session should fail in a second,
-  // not after a browser start and a poster download. Rendering alone needs no
-  // account, so `--render-only` never asks for one.
-  const session = options.renderOnly ? null : options.session ?? readInstagramSession();
-
-  let poster: string | null = null;
-  if (event.imageUrl) {
+    let files: { name: string; bytes: Buffer }[];
     try {
-      poster = (await downloadPoster(event.imageUrl)).dataUri;
-    } catch (error) {
-      warnings.push(
-        `poster download failed (${error instanceof Error ? error.message : String(error)}); ` +
-          'rendering the cards without it'
+      if (!event.imageUrl) throw new Error('the event has no poster');
+      const poster = await download(event.imageUrl);
+      files = await Promise.all(
+        surfaces.map(async (surface) => ({
+          name: `${surface}.jpg`,
+          bytes: await (surface === 'feed' ? feedImage(poster) : storyImage(poster)),
+        }))
       );
-    }
-  } else {
-    warnings.push('event has no poster image; rendering the cards without one');
-  }
-
-  const outDir = options.artifactDir ?? mkdtempSync(join(tmpdir(), 'dondego-instagram-'));
-
-  if (!session) {
-    const renderer = await openRenderBrowser();
-    try {
-      for (const surface of surfaces) {
-        const outPath = join(outDir, `${surface}.jpg`);
-        await renderCard(renderer.context, storyCard, {
-          kind: surface === 'story' ? 'story' : 'feed',
-          posterDataUri: poster,
-          outPath,
-        });
-        artifacts.push(outPath);
-      }
-    } finally {
-      await renderer.close();
-    }
-    return { status: 'dry-run', selected, caption, storyCard, warnings, artifacts };
-  }
-
-  const browserSession: BrowserSession = await openInstagram({
-    session,
-    headless: options.headless,
-    seed: options.seed,
-    now,
-  });
-
-  const posted: InstagramSurface[] = [];
-  try {
-    // Rendered in the posting context so the upload is a file this browser
-    // just wrote — same as a person picking one off their own disk.
-    const cards: Partial<Record<InstagramSurface, string>> = {};
-    for (const surface of surfaces) {
-      const outPath = join(outDir, `${surface}.jpg`);
-      await renderCard(browserSession.context, storyCard, {
-        kind: surface === 'story' ? 'story' : 'feed',
-        posterDataUri: poster,
-        outPath,
-      });
-      cards[surface] = outPath;
-      artifacts.push(outPath);
+    } catch (error) {
+      warnings.push(`"${event.title}" was passed over: ${messageOf(error)}`);
+      continue;
     }
 
-    await landOnFeed(browserSession, session.username);
-
-    for (const surface of surfaces) {
-      const imagePath = cards[surface];
-      if (!imagePath) continue;
-
-      if (surface !== surfaces[0]) {
-        // Nobody posts to the feed and to their story in the same breath.
-        await idle(browserSession.page, jitter(browserSession.rng, 25_000, 70_000));
-        // And whatever the previous flow left on screen — a confirmation, a
-        // half-closed dialog — is not where the next one can start from.
-        await landOnFeed(browserSession, session.username);
-      }
-
-      try {
-        // Read the grid before touching the composer, so "did a post appear"
-        // is a question with a before and an after. Stories never reach the
-        // grid, so they have only the toast to go on.
-        const before =
-          surface === 'feed' ? await newestPostId(browserSession.page, session.username) : null;
-        if (surface === 'feed') await landOnFeed(browserSession, session.username);
-
-        const result =
-          surface === 'feed'
-            ? await publishFeedPost(browserSession, { imagePath, caption })
-            : await publishStory(browserSession, { imagePath });
-
-        const landed =
-          surface === 'feed'
-            ? await confirmOnProfile(browserSession.page, session.username, before)
-            : result.confirmed;
-
-        // Recorded only against evidence. An unconfirmed surface is left
-        // unrecorded on purpose: repeating a post that did go out is a
-        // nuisance, but silently never posting is the failure that hides.
-        if (landed) {
-          posted.push(surface);
-        } else {
-          // No exception was thrown, so nothing else would leave a trace of
-          // what the page looked like when it quietly did nothing.
-          artifacts.push(
-            ...(await captureFailure(browserSession.page, outDir, `${surface}-unconfirmed`))
-          );
-          warnings.push(
-            `${surface}: nothing new appeared on the account, so this is not being recorded as ` +
-              'posted. Check the profile — if it did go out, the next run will repeat it.'
-          );
-        }
-      } catch (error) {
-        artifacts.push(...(await captureFailure(browserSession.page, outDir, `${surface}-failed`)));
-        warnings.push(
-          `${surface} failed: ${error instanceof Error ? error.message : String(error)}`
-        );
-        // A feed post that landed is still worth recording, so keep going
-        // rather than throwing out of the loop.
-      }
+    if (options.artifactDir) {
+      mkdirSync(options.artifactDir, { recursive: true });
+      for (const { name, bytes } of files) writeFileSync(join(options.artifactDir, name), bytes);
     }
-  } finally {
-    await browserSession.close();
-  }
 
-  if (posted.length === 0) {
-    return {
-      status: 'skipped',
-      reason: 'Nothing was published; see the warnings.',
-      selected,
+    const caption = buildInstagramCaption(event, { isThisWeekend: isThisWeekend(event, now) });
+    const picked = {
+      selected: {
+        source: event.source,
+        id: event.id,
+        title: event.title,
+        ticketUrl: event.ticketUrl,
+        imageUrl: event.imageUrl,
+        channelPostedAt: target.postedAt.toISOString(),
+      },
       caption,
-      storyCard,
       warnings,
-      artifacts,
     };
+    if (!account) return { status: 'dry-run', ...picked, failed: false };
+
+    const { api, id: accountId } = account;
+    const host = options.host ?? ((images) => hostImages(images, readHostingConfig()));
+    const urls = await host(files);
+
+    const posted: InstagramSurface[] = [];
+    let failed = false;
+    for (const [index, surface] of surfaces.entries()) {
+      try {
+        const container = await api.prepare(accountId, surface, {
+          imageUrl: urls[index],
+          caption,
+          altText: `Afiche de ${cleanDescription(event.title)}`,
+        });
+        if (mode === 'rehearse') continue;
+        await api.publish(accountId, container);
+        posted.push(surface);
+      } catch (error) {
+        // Not thrown: a feed post that already landed still has to be recorded.
+        failed = true;
+        warnings.push(`${surface} failed: ${messageOf(error)}`);
+        break;
+      }
+    }
+
+    if (mode === 'rehearse') return { status: 'rehearsed', ...picked, failed };
+    if (posted.length === 0) {
+      return { status: 'skipped', reason: 'Nothing was published.', ...picked, failed };
+    }
+
+    // Recorded only after Instagram accepted it, so a failed run never marks
+    // the event as mirrored.
+    await prisma.instagramPost.create({
+      data: {
+        source: event.source,
+        sourceId: event.id,
+        account: account.username,
+        surfaces: posted,
+        title: event.title,
+        startsAt: event.startsAt,
+      },
+    });
+    return { status: 'posted', ...picked, posted, failed };
   }
-
-  // Recorded only after Instagram accepted it, so a failed run never marks the
-  // event as mirrored.
-  await prisma.instagramPost.create({
-    data: {
-      source: event.source,
-      sourceId: event.id,
-      account: session.username,
-      surfaces: posted,
-      title: event.title,
-      startsAt: event.startsAt,
-    },
-  });
-
-  return { status: 'posted', selected, caption, storyCard, posted, warnings, artifacts };
 }
