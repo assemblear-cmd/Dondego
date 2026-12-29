@@ -11,6 +11,7 @@ import {
   pickMirrorTarget,
 } from '@/lib/instagram/mirror';
 import type { PosterEvent } from '@/lib/poster/event';
+import { withTilde } from '@/lib/poster/source';
 
 // August 2026: the 21st is a Friday, so the 21st–23rd are that weekend.
 const THURSDAY = new Date('2026-08-20T16:00:00Z'); // 12:00 in Santiago
@@ -159,6 +160,12 @@ describe('buildInstagramCaption', () => {
     expect(buildInstagramCaption(ev({ description }))).toContain(description);
   });
 
+  it('prefers the full text to the organizer’s summary', () => {
+    const caption = buildInstagramCaption(ev({ description: 'Resumen.', fullDescription: LONG_ENOUGH }));
+    expect(caption).toContain(LONG_ENOUGH);
+    expect(caption).not.toContain('Resumen.');
+  });
+
   it('defaults to Instagram’s own limit', () => {
     expect(CAPTION_LIMIT).toBe(2200);
     expect(buildInstagramCaption(ev({ description: 'y '.repeat(5000) })).length).toBeLessThanOrEqual(
@@ -179,5 +186,13 @@ describe('captionDescription', () => {
     expect(captionDescription('Con @artista y #rock')).toBe('Con @artista y #rock');
     expect(captionDescription('#tag '.repeat(25))).not.toContain('#');
     expect(captionDescription('@sala '.repeat(25))).not.toContain('@');
+  });
+});
+
+describe('withTilde', () => {
+  it('gives the year its letter back and touches nothing else', () => {
+    expect(withTilde('Ano Nuevo Non Stop')).toBe('Año Nuevo Non Stop');
+    expect(withTilde('FIESTA DE ANO NUEVO')).toBe('FIESTA DE AÑO NUEVO');
+    expect(withTilde('Año Nuevo Cubano nuevo')).toBe('Año Nuevo Cubano nuevo');
   });
 });

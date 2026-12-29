@@ -123,7 +123,7 @@ export function buildInstagramCaption(
   // Two extra newlines join the description into the body.
   const room = limit - fixed.join('\n\n').length - 2;
 
-  const description = captionDescription(event.description);
+  const description = captionDescription(event.fullDescription || event.description);
   const blurb = room >= DESCRIPTION_MIN && description ? truncate(description, room) : '';
 
   return (blurb ? [...fixed.slice(0, -1), blurb, tail] : fixed).join('\n\n');

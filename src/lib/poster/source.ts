@@ -60,11 +60,19 @@ export type EventPosterRow = {
   category: string;
 };
 
+/**
+ * "Ano nuevo" for "año nuevo". Some sources drop the tilde from their titles,
+ * and what is left is a different and embarrassing word to publish.
+ */
+export function withTilde(title: string): string {
+  return title.replace(/\ba(n)o(?=\s+nuevo\b)/gi, (word, n) => word.replace(n, n === 'N' ? 'Ñ' : 'ñ'));
+}
+
 export function showToPosterEvent(row: ShowPosterRow): PosterEvent {
   return {
     source: 'show',
     id: row.id,
-    title: row.title,
+    title: withTilde(row.title),
     // `venue` is the room ("Sala de cine"); the theater is the place a reader
     // recognises, so the room only qualifies it.
     venue:
@@ -93,6 +101,7 @@ export function eventToPosterEvent(row: EventPosterRow): PosterEvent {
     city: row.city,
     startsAt: row.startsAt,
     description: row.shortDescription?.trim() || row.description,
+    fullDescription: row.description,
     imageUrl: row.coverImage,
     // Native events sell on the site, so the direct ticket link is the event page.
     ticketUrl: absoluteUrl(`/events/${row.id}`),
