@@ -37,8 +37,27 @@ export const EVENT_CATEGORIES = [
   'beneficencia', //        благотворительность
   'religion-espiritualidad', // религия / духовность
   'otros', //               другие
+  'english', //             на английском (язык, а не вид — см. ENGLISH_CATEGORY)
 ] as const;
 export type EventCategory = (typeof EVENT_CATEGORIES)[number];
+
+/**
+ * The one category that is not a kind of event. A film, a talk and an
+ * exhibition can all be in English, so it is always held next to the kind and
+ * never in place of it, and always last: whatever draws a listing by its first
+ * category goes on drawing the film as a film.
+ *
+ * It is not stored on a scraped row. `src/lib/event-language.ts` reads it off
+ * the listing each time one is loaded (see `finalEventCategories` in
+ * src/lib/data/shows.ts), so a better rule corrects the whole catalogue at
+ * once. An organizer can also pick it by hand.
+ */
+export const ENGLISH_CATEGORY = 'english' satisfies EventCategory;
+
+/** What a listing is, leaving out the language it is in. */
+export function kindsOf<T extends string>(categories: readonly T[]): T[] {
+  return categories.filter((category) => category !== ENGLISH_CATEGORY);
+}
 
 export function isEventCategory(value: unknown): value is EventCategory {
   return typeof value === 'string' && (EVENT_CATEGORIES as readonly string[]).includes(value);
@@ -260,6 +279,14 @@ export function sourceDefaultCategory(slug?: string | null): EventCategory | und
 export const CATEGORY_DESCRIPTION_CHARS = 400;
 
 /**
+ * A film's credits on one line, the way an arthouse prints them under the
+ * title: "(James Gray / 2026 / Estados Unidos / 115′)". On 29 December 2026
+ * nine listings had such a line, all nine films, and /cine had none of them.
+ */
+const FILM_CREDITS_LINE =
+  /\([^()/\n]+\/\s*(?:19|20)\d{2}\s*\/[^()/\n]+\/\s*\d{2,3}\s*(?:['’′´]|min)/i;
+
+/**
  * Whether a description carries a film's credits: the "ficha técnica" with the
  * title the film was released under. A play has a ficha técnica too, but not an
  * original title. On 25 December 2026 thirteen listings of 881 had both, and all
@@ -270,11 +297,9 @@ export const CATEGORY_DESCRIPTION_CHARS = 400;
  * a conspiracy, and never says "película".
  */
 export function describesFilm(description?: string | null): boolean {
-  return (
-    !!description &&
-    /ficha\s+t[ée]cnica/i.test(description) &&
-    /t[íi]tulo\s+original/i.test(description)
-  );
+  if (!description) return false;
+  if (FILM_CREDITS_LINE.test(description)) return true;
+  return /ficha\s+t[ée]cnica/i.test(description) && /t[íi]tulo\s+original/i.test(description);
 }
 
 export type CategorySignals = {

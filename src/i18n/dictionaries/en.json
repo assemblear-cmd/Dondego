@@ -284,7 +284,8 @@
       "gastronomia": "Food and drink events",
       "curso-taller": "Workshops and classes",
       "charla": "Talks",
-      "deportes": "Sports events"
+      "deportes": "Sports events",
+      "english": "Events in English"
     },
     "heading": "{subject} in {place}",
     "headingPeriod": "{subject} in {place} {period}",

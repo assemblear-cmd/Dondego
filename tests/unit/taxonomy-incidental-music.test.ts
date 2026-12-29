@@ -39,6 +39,16 @@ describe('describesFilm', () => {
     expect(eventCategoriesFrom({ title: '¡Behemoth!', description })).toEqual(['cine']);
   });
 
+  it.each([
+    '(James Gray / 2026 / Estados Unidos / 115′)',
+    "(Hirokazu Koreeda / 2026 / Japón / 100')",
+    '(David Cronenberg / 1996 / Canadá / 100 minutos)',
+  ])('knows them on one line too: %s', (credits) => {
+    const description = `Tigre de papel ${credits}\n\nDos hermanos persiguen el sueño americano.`;
+    expect(describesFilm(description)).toBe(true);
+    expect(describesFilm('Funciones: 12/01/2027 / 20:00 hrs (Sala 1 / 2027 / Platea)')).toBe(false);
+  });
+
   it('is not taken in by a play, which has a ficha técnica and no original title', () => {
     expect(describesFilm('FICHA TÉCNICA\nDirección: Pascal Rambert\nMúsica: Alexandre Meyer')).toBe(
       false

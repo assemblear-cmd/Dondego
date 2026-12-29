@@ -76,7 +76,10 @@ export function landingCopy(
   const t = getDictionary(locale).landings;
   const heading = landingHeading(locale, landing, todayKey);
   const period = landingPeriodText(locale, landing, todayKey);
-  const subject = landingSubject(locale, landing).toLocaleLowerCase(locale);
+  // Mid-sentence, so without its capital — and only that one: "events in
+  // English" keeps the other.
+  const named = landingSubject(locale, landing);
+  const subject = named.charAt(0).toLocaleLowerCase(locale) + named.slice(1);
   const count = shows.length;
   const free = shows.filter((show) => show.isFree).length;
 

@@ -135,6 +135,19 @@ describe('selectMosaicEvents', () => {
     ]);
   });
 
+  it('does not take two events for the same kind because both are in English', () => {
+    const picked = selectMosaicEvents(
+      [
+        event({ id: '1', categories: ['cine', 'english'] }),
+        event({ id: '2', categories: ['cine'] }),
+        event({ id: '3', categories: ['charla', 'english'] }),
+      ],
+      { limit: 2 }
+    );
+
+    expect(picked.map((show) => show.id)).toEqual(['1', '3']);
+  });
+
   it('treats a listing with no category at all as one more `otros`', () => {
     const picked = selectMosaicEvents(
       [event({ id: '1', categories: [] }), event({ id: '2', categories: ['otros'] })],

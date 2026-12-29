@@ -54,6 +54,7 @@ export const CATEGORY_EMOJI: Record<string, string> = {
   beneficencia: '❤️',
   'religion-espiritualidad': '🕊',
   otros: '📌',
+  english: '🗣',
 };
 
 export const CATEGORY_HASHTAG: Record<string, string> = {
@@ -76,6 +77,7 @@ export const CATEGORY_HASHTAG: Record<string, string> = {
   cine: '#Cine',
   beneficencia: '#Beneficencia',
   'religion-espiritualidad': '#Espiritualidad',
+  english: '#EnIngles',
 };
 
 /**
