@@ -36,6 +36,7 @@ export const CATEGORY_GLYPHS: Record<EventCategory, string> = {
   beneficencia: 'B',
   'religion-espiritualidad': 'R',
   otros: '*',
+  english: 'EN',
 };
 
 type TileShow = {

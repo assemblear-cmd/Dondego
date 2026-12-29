@@ -43,6 +43,10 @@ export const CATEGORY_LANDINGS: readonly { slug: string; category: EventCategory
   { slug: 'talleres', category: 'curso-taller' },
   { slug: 'charlas', category: 'charla' },
   { slug: 'deportes', category: 'deportes' },
+  // Last, because a listing's trail leads through the first of these it is in,
+  // and a film in English belongs under the films. In English itself, since
+  // that is the language its readers search in.
+  { slug: 'english', category: 'english' },
 ];
 
 /**

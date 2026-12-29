@@ -15,6 +15,8 @@
 // different slots of the same mosaic. `eventIdentityKeys` is what collapses
 // them back into one tile.
 
+import { kindsOf } from '@/lib/taxonomy';
+
 export interface MosaicEvent {
   id: string;
   title: string;
@@ -57,7 +59,10 @@ export function eventIdentityKeys(event: MosaicEvent): string[] {
 }
 
 function categoriesOf(event: MosaicEvent): string[] {
-  return event.categories.length > 0 ? event.categories : [UNCATEGORIZED];
+  // Kinds only: a film and a talk that are both in English are two different
+  // evenings, and one must not keep the other off the page.
+  const kinds = kindsOf(event.categories);
+  return kinds.length > 0 ? kinds : [UNCATEGORIZED];
 }
 
 export interface SelectMosaicOptions {

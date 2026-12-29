@@ -37,8 +37,27 @@ export const EVENT_CATEGORIES = [
   'beneficencia', //        благотворительность
   'religion-espiritualidad', // религия / духовность
   'otros', //               другие
+  'english', //             на английском (язык, а не вид — см. ENGLISH_CATEGORY)
 ] as const;
 export type EventCategory = (typeof EVENT_CATEGORIES)[number];
+
+/**
+ * The one category that is not a kind of event. A film, a talk and an
+ * exhibition can all be in English, so it is always held next to the kind and
+ * never in place of it, and always last: whatever draws a listing by its first
+ * category goes on drawing the film as a film.
+ *
+ * It is not stored on a scraped row. `src/lib/event-language.ts` reads it off
+ * the listing each time one is loaded (see `finalEventCategories` in
+ * src/lib/data/shows.ts), so a better rule corrects the whole catalogue at
+ * once. An organizer can also pick it by hand.
+ */
+export const ENGLISH_CATEGORY = 'english' satisfies EventCategory;
+
+/** What a listing is, leaving out the language it is in. */
+export function kindsOf<T extends string>(categories: readonly T[]): T[] {
+  return categories.filter((category) => category !== ENGLISH_CATEGORY);
+}
 
 export function isEventCategory(value: unknown): value is EventCategory {
   return typeof value === 'string' && (EVENT_CATEGORIES as readonly string[]).includes(value);

@@ -117,6 +117,7 @@ const EVENT_CATEGORY_LABELS: Record<Locale, Record<string, string>> = {
     beneficencia: 'Beneficencia',
     'religion-espiritualidad': 'Espiritualidad',
     otros: 'Otros',
+    english: 'En inglés',
   },
   en: {
     concierto: 'Concert',
@@ -139,6 +140,7 @@ const EVENT_CATEGORY_LABELS: Record<Locale, Record<string, string>> = {
     beneficencia: 'Charity',
     'religion-espiritualidad': 'Spirituality',
     otros: 'Other',
+    english: 'In English',
   },
 };
 

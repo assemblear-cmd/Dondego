@@ -10,12 +10,15 @@ import {
 import { searchEventIds, searchShowIds } from '@/lib/data/searchSql';
 import { hasDirectLink } from '@/lib/data/showQuery';
 import { LEGACY_EVENT_CATEGORY_MAP } from '@/lib/event-categories';
+import { isInEnglish } from '@/lib/event-language';
 import {
   CATEGORY_DESCRIPTION_CHARS,
   describesFilm,
+  ENGLISH_CATEGORY,
   EVENT_CATEGORIES,
   inEventCategory,
   isEventCategory,
+  kindsOf,
   normalizeEventCategories,
   type EventCategory,
 } from '@/lib/taxonomy';
@@ -118,7 +121,19 @@ function finalEventCategories(show: CategorySignalShow, candidates: string[]): E
       ])
     : withoutBadCinema;
 
-  return categories.length > 0 ? categories : ['otros'];
+  // The language goes last, after a kind that is always there: an energy
+  // summit nobody could classify stays under "Otros" and is in English too.
+  const kinds = kindsOf(categories);
+  const listed: EventCategory[] = kinds.length > 0 ? kinds : ['otros'];
+  const english =
+    candidates.includes(ENGLISH_CATEGORY) ||
+    isInEnglish({
+      title: show.title,
+      description: show.description,
+      film: listed.includes('cine'),
+    });
+
+  return english ? [...listed, ENGLISH_CATEGORY] : listed;
 }
 
 /**
@@ -128,6 +143,14 @@ function finalEventCategories(show: CategorySignalShow, candidates: string[]): E
  */
 function eventCategories(event: { category: string; title?: string | null; description?: string | null }): EventCategory[] {
   const category = event.category;
+  // An organizer picks one category, and "in English" says nothing about what
+  // the event is, so the kind is read off its own words.
+  if (category === ENGLISH_CATEGORY) {
+    const kinds = normalizeEventCategories(
+      categorySignalText({ title: event.title, description: event.description })
+    );
+    return finalEventCategories(event, [...kinds, ENGLISH_CATEGORY]);
+  }
   const candidates = isEventCategory(category)
     ? [category]
     : LEGACY_EVENT_CATEGORY_MAP[category]
@@ -429,19 +452,22 @@ async function loadAllUpcomingShows() {
 }
 
 // The host keeps entries from one deploy to the next, so the key says which
-// shape is inside: rows stored under the first one carry no `sourceGenre`.
-export const getAllUpcomingShows = cachedListing('all-upcoming-shows-2', loadAllUpcomingShows);
+// shape is inside: rows stored under the first one carry no `sourceGenre`, and
+// under the second no `english`. The other listings kept for a day are numbered
+// for the same reason; the hourly ones catch up by themselves.
+export const getAllUpcomingShows = cachedListing('all-upcoming-shows-3', loadAllUpcomingShows);
 
 export { isEventCategory };
 
 // "Otros" is not a slug a row carries — it is where a listing that declares no
 // category the taxonomy knows is filed (see `inEventCategory`). Narrowing the
 // query by it would drop exactly those rows, so the whole window is read and
-// the rule below picks them out, the way `cine` is already handled.
+// the rule below picks them out, the way `cine` is already handled. "English"
+// is no row's slug either: it is read off the listing when it is loaded.
+const NOT_STORED: readonly EventCategory[] = ['cine', 'otros', ENGLISH_CATEGORY];
+
 function categoryWhere(category?: EventCategory) {
-  return category && category !== 'cine' && category !== 'otros'
-    ? { categories: { has: category } }
-    : {};
+  return category && !NOT_STORED.includes(category) ? { categories: { has: category } } : {};
 }
 
 function filterListedShows<T extends ListedShow>(shows: T[], category?: EventCategory): T[] {
@@ -612,7 +638,7 @@ async function loadShowsForDate(dateKey: string, category?: EventCategory) {
   ).slice(0, 160);
 }
 
-export const getShowsForDate = cachedListing('shows-for-date', loadShowsForDate);
+export const getShowsForDate = cachedListing('shows-for-date-2', loadShowsForDate);
 
 export type DateShow = ListedShow;
 
@@ -732,7 +758,7 @@ async function loadListedShows(params: ShowSearchParams): Promise<ListedShow[]> 
 // Only the browse half of the search is shared between visitors. `date`,
 // `period` and `category` are validated against fixed vocabularies before they
 // reach here, so they can only produce a handful of cache entries.
-const cachedBrowse = cachedListing('listed-shows-browse', loadListedShows);
+const cachedBrowse = cachedListing('listed-shows-browse-2', loadListedShows);
 
 /**
  * One search over everything the site lists — see `loadListedShows`.

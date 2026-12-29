@@ -148,6 +148,13 @@ describe('landingHeading', () => {
     );
   });
 
+  it('names the language on the landing that gathers one', () => {
+    const english = resolveLanding('english');
+    expect(english).toEqual({ filter: 'english', free: false, category: 'english' });
+    expect(landingHeading('es', english!, TODAY)).toBe('Eventos en inglés en Santiago');
+    expect(landingHeading('en', english!, TODAY)).toBe('Events in English in Santiago');
+  });
+
   it('has a subject for every category landing in both languages', () => {
     for (const { slug } of CATEGORY_LANDINGS) {
       for (const locale of ['es', 'en'] as const) {
@@ -179,6 +186,11 @@ describe('landingCopy', () => {
       'Hay 4 en cartelera. Los más próximos: Inti-Illimani; Concierto Navideño; Astro.'
     );
     expect(copy.questions[1].answer).toContain('1 de los 4 son gratis');
+  });
+
+  it('drops the capital a subject starts with and keeps the ones inside it', () => {
+    const copy = landingCopy('en', resolveLanding('english', 'hoy')!, TODAY, shows);
+    expect(copy.questions[0].question).toContain('events in English');
   });
 
   it('does not ask whether anything is free on the free listing', () => {

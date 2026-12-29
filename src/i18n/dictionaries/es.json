@@ -284,7 +284,8 @@
       "gastronomia": "Panoramas gastronómicos",
       "curso-taller": "Talleres y cursos",
       "charla": "Charlas",
-      "deportes": "Eventos deportivos"
+      "deportes": "Eventos deportivos",
+      "english": "Eventos en inglés"
     },
     "heading": "{subject} en {place}",
     "headingPeriod": "{subject} en {place} {period}",

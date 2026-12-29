@@ -88,7 +88,7 @@ async function loadNavCounts(): Promise<NavCounts> {
   };
 }
 
-export const getNavCounts = cachedListing('nav-counts', loadNavCounts);
+export const getNavCounts = cachedListing('nav-counts-2', loadNavCounts);
 
 /** The idea-led collections (src/lib/event-vibes.ts), in their curated order. */
 export async function getVibeNavLinks(locale: Locale): Promise<NavLink[]> {

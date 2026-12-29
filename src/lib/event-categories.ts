@@ -33,6 +33,8 @@ export const EVENT_CATEGORY_EMOJI: Record<EventCategory, string> = {
   beneficencia: '💗',
   'religion-espiritualidad': '🕯️',
   otros: '🎟️',
+  // Not a flag: Windows draws those as two letters, and none is the language's.
+  english: '🗣️',
 };
 
 /**
