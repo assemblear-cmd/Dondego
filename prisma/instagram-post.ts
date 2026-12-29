@@ -1,33 +1,31 @@
 import { PrismaClient } from '@prisma/client';
 
-import { landOnFeed, openInstagram } from '../src/lib/instagram/browser';
-import { runInstagramPoster, type InstagramSurface } from '../src/lib/instagram/poster';
-import { isSessionExpired, readInstagramSession } from '../src/lib/instagram/session';
+import {
+  runInstagramPoster,
+  type InstagramRunMode,
+  type InstagramSurface,
+} from '../src/lib/instagram/poster';
 import { loadDotEnv } from './load-env';
 
-// Runner for the Instagram poster. This is what the schedule in
-// .github/workflows/instagram-poster.yml executes, so a dry run here is an
-// honest preview of what the account will get.
+// Runner for the Instagram poster. This is what
+// .github/workflows/instagram-poster.yml executes.
 //
-//   npm run instagram:post -- --dry-run      # pick and render the text, open nothing
-//   npm run instagram:post -- --render-only  # also render the two images, post nothing
-//   npm run instagram:post                   # publish the feed post and the story
-//   npm run instagram:post -- --feed-only    # or just one of them
-//   npm run instagram:post -- --check        # verify the saved session still signs in
+//   npm run instagram:post                  # publish the feed post and the story
+//   npm run instagram:post -- --rehearse    # everything except making it public
+//   npm run instagram:post -- --dry-run     # caption and pictures only, no account
+//   npm run instagram:post -- --feed-only   # or --story-only
+//   npm run instagram:post -- --out=DIR     # keep a copy of the pictures
 
 loadDotEnv();
 
 const args = process.argv.slice(2);
-const flags = new Set(args.filter((arg) => arg.startsWith('--')));
-const valueOf = (name: string): string | undefined =>
-  args.find((arg) => arg.startsWith(`${name}=`))?.split('=').slice(1).join('=');
+const flags = new Set(args);
 
-const dryRun = flags.has('--dry-run') || flags.has('--dryRun');
-const renderOnly = flags.has('--render-only');
-const checkOnly = flags.has('--check');
-const headless = flags.has('--headless');
-const seed = valueOf('--seed') ? Number(valueOf('--seed')) : undefined;
-const artifactDir = valueOf('--out');
+const mode: InstagramRunMode = flags.has('--dry-run')
+  ? 'dry-run'
+  : flags.has('--rehearse')
+    ? 'rehearse'
+    : 'publish';
 
 const surfaces: InstagramSurface[] = flags.has('--feed-only')
   ? ['feed']
@@ -35,80 +33,28 @@ const surfaces: InstagramSurface[] = flags.has('--feed-only')
     ? ['story']
     : ['feed', 'story'];
 
-async function preflight(): Promise<void> {
-  const session = readInstagramSession();
-  console.log(`account: @${session.username}`);
-  console.log(
-    `session: expires ${session.expiresAt?.toISOString() ?? '(session cookie, no date)'}` +
-      `${isSessionExpired(session) ? ' — EXPIRED' : ''}`
-  );
-
-  const browserSession = await openInstagram({ session, headless, seed });
-  try {
-    await landOnFeed(browserSession, session.username);
-    console.log('signed in: yes — the saved session still works.');
-  } finally {
-    await browserSession.close();
-  }
-}
+const artifactDir = args.find((arg) => arg.startsWith('--out='))?.slice('--out='.length);
 
 async function main(): Promise<void> {
-  if (checkOnly) {
-    await preflight();
-    return;
-  }
-
-  const result = await runInstagramPoster({
-    dryRun,
-    renderOnly,
-    surfaces,
-    headless,
-    seed,
-    artifactDir,
-  });
-
-  if (result.status === 'skipped' && !result.selected) {
-    console.log(`skipped: ${result.reason}`);
-    return;
-  }
-
+  const result = await runInstagramPoster({ mode, surfaces, artifactDir });
   const { selected } = result;
+
   console.log(`status:     ${result.status}`);
-  console.log(`selected:   ${selected?.title}`);
-  console.log(`  source:   ${selected?.source}:${selected?.id}`);
-  console.log(`  venue:    ${selected?.venue ?? '(none)'}`);
-  console.log(`  starts:   ${selected?.startsAt ?? '(undated)'}`);
-  console.log(`  weekend:  ${selected?.isThisWeekend ? 'yes' : 'no'}`);
-  console.log(`  tickets:  ${selected?.ticketUrl}`);
-  console.log(`  poster:   ${selected?.imageUrl ?? '(none)'}`);
-  console.log(`  channel:  posted at ${selected?.channelPostedAt}`);
-
-  if (result.posted?.length) console.log(`posted:     ${result.posted.join(', ')}`);
-  for (const warning of result.warnings ?? []) console.log(`warning:    ${warning}`);
-  for (const artifact of result.artifacts ?? []) console.log(`artifact:   ${artifact}`);
-
-  console.log('\n--- caption ---');
-  console.log(result.caption);
-  console.log('---------------');
-
-  if (result.storyCard) {
-    console.log('\n--- story card ---');
-    for (const line of [
-      result.storyCard.banner,
-      result.storyCard.title,
-      result.storyCard.place,
-      result.storyCard.when,
-      result.storyCard.price,
-      result.storyCard.callToAction,
-    ]) {
-      if (line) console.log(`  ${line}`);
-    }
-    console.log('------------------');
+  if (result.reason) console.log(`reason:     ${result.reason}`);
+  if (selected) {
+    console.log(`selected:   ${selected.title}`);
+    console.log(`  source:   ${selected.source}:${selected.id}`);
+    console.log(`  tickets:  ${selected.ticketUrl}`);
+    console.log(`  poster:   ${selected.imageUrl}`);
+    console.log(`  channel:  posted at ${selected.channelPostedAt}`);
   }
+  if (result.posted?.length) console.log(`posted:     ${result.posted.join(', ')}`);
+  for (const warning of result.warnings) console.log(`warning:    ${warning}`);
+  if (result.caption) console.log(`\n--- caption ---\n${result.caption}\n---------------`);
 
-  // A run that picked an event and published none of it is a failure, even
-  // though it left the database untouched: the schedule has to notice.
-  if (result.status === 'skipped') process.exitCode = 1;
+  // GitHub mails the owner about a failed run, which is the only way anyone
+  // finds out.
+  if (result.failed) process.exitCode = 1;
 }
 
 const prisma = new PrismaClient();

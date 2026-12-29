@@ -21,6 +21,8 @@ export type PosterEvent = {
   city: string | null;
   startsAt: Date | null;
   description: string | null;
+  /** Set when `description` is only the organizer's summary of a longer text. */
+  fullDescription?: string | null;
   imageUrl: string | null;
   /** Direct link to buy/reserve — never a venue homepage. */
   ticketUrl: string;
@@ -136,7 +138,9 @@ export function formatWhen(
   const time = new Intl.DateTimeFormat(LOCALE, {
     hour: '2-digit',
     minute: '2-digit',
-    hour12: false,
+    // Not `hour12: false`: on Node 20, which the posters run on, that prints
+    // half past midnight as "24:30".
+    hourCycle: 'h23',
     timeZone: DISPLAY_TZ,
   }).format(startsAt);
   return `${dayLabel} · ${time}`;

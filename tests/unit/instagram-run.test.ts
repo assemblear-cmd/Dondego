@@ -1,0 +1,160 @@
+// @vitest-environment node
+import sharp from 'sharp';
+
+import type { InstagramApi } from '@/lib/instagram/graph';
+import type { PosterEvent } from '@/lib/poster/event';
+
+const db = vi.hoisted(() => ({
+  telegramPost: { findMany: vi.fn() },
+  instagramPost: { findMany: vi.fn(), create: vi.fn() },
+}));
+const loadPosterEvent = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/prisma', () => ({ prisma: db }));
+vi.mock('@/lib/poster/source', () => ({ loadPosterEvent }));
+
+import { runInstagramPoster, type InstagramRunOptions } from '@/lib/instagram/poster';
+
+const NOW = new Date('2026-08-20T16:00:00Z');
+
+function channelPost(id: string, hoursAgo: number) {
+  return {
+    source: 'show',
+    sourceId: id,
+    title: id,
+    startsAt: new Date('2026-08-22T01:15:00Z'),
+    postedAt: new Date(NOW.getTime() - hoursAgo * 3_600_000),
+  };
+}
+
+function event(id: string, overrides: Partial<PosterEvent> = {}): PosterEvent {
+  return {
+    source: 'show',
+    id,
+    title: `Evento ${id}`,
+    venue: 'Sala',
+    city: 'Santiago',
+    startsAt: new Date('2026-08-22T01:15:00Z'),
+    description: 'Una descripción.',
+    imageUrl: `https://example.test/${id}.jpg`,
+    ticketUrl: `https://example.test/events/${id}`,
+    priceText: null,
+    categories: ['concierto'],
+    ...overrides,
+  };
+}
+
+let api: { [K in keyof InstagramApi]: ReturnType<typeof vi.fn> };
+let options: InstagramRunOptions;
+
+beforeEach(async () => {
+  vi.resetAllMocks();
+  const poster = await sharp({
+    create: { width: 80, height: 100, channels: 3, background: '#a33' },
+  })
+    .png()
+    .toBuffer();
+
+  db.telegramPost.findMany.mockResolvedValue([channelPost('new', 1), channelPost('old', 7)]);
+  db.instagramPost.findMany.mockResolvedValue([]);
+  loadPosterEvent.mockImplementation(async (_source: string, id: string) => event(id));
+  api = {
+    accountId: vi.fn(async () => '17'),
+    recentCaptions: vi.fn(async () => []),
+    prepare: vi.fn(async (_account: string, surface: string) => `container-${surface}`),
+    publish: vi.fn(async () => undefined),
+  };
+  options = {
+    now: NOW,
+    config: { username: 'dondego_santiago', accessToken: 'TOKEN_EXAMPLE' },
+    api: api as unknown as InstagramApi,
+    download: vi.fn(async () => poster),
+    host: vi.fn(async (files: { name: string }[]) => files.map(({ name }) => `https://host.test/${name}`)),
+  };
+});
+
+describe('runInstagramPoster', () => {
+  it('publishes the newest channel post to the feed and the story and records it', async () => {
+    const result = await runInstagramPoster(options);
+
+    expect(result).toMatchObject({ status: 'posted', posted: ['feed', 'story'], failed: false });
+    expect(result.selected?.id).toBe('new');
+    expect(api.prepare).toHaveBeenNthCalledWith(1, '17', 'feed', {
+      imageUrl: 'https://host.test/feed.jpg',
+      caption: result.caption,
+      altText: 'Afiche de Evento new',
+    });
+    expect(api.publish.mock.calls).toEqual([
+      ['17', 'container-feed'],
+      ['17', 'container-story'],
+    ]);
+    expect(db.instagramPost.create).toHaveBeenCalledTimes(1);
+    expect(db.instagramPost.create.mock.calls[0][0].data).toMatchObject({
+      sourceId: 'new',
+      account: 'dondego_santiago',
+      surfaces: ['feed', 'story'],
+    });
+  });
+
+  it('does not repeat an event that was posted by hand', async () => {
+    api.recentCaptions.mockResolvedValue(['Hola\n\n👉 Entradas: https://example.test/events/new']);
+    expect((await runInstagramPoster(options)).selected?.id).toBe('old');
+  });
+
+  it('ends cleanly when there is nothing left to carry over', async () => {
+    db.instagramPost.findMany.mockResolvedValue([
+      { source: 'show', sourceId: 'new' },
+      { source: 'show', sourceId: 'old' },
+    ]);
+    expect(await runInstagramPoster(options)).toMatchObject({ status: 'skipped', failed: false });
+    expect(api.publish).not.toHaveBeenCalled();
+  });
+
+  it('passes over an event that is gone or whose poster cannot be fetched', async () => {
+    loadPosterEvent.mockImplementation(async (_source: string, id: string) =>
+      id === 'new' ? event(id, { imageUrl: null }) : event(id)
+    );
+    const result = await runInstagramPoster(options);
+    expect(result).toMatchObject({ status: 'posted', failed: false });
+    expect(result.selected?.id).toBe('old');
+    expect(result.warnings[0]).toContain('Evento new');
+
+    loadPosterEvent.mockResolvedValue(null);
+    expect((await runInstagramPoster(options)).status).toBe('skipped');
+  });
+
+  it('records nothing and sends no story when the feed post fails', async () => {
+    api.publish.mockRejectedValueOnce(new Error('try later'));
+    const result = await runInstagramPoster(options);
+    expect(result).toMatchObject({ status: 'skipped', failed: true });
+    expect(api.publish).toHaveBeenCalledTimes(1);
+    expect(db.instagramPost.create).not.toHaveBeenCalled();
+  });
+
+  it('records the feed post when only the story fails, and says the run failed', async () => {
+    api.publish.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('try later'));
+    expect(await runInstagramPoster(options)).toMatchObject({
+      status: 'posted',
+      posted: ['feed'],
+      failed: true,
+    });
+    expect(db.instagramPost.create.mock.calls[0][0].data.surfaces).toEqual(['feed']);
+  });
+
+  it('rehearses everything except making it public', async () => {
+    expect(await runInstagramPoster({ ...options, mode: 'rehearse' })).toMatchObject({
+      status: 'rehearsed',
+      failed: false,
+    });
+    expect(api.prepare).toHaveBeenCalledTimes(2);
+    expect(api.publish).not.toHaveBeenCalled();
+    expect(db.instagramPost.create).not.toHaveBeenCalled();
+  });
+
+  it('touches neither the account nor the hosting on a dry run', async () => {
+    const result = await runInstagramPoster({ ...options, mode: 'dry-run' });
+    expect(result.status).toBe('dry-run');
+    expect(result.caption).toContain('Evento new');
+    for (const call of Object.values(api)) expect(call).not.toHaveBeenCalled();
+    expect(options.host).not.toHaveBeenCalled();
+  });
+});

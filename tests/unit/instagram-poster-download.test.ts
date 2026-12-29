@@ -69,13 +69,12 @@ describe('Instagram poster download', () => {
     ).rejects.toThrow('not an image');
   });
 
-  it('hands a public image on as a data URI', async () => {
+  it('hands on the bytes of a public image', async () => {
     const transport = scripted(hop({}));
     const poster = await downloadPoster('https://cdn.example.test/poster.jpg', {
       transport,
       resolve: publicDns,
     });
-    expect(poster.contentType).toBe('image/jpeg');
-    expect(poster.dataUri).toBe(`data:image/jpeg;base64,${JPEG.toString('base64')}`);
+    expect(poster).toEqual(JPEG);
   });
 });

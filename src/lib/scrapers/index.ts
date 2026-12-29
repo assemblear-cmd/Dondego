@@ -839,17 +839,22 @@ async function ticketplusFetchSitemap(sitemapUrl: string): Promise<string> {
  * event in six. A title whose own wording contains a question mark is left
  * alone: og:title would show the same '?' and the guard below rejects it.
  *
+ * Accents can go without leaving a '?' behind, and then the damage only shows
+ * against og:title: "Fiesta de Ano Nuevo" for "Fiesta de Año Nuevo", which is
+ * another word entirely. The same title spelled with its accents always wins.
+ *
  * Exported for the unit test.
  */
 export function ticketplusTitle(jsonLdTitle: string, html: string): string {
-  if (!jsonLdTitle.includes('?')) return jsonLdTitle;
   const og = html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']*)["']/i)?.[1];
   if (!og) return jsonLdTitle;
   const clean = decodeEntities(og)
     .replace(/^\s*Entradas para\s+/i, '')
     .replace(/\s*-\s*Ticketplus\s*$/i, '')
     .trim();
-  return clean && !clean.includes('?') ? clean : jsonLdTitle;
+  const lostAccents = foldText(clean) === foldText(jsonLdTitle);
+  const lostSymbols = jsonLdTitle.includes('?') && !clean.includes('?');
+  return clean && (lostAccents || lostSymbols) ? clean : jsonLdTitle;
 }
 
 /**

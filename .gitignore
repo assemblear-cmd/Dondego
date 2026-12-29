@@ -51,7 +51,7 @@ yarn-error.log*
 .vercel
 .env*
 
-# Captured Instagram login state (`npm run instagram:login`). These files are
-# the account: anyone holding them is signed in as it.
+# Instagram login state captured by the browser poster this repository used to
+# have. A copy left on someone's machine still is the account: never commit it.
 .instagram-session.json
 .instagram-session.b64

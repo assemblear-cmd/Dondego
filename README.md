@@ -180,8 +180,7 @@ npm run dev               # http://localhost:3000
 | `npm run db:cleanup-events` | Delete listings that are over or have no direct event link (`--dry-run` to preview) |
 | `npm run db:audit-weekend` | Read‑only diff: what the sources list this weekend vs. what is stored |
 | `npm run telegram:post` | Publish one event poster to the Telegram channel (`-- --dry-run` to preview, `-- --check` to verify the bot reaches the channel) |
-| `npm run instagram:post` | Mirror the channel's latest poster to Instagram — feed post + story (`-- --dry-run` to preview the text, `-- --render-only` to also render the images, `-- --check` to verify the saved login) |
-| `npm run instagram:login` | Sign in to Instagram by hand once and save the session the poster runs on |
+| `npm run instagram:post` | Mirror the channel's latest poster to Instagram — feed post + story (`-- --dry-run` for the caption and pictures only, `-- --rehearse` for everything except making it public) |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | Next.js ESLint |
 | `npm test` | Vitest unit tests |
@@ -208,7 +207,7 @@ audience in Santiago.
 | Past-event cleanup | Vercel Cron (`vercel.json`) | 06:30 UTC daily | `GET /api/cron/cleanup-events`, `Bearer $CRON_SECRET` |
 | Ticket emails | Vercel Cron (`vercel.json`) | 07:00 UTC daily | `GET /api/cron/ticket-emails`, `Bearer $CRON_SECRET` |
 | Telegram channel poster | GitHub Actions (`.github/workflows/telegram-poster.yml`) | every 6 hours | `npm run telegram:post` on the runner |
-| Instagram poster | GitHub Actions (`.github/workflows/instagram-poster.yml`) | 22:40 UTC daily | `npm run instagram:post` on the runner |
+| Instagram poster | GitHub Actions (`.github/workflows/instagram-poster.yml`) | after every Telegram poster run, plus 22:40 UTC daily | `npm run instagram:post` on the runner |
 
 The Telegram poster is deliberately **not** an HTTP route: Vercel's Hobby plan
 rejects a deployment whose cron fires more than once a day, so the schedule had
@@ -219,13 +218,10 @@ back into the site. It reads `DATABASE_URL`, `TELEGRAM_BOT_TOKEN` and
 the Actions tab (with an optional dry-run input) — no `CRON_SECRET` involved.
 
 The Instagram poster mirrors that channel: whatever the Telegram run last
-published is what goes to Instagram, as one square feed post and one story.
-Instagram has no posting API for a personal account, so it publishes the way
-the account owner would: their own browser, their own saved session, the real UI,
-at a human pace. That also makes it the most fragile job in the repo — Instagram's
-DOM changes without notice, and an account whose activity looks mechanical can be
-rate-limited or challenged. Setup, operation and what to do when it breaks:
-**[docs/instagram-poster.md](docs/instagram-poster.md)**.
+published goes to Instagram through the official API, as one feed post and one
+story, with the event's own poster and its full description. It needs an access
+token that has to be renewed every 60 days. Setup, renewal and what to do when
+it breaks: **[docs/instagram-poster.md](docs/instagram-poster.md)**.
 
 > **Schema changes ship separately from code.** This project uses `prisma db push`,
 > not migrations, so a new column in `schema.prisma` does not reach the deployed

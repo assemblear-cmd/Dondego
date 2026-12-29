@@ -107,6 +107,11 @@ describe('ticketplusTitle', () => {
     expect(ticketplusTitle('Concierto N?15 ? Appassionato', html)).toBe('Concierto N°15 • Appassionato');
   });
 
+  it('recovers accents that were dropped without leaving a question mark', () => {
+    const html = page('Entradas para Fiesta de Año Nuevo - Ticketplus');
+    expect(ticketplusTitle('Fiesta de Ano Nuevo', html)).toBe('Fiesta de Año Nuevo');
+  });
+
   it('strips the Entradas para prefix and the Ticketplus suffix', () => {
     const html = page('Entradas para ¡Únete a la Famiglia! – Campaña de Abonados - Ticketplus');
     expect(ticketplusTitle('?Unete a la Famiglia! ? Campana de Abonados', html)).toBe(

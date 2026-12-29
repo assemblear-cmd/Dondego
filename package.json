@@ -2,7 +2,7 @@
   "name": "afisha-website",
   "version": "0.1.0",
   "private": true,
-  "description": "DondeGO \u2014 discover and sell tickets to events. An Eventbrite-style MVP.",
+  "description": "DondeGO — discover and sell tickets to events. An Eventbrite-style MVP.",
   "scripts": {
     "dev": "next dev",
     "build": "sh scripts/deploy-build.sh",
@@ -28,7 +28,6 @@
     "db:audit-weekend": "tsx prisma/audit-weekend.ts",
     "telegram:post": "tsx prisma/telegram-post.ts",
     "instagram:post": "tsx prisma/instagram-post.ts",
-    "instagram:login": "tsx prisma/instagram-login.ts",
     "db:reset": "prisma db push --force-reset && tsx prisma/seed.ts",
     "setup": "prisma db push && tsx prisma/seed.ts"
   },
@@ -45,6 +44,7 @@
     "qrcode": "^1.5.4",
     "react": "19.2.9",
     "react-dom": "19.2.9",
+    "sharp": "0.35.6",
     "stripe": "^22.3.0",
     "zod": "4.6.7"
   },
