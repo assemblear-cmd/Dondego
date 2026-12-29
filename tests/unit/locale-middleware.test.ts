@@ -79,6 +79,16 @@ describe("a day's category filter", () => {
   // be. So the filter a reader sees in the query is handed to the page as a
   // path segment, and this is the only place that hand-over happens.
 
+  // A day long past has no page: the middleware sends it to the calendar. So
+  // "today" is held at the day the addresses below name, or these would start
+  // failing by themselves once it had gone by.
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date('2026-12-20T15:00:00Z'), toFake: ['Date'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('reaches the page as a path segment, not a query', () => {
     const res = middleware(request('/calendario/2026-12-20?category=concierto'));
     const destination = new URL(res.headers.get('x-middleware-rewrite')!);
