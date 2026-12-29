@@ -260,6 +260,14 @@ export function sourceDefaultCategory(slug?: string | null): EventCategory | und
 export const CATEGORY_DESCRIPTION_CHARS = 400;
 
 /**
+ * A film's credits on one line, the way an arthouse prints them under the
+ * title: "(James Gray / 2026 / Estados Unidos / 115′)". On 29 December 2026
+ * nine listings had such a line, all nine films, and /cine had none of them.
+ */
+const FILM_CREDITS_LINE =
+  /\([^()/\n]+\/\s*(?:19|20)\d{2}\s*\/[^()/\n]+\/\s*\d{2,3}\s*(?:['’′´]|min)/i;
+
+/**
  * Whether a description carries a film's credits: the "ficha técnica" with the
  * title the film was released under. A play has a ficha técnica too, but not an
  * original title. On 25 December 2026 thirteen listings of 881 had both, and all
@@ -270,11 +278,9 @@ export const CATEGORY_DESCRIPTION_CHARS = 400;
  * a conspiracy, and never says "película".
  */
 export function describesFilm(description?: string | null): boolean {
-  return (
-    !!description &&
-    /ficha\s+t[ée]cnica/i.test(description) &&
-    /t[íi]tulo\s+original/i.test(description)
-  );
+  if (!description) return false;
+  if (FILM_CREDITS_LINE.test(description)) return true;
+  return /ficha\s+t[ée]cnica/i.test(description) && /t[íi]tulo\s+original/i.test(description);
 }
 
 export type CategorySignals = {
