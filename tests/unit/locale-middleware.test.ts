@@ -78,6 +78,19 @@ describe("a day's category filter", () => {
   // The day pages are cached, and a page that reads its query string cannot
   // be. So the filter a reader sees in the query is handed to the page as a
   // path segment, and this is the only place that hand-over happens.
+  //
+  // The clock is held still because a day only has a page for a week after it
+  // passes. Past that the middleware answers with a redirect to the calendar,
+  // and there is no filter left to hand over.
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-15T15:00:00Z'));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it('reaches the page as a path segment, not a query', () => {
     const res = middleware(request('/calendario/2026-12-20?category=concierto'));
