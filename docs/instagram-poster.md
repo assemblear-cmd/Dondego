@@ -9,6 +9,7 @@ Instagram API.
 - Trigger: `.github/workflows/instagram-poster.yml` — after every Telegram
   poster run, plus a 22:40 UTC catch-up
 - Log table: `InstagramPost`
+- The way back to the site: `/ig`, see [From Instagram to the site](#from-instagram-to-the-site)
 
 ---
 
@@ -68,19 +69,22 @@ Locally the same modes are `npm run instagram:post -- --rehearse` and
 ## What a run does
 
 1. Checks that the token works and belongs to `INSTAGRAM_USERNAME`, and reads
-   the captions of the account's last 25 posts.
+   the account's last 25 posts.
 2. Reads the `TelegramPost` rows from the last 30 hours and the `InstagramPost`
    rows from the last 30 days.
-3. Picks the newest channel post that has not been mirrored and has not already
-   started. An event whose ticket link is already in one of the account's
-   captions is passed over too, so a post put up by hand is not repeated.
-   Nothing to carry over is a normal outcome and exits cleanly.
-4. Downloads the event's own poster and fits it, whole and with nothing drawn on
-   it, into the shapes Instagram accepts.
-5. Commits the two JPEGs to the `instagram-media` branch, because the API takes
+3. Records in `InstagramPost` any of those events the account already carries
+   without the log knowing: a caption with the event's short address or its
+   ticket link says so. A post put up by hand is therefore not repeated, and is
+   listed on `/ig` like the rest.
+4. Picks the newest channel post that has not been mirrored and has not already
+   started. Nothing to carry over is a normal outcome and exits cleanly.
+5. Downloads the event's own poster and fits it, whole and with nothing drawn on
+   it, into the shapes Instagram accepts. The story gets the line "Entradas:
+   link en la bio" on the backdrop below the poster.
+6. Commits the two JPEGs to the `instagram-media` branch, because the API takes
    a public URL rather than an upload.
-6. Publishes the feed post, then the story.
-7. Writes one `InstagramPost` row naming the surfaces that landed.
+7. Publishes the feed post, then the story.
+8. Writes one `InstagramPost` row naming the surfaces that landed.
 
 **Selection lives in the Telegram poster, not here.** That pipeline already
 encodes what "the next poster" means — this weekend first, then by how soon,
@@ -97,7 +101,35 @@ pile up in the history. Its `vercel.json` turns deployments off for the branch.
 The repository has to be public for this to work.
 
 **A story carries no caption and no link.** The API offers neither; the text,
-the ticket link and the hashtags are in the feed post.
+the event's address and the hashtags are in the feed post.
+
+---
+
+## From Instagram to the site
+
+Instagram makes no link in a caption clickable, so the way to an event is the one
+link in the profile:
+
+- **`/ig`** lists what the account posted in the last 30 days, in the account's
+  own order, with events that are over below the rest. Each poster opens the
+  event's page on the site.
+- **`/ig/<code>`** is the short address a caption prints, for whoever types it.
+  The code is the last six characters of the event's id. One that names nothing
+  leads to `/ig`.
+
+The profile's link is set once, by hand, in the app: *Edit profile → Links → Add
+external link*:
+
+```
+https://dondego.cl/ig?utm_source=instagram&utm_medium=social&utm_campaign=bio
+```
+
+The tags are how Google Analytics tells these visits apart. A visit by a short
+address carries the same ones with `utm_campaign=post`.
+
+The words of the story's line are outlines, not text
+(`src/lib/instagram/story-line.ts`), so changing them means converting the new
+line to paths.
 
 ## When it breaks
 

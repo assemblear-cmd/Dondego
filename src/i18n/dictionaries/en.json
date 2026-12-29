@@ -200,6 +200,13 @@
     "blockFood": "Food",
     "blockFilms": "Films"
   },
+  "instagram": {
+    "title": "What you saw on Instagram",
+    "subtitle": "Tap a poster for the date, the price and the tickets.",
+    "empty": "No posts with upcoming events right now.",
+    "over": "Already over",
+    "allEvents": "All events in Santiago"
+  },
   "teatros": {
     "metaTitle": "Theater in Santiago",
     "title": "Theater in Santiago",

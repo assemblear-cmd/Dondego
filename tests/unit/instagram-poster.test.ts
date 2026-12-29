@@ -4,11 +4,12 @@ import {
   captionDescription,
   instagramHashtags,
 } from '@/lib/instagram/format';
+import { postAddress, readPostCode } from '@/lib/instagram/link';
 import {
   MIRROR_WINDOW_HOURS,
-  alreadyOnAccount,
   isThisWeekend,
   pickMirrorTarget,
+  postOnAccount,
 } from '@/lib/instagram/mirror';
 import type { PosterEvent } from '@/lib/poster/event';
 import { withTilde } from '@/lib/poster/source';
@@ -23,7 +24,7 @@ const LONG_ENOUGH =
 function ev(overrides: Partial<PosterEvent> = {}): PosterEvent {
   return {
     source: 'show',
-    id: 'show-1',
+    id: 'cmwuy2xz400spc5k6ge7kdo0w',
     title: 'Pronóstico de risas',
     venue: 'Teatro El Cachafaz',
     city: 'Santiago',
@@ -87,18 +88,34 @@ describe('isThisWeekend', () => {
   });
 });
 
-describe('alreadyOnAccount', () => {
-  const url = 'https://ticketplus.cl/events/fiesta';
+describe('postOnAccount', () => {
+  const event = ev({ ticketUrl: 'https://ticketplus.cl/events/fiesta' });
+  const posted = (caption: string) => ({ caption, postedAt: THURSDAY });
 
-  it('recognises a post by the ticket link in its caption', () => {
-    expect(alreadyOnAccount(url, ['Otra cosa', buildInstagramCaption(ev({ ticketUrl: url }))])).toBe(
-      true
-    );
-    expect(alreadyOnAccount(url, ['Fiesta', ''])).toBe(false);
+  it('recognises its own post by the short address', () => {
+    const own = posted(buildInstagramCaption(event));
+    expect(postOnAccount(event, [posted('Otra cosa'), own])).toBe(own);
+  });
+
+  it('recognises a post by hand by the ticket link', () => {
+    const byHand = posted(`Fiesta 👉 ${event.ticketUrl}`);
+    expect(postOnAccount(event, [byHand])).toBe(byHand);
+    expect(postOnAccount(event, [posted('Fiesta'), posted('')])).toBeNull();
   });
 
   it('does not take a longer link for the same event', () => {
-    expect(alreadyOnAccount(url, [`👉 Comprar entradas: ${url}-2`])).toBe(false);
+    expect(postOnAccount(event, [posted(`👉 Comprar entradas: ${event.ticketUrl}-2`)])).toBeNull();
+  });
+});
+
+describe('the short address', () => {
+  it('ends in a code that reads back however it was typed', () => {
+    expect(postAddress('cmwuy2xz400spc5k6ge7kdo0w')).toBe('dondego.cl/ig/7kdo0w');
+    expect(readPostCode('7KDO0W')).toBe('7kdo0w');
+  });
+
+  it.each(['', '7kdo0', '7kdo0ww', '7kdo%w', 'año-26'])('refuses %j as a code', (typed) => {
+    expect(readPostCode(typed)).toBeNull();
   });
 });
 
@@ -124,7 +141,8 @@ describe('buildInstagramCaption', () => {
     expect(caption).toContain('Teatro El Cachafaz');
     expect(caption).toContain('viernes, 21 de agosto · 21:15');
     expect(caption).toContain('8800 CLP');
-    expect(caption).toContain(`Comprar entradas: ${ev().ticketUrl}\n`);
+    expect(caption).toContain('👉 Comprar entradas: link en la bio\n🔗 dondego.cl/ig/7kdo0w\n');
+    expect(caption).not.toContain(ev().ticketUrl);
     expect(caption).toContain('#DondeGO');
   });
 
@@ -152,7 +170,7 @@ describe('buildInstagramCaption', () => {
   it('drops the description entirely when there is no room worth using', () => {
     const caption = buildInstagramCaption(ev({ description: LONG_ENOUGH }), { limit: 260 });
     expect(caption).not.toContain('descripción');
-    expect(caption).toContain(ev().ticketUrl);
+    expect(caption).toContain('dondego.cl/ig/7kdo0w');
   });
 
   it('carries the whole description when it fits', () => {

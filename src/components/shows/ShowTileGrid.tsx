@@ -95,8 +95,8 @@ function dayLabelFromDate(date: Date, locale: string): string {
  * or "Hasta el dom, 27 dic" for a run already under way, whose opening day is
  * no longer news to anyone. Null for a listing with no date.
  */
-function dayLine(
-  show: TileShow,
+export function dayLine(
+  show: Pick<TileShow, 'startsAt' | 'endsAt'>,
   locale: Locale,
   now: Date
 ): { label: string; dateTime: string } | null {

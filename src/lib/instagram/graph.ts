@@ -7,6 +7,8 @@
 // The access token is the account. It travels in the Authorization header and
 // never in a URL, so it cannot end up in a log line or an error message.
 
+import type { AccountPost } from '@/lib/instagram/mirror';
+
 const API = 'https://graph.instagram.com/v27.0';
 const TIMEOUT_MS = 60_000;
 
@@ -45,8 +47,8 @@ export type InstagramSurface = 'feed' | 'story';
 export type InstagramApi = {
   /** The account id, once the token is known to belong to `username`. */
   accountId(): Promise<string>;
-  /** Captions of the newest posts, to see what the account already carries. */
-  recentCaptions(accountId: string): Promise<string[]>;
+  /** The newest posts, to see what the account already carries. */
+  recentPosts(accountId: string): Promise<AccountPost[]>;
   /** Hands Meta a picture and waits until it is ready to publish. */
   prepare(
     accountId: string,
@@ -114,12 +116,16 @@ export function createInstagramApi(
       return me.user_id;
     },
 
-    async recentCaptions(accountId) {
-      const body = await call<{ data: { caption?: string }[] }>('GET', `${accountId}/media`, {
-        fields: 'caption',
+    async recentPosts(accountId) {
+      type Media = { caption?: string; timestamp: string };
+      const body = await call<{ data: Media[] }>('GET', `${accountId}/media`, {
+        fields: 'caption,timestamp',
         limit: '25',
       });
-      return body.data.map((post) => post.caption ?? '');
+      return body.data.map((post) => ({
+        caption: post.caption ?? '',
+        postedAt: new Date(post.timestamp),
+      }));
     },
 
     async prepare(accountId, surface, { imageUrl, caption, altText }) {

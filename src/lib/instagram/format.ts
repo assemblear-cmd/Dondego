@@ -9,14 +9,16 @@ import {
   truncate,
   type PosterEvent,
 } from '@/lib/poster/event';
+import { postAddress } from '@/lib/instagram/link';
 
 // What the Instagram post says.
 //
 // The facts are the Telegram channel's facts (lib/poster/event); what differs
-// is the medium. A caption carries no markup and no clickable link, so the
-// ticket URL is written out in full, it has room for the whole description
-// rather than an excerpt, and it leans harder on hashtags because that is how
-// a post is found at all here.
+// is the medium. A caption carries no markup and no clickable link, so it sends
+// the reader to the link in the profile and prints the event's short address
+// (see ./link), it has room for the whole description rather than an excerpt,
+// and it leans harder on hashtags because that is how a post is found at all
+// here.
 
 /** Instagram's own caption limit. */
 export const CAPTION_LIMIT = 2200;
@@ -111,10 +113,11 @@ export function buildInstagramCaption(
   const price = priceLine(event);
   if (price) facts.push(`🎟 ${price}`);
 
-  // The URL stands alone and uncut: the mirror also recognises its own posts
-  // by it (alreadyOnAccount in ./mirror).
+  // The address stands alone and uncut: the mirror also recognises its own
+  // posts by it (postOnAccount in ./mirror).
   const tail = [
-    `👉 ${ticketLabel(event)}: ${event.ticketUrl}`,
+    `👉 ${ticketLabel(event)}: link en la bio`,
+    `🔗 ${postAddress(event.id)}`,
     '',
     instagramHashtags(event, options).join(' '),
   ].join('\n');

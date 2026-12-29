@@ -38,6 +38,20 @@ describe('feedImage', () => {
 });
 
 describe('storyImage', () => {
+  it('writes the line on the backdrop and leaves the poster whole', async () => {
+    const image = await storyImage(await poster(800, 1000));
+    // Rows of the picture: the 1080x1350 poster stands at 205, the line at 1595.
+    const row = async (top: number, height: number) => {
+      const strip = await sharp(image).extract({ left: 160, top, width: 760, height }).toBuffer();
+      return (await sharp(strip).stats()).channels[1];
+    };
+    // Nothing but the poster's own flat colour where the poster is…
+    expect((await row(215, 1330)).stdev).toBeLessThan(2);
+    // …white words below it, and bare backdrop below those.
+    expect((await row(1595, 120)).max).toBeGreaterThan(240);
+    expect((await row(1730, 180)).max).toBeLessThan(60);
+  });
+
   it('fills the screen whatever the shape of the poster', async () => {
     for (const [width, height] of [[857, 1080], [1600, 500], [500, 2000]]) {
       const meta = await sharp(await storyImage(await poster(width, height))).metadata();
