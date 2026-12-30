@@ -1,6 +1,6 @@
 import { prisma } from '../src/lib/prisma';
 import { isShowInWindow } from '../src/lib/data/showQuery';
-import { SCRAPERS, directEventUrl, genericJsonLdScraper, type ScrapedShow } from '../src/lib/scrapers';
+import { directEventUrl, scraperFor, type ScrapedShow } from '../src/lib/scrapers';
 import { weekendDateRange, weekendWindow } from '../src/lib/weekend';
 
 // Answers "is everything the sources offer this weekend actually on the site?".
@@ -29,7 +29,7 @@ async function auditTheater(
   theater: Awaited<ReturnType<typeof prisma.theater.findMany>>[number],
   window: { start: Date; endExclusive: Date }
 ): Promise<Row> {
-  const scraper = (theater.adapter && SCRAPERS[theater.adapter]) || genericJsonLdScraper;
+  const scraper = scraperFor(theater);
 
   try {
     const fetched = await scraper.fetchShows(theater);

@@ -147,13 +147,22 @@ describe('the source a listing came from, when the listing says nothing', () => 
     ]);
   });
 
-  it('never lets the source override what the listing actually says', () => {
+  it('lets a single-subject platform outrank the venue named in its titles', () => {
+    // Songkick lists gigs and nothing else, and words every one of them as
+    // "Artist @ Venue" — so reading the title filed a gig at Teatro Coliseo as
+    // a stage play and one at Galería CIMA as an exhibition.
     expect(
       eventCategoriesFrom({
-        title: 'Stand-up comedy en vivo',
-        venueCategories: ['teatro'],
+        title: 'Los Bunkers @ Teatro Coliseo',
+        venueCategories: ['plataforma-cultural'],
         sourceSlug: 'songkick-santiago',
       })
+    ).toEqual(['concierto']);
+  });
+
+  it('never lets a venue override what the listing actually says', () => {
+    expect(
+      eventCategoriesFrom({ title: 'Stand-up comedy en vivo', venueCategories: ['teatro'] })
     ).toEqual(['comedia']);
   });
 
