@@ -101,7 +101,7 @@ export function cclmShowFromPage(html: string, url: string, now = Date.now()): S
   // septiembre") rather than a single day.
   const fromAgenda = cclmAgendaDate(html);
   const printed = dateLine
-    ? parseSpanishDateRange(dateLine, { hour: time?.hour ?? 19, minute: time?.minute ?? 0, now })
+    ? parseSpanishDateRange(dateLine, { hour: time?.hour, minute: time?.minute, now })
     : { startsAt: null, endsAt: null };
 
   let startsAt = fromAgenda ?? printed.startsAt;

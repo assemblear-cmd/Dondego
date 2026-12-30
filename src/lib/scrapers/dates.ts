@@ -38,7 +38,15 @@ export function santiagoTime(year: number, month: number, day: number, hh = 0, m
   // Treat the components as UTC, then subtract Santiago's offset at that instant
   // to land on the UTC instant whose Santiago wall clock matches the input.
   const asUtc = Date.UTC(year, month, day, hh, mm);
-  return new Date(asUtc - santiagoOffsetMs(asUtc));
+  const first = asUtc - santiagoOffsetMs(asUtc);
+  // Chile changes its clocks at midnight, so on those two nights the offset read
+  // at `asUtc` is not the one in force at the answer. Midnight of 4 April 2027
+  // came out as 23:00 on the 3rd — the wrong day.
+  const second = asUtc - santiagoOffsetMs(first);
+  if (first === second || first + santiagoOffsetMs(first) === asUtc) return new Date(first);
+  // In spring the clock skips midnight altogether; the day then starts at the
+  // first instant that exists, the later of the two.
+  return new Date(second + santiagoOffsetMs(second) === asUtc ? second : Math.max(first, second));
 }
 
 /** The Santiago wall-clock reading of an instant, as calendar components. */
@@ -68,8 +76,10 @@ export function santiagoParts(d: Date): {
  * really starts at 00:00, so this reads as "the source never said what time".
  */
 export function isSantiagoMidnight(d: Date): boolean {
-  const { hour, minute } = santiagoParts(d);
-  return hour === 0 && minute === 0;
+  const { year, month, day, hour, minute } = santiagoParts(d);
+  if (hour === 0 && minute === 0) return true;
+  // The one night a year that has no 00:00 opens at 01:00 instead.
+  return d.getTime() === santiagoTime(year, month, day).getTime();
 }
 
 /** The same Santiago day, moved to the given wall-clock time. */
@@ -104,6 +114,15 @@ export function spanishMonth(name: string): number | null {
 }
 
 /**
+ * The last minute of the Santiago day an instant falls on — where a run whose
+ * source named its last day but no hour is taken to end. Midnight would close
+ * it before that day had begun.
+ */
+export function endOfSantiagoDay(d: Date): Date {
+  return withSantiagoTime(d, 23, 59);
+}
+
+/**
  * A year the listing left out. Ticketeras write "20 de agosto" for a date that
  * may be months away, so a day already well past in the current year belongs to
  * the next one.
@@ -131,15 +150,23 @@ export interface DateRange {
  * months whole — the honest reading of "Agosto 2026", and better than inventing
  * a day the source never printed.
  *
- * `hour`/`minute` set the time of day for dated forms; a month-only run starts
- * at midnight on the 1st and ends at midnight after the last month named.
+ * `hour`/`minute` set the time of day for dated forms. Leave `hour` out when the
+ * source printed no time: the start then sits on Santiago midnight, which every
+ * surface reads as "no hour given" (see isSantiagoMidnight), and a run stays
+ * open to the end of its last day. There is deliberately no evening default.
+ * There used to be one, 19:00, and it was published as fact: a stadium tour with
+ * sessions from 10:00 to 16:00 went out to the channel as "sábado · 19:00".
+ *
+ * A month-only run starts at midnight on the 1st and ends at midnight after the
+ * last month named.
  */
 export function parseSpanishDateRange(
   text: string,
   options: { hour?: number; minute?: number; now?: number } = {}
 ): DateRange {
-  const hh = options.hour ?? 19;
-  const mm = options.minute ?? 0;
+  const hourKnown = options.hour != null;
+  const hh = options.hour ?? 0;
+  const mm = hourKnown ? (options.minute ?? 0) : 0;
   const now = options.now ?? Date.now();
 
   // "24, 25 y 26 de octubre 2026" — the days share one month name, so read the
@@ -163,10 +190,14 @@ export function parseSpanishDateRange(
 
   if (days.length > 0) {
     days.sort((a, b) => a - b);
-    const upcoming = days.find((t) => t >= now - PAST_GRACE_MS);
+    // Without an hour a day is still ahead until it is over, not until noon.
+    const upcoming = days.find((t) =>
+      hourKnown ? t >= now - PAST_GRACE_MS : endOfSantiagoDay(new Date(t)).getTime() >= now
+    );
+    const last = new Date(days[days.length - 1]);
     return {
       startsAt: new Date(upcoming ?? days[0]),
-      endsAt: days.length > 1 ? new Date(days[days.length - 1]) : null,
+      endsAt: days.length > 1 ? (hourKnown ? last : endOfSantiagoDay(last)) : null,
     };
   }
 

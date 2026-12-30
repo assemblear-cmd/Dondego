@@ -5,6 +5,8 @@ import { amountToMinorUnits } from '@/lib/money';
 import { canonicalExternalId, planExternalIdMigration } from '@/lib/scrapers/externalId';
 import {
   MONTHS_ES,
+  PAST_GRACE_MS,
+  endOfSantiagoDay,
   isSantiagoMidnight,
   isoToInstant,
   santiagoTime,
@@ -120,24 +122,44 @@ export const genericJsonLdScraper: TheaterScraper = {
 // page fetches): title / venue / category / image come straight from the REST
 // item, and the function date is parsed from the Spanish text in content.
 
-// Earliest upcoming "DD de MMMM [de YYYY]" date in the text. Year is inferred
-// when omitted; an evening (19:00) function time is assumed.
+// Earliest upcoming "DD de MMMM [de YYYY]" date in the text, as a bare day: the
+// year is inferred when omitted, and the hour is left on Santiago midnight —
+// "not stated" — because this text never gives one.
 function parseNextSpanishDate(text: string): Date | null {
   // Handles single dates and ranges ("del 6 al 9 de julio") — takes the first day.
   const re =
     /(?:del\s+)?(\d{1,2})(?:\s+al\s+\d{1,2})?\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)(?:\s+(?:de\s+)?(\d{4}))?/gi;
-  const now = Date.now();
-  const grace = 12 * 60 * 60 * 1000;
+  return earliestUpcoming(
+    [...text.matchAll(re)].map((m) => ({ day: m[1], month: m[2], year: m[3] }))
+  );
+}
+
+interface PrintedDate {
+  day: string;
+  month: string;
+  year?: string;
+  hour?: string;
+  minute?: string;
+}
+
+/** The first of these dates still ahead; one with no hour lasts its whole day. */
+function earliestUpcoming(dates: PrintedDate[], now = Date.now()): Date | null {
   let best: number | null = null;
-  for (const m of text.matchAll(re)) {
-    const day = parseInt(m[1], 10);
-    const month = MONTHS_ES[m[2].toLowerCase()];
+  for (const d of dates) {
+    const month = MONTHS_ES[d.month.toLowerCase()];
     if (month == null) continue;
-    const year = m[3] ? parseInt(m[3], 10) : new Date().getFullYear();
-    let t = santiagoTime(year, month, day, 19, 0).getTime();
-    if (!m[3] && t < now - 30 * 864e5) t = santiagoTime(year + 1, month, day, 19, 0).getTime();
+    const day = parseInt(d.day, 10);
+    const year = d.year ? parseInt(d.year, 10) : new Date(now).getFullYear();
+    const hh = d.hour ? parseInt(d.hour, 10) : 0;
+    const mm = d.minute ? parseInt(d.minute, 10) : 0;
+    let at = santiagoTime(year, month, day, hh, mm);
+    if (!d.year && at.getTime() < now - 30 * 864e5) {
+      at = santiagoTime(year + 1, month, day, hh, mm);
+    }
+    const t = at.getTime();
     if (isNaN(t)) continue;
-    if (t >= now - grace && (best == null || t < best)) best = t;
+    const ahead = d.hour ? t >= now - PAST_GRACE_MS : endOfSantiagoDay(at).getTime() >= now;
+    if (ahead && (best == null || t < best)) best = t;
   }
   return best == null ? null : new Date(best);
 }
@@ -177,7 +199,15 @@ function isMunicipalPerformance(category: string | null, title: string): boolean
 // the real function ("Domingo 9 de agosto – 19:00 horas"). Presale dates
 // ("Inicio de preventa…") sit under PREVENTA, so we scope to the FECHAS block
 // (stopping at the next section) and take the earliest upcoming date there.
-function parseMunicipalDate(html: string): Date | null {
+//
+// The dash between day and hour arrives as "&#8211;", so the block has to be read
+// with its entities resolved. Read raw it never matched, and a 19:00 default
+// stood in for the hour — which is how a noon recital, a 16:00 children's show
+// and a 20:00 ballet were all listed at seven in the evening. A line that really
+// prints no hour now stays without one.
+//
+// Exported for the unit test.
+export function parseMunicipalDate(html: string, now = Date.now()): Date | null {
   const idx = html.search(/FECHAS/i);
   let block: string;
   if (idx >= 0) {
@@ -187,24 +217,18 @@ function parseMunicipalDate(html: string): Date | null {
   } else {
     block = stripTags(html).slice(0, 12000); // no FECHAS block — best-effort
   }
-  const text = stripTags(block);
   const re =
-    /(\d{1,2})\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)(?:\s+de\s+(\d{4}))?(?:\s*[–-]\s*(\d{1,2}):(\d{2}))?/gi;
-  const now = Date.now();
-  let best: number | null = null;
-  for (const m of text.matchAll(re)) {
-    const day = parseInt(m[1], 10);
-    const month = MONTHS_ES[m[2].toLowerCase()];
-    if (month == null) continue;
-    const year = m[3] ? parseInt(m[3], 10) : new Date().getFullYear();
-    const hh = m[4] ? parseInt(m[4], 10) : 19;
-    const mm = m[5] ? parseInt(m[5], 10) : 0;
-    let t = santiagoTime(year, month, day, hh, mm).getTime();
-    if (!m[3] && t < now - 30 * 864e5) t = santiagoTime(year + 1, month, day, hh, mm).getTime();
-    if (isNaN(t)) continue;
-    if (t >= now - 12 * 36e5 && (best == null || t < best)) best = t;
-  }
-  return best == null ? null : new Date(best);
+    /(\d{1,2})\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)(?:\s+de\s+(\d{4}))?(?:\s*[–—-]\s*(\d{1,2}):(\d{2}))?/gi;
+  return earliestUpcoming(
+    [...htmlText(block).matchAll(re)].map((m) => ({
+      day: m[1],
+      month: m[2],
+      year: m[3],
+      hour: m[4],
+      minute: m[5],
+    })),
+    now
+  );
 }
 
 // The headings municipal.cl files its ticket prices under, and the ones that
