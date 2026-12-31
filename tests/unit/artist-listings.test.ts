@@ -55,6 +55,7 @@ function row(
     id,
     title,
     description: null,
+    updatedAt: new Date('2026-12-25T06:00:00Z'),
     startsAt: new Date(startsAt),
     endsAt: endsAt ? new Date(endsAt) : null,
     venue: 'Santiago',

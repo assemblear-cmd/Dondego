@@ -8,6 +8,7 @@ import {
   upcomingShowWhere,
 } from '@/lib/data/showFilters';
 import { searchEventIds, searchShowIds } from '@/lib/data/searchSql';
+import { withDescriptions } from '@/lib/data/showDescriptions';
 import { hasDirectLink } from '@/lib/data/showQuery';
 import { LEGACY_EVENT_CATEGORY_MAP } from '@/lib/event-categories';
 import { isInEnglish } from '@/lib/event-language';
@@ -196,6 +197,16 @@ function scrapedShowToListedShow(
   };
 }
 
+/**
+ * The rows of a listing query as listings. The query asks for `updatedAt` where
+ * it would have asked for the description, and the text is filled in here.
+ */
+async function toListedShows(
+  rows: (Omit<Parameters<typeof scrapedShowToListedShow>[0], 'description'> & { updatedAt: Date })[]
+): Promise<ListedShow[]> {
+  return (await withDescriptions(rows)).map(scrapedShowToListedShow);
+}
+
 function cheapestTicket(ticketTypes: { priceCents: number; currency: string }[]) {
   if (ticketTypes.length === 0) return { priceCents: null, currency: 'CLP' };
   const cheapest = [...ticketTypes].sort((a, b) => a.priceCents - b.priceCents)[0];
@@ -366,7 +377,8 @@ async function loadUpcomingShows() {
       select: {
         id: true,
         title: true,
-        description: true,
+        // Stands in for the description, see showDescriptions.ts.
+        updatedAt: true,
         startsAt: true,
         endsAt: true,
         venue: true,
@@ -394,7 +406,7 @@ async function loadUpcomingShows() {
     getPublishedOrganizerEvents({ startsAtGte: now, take: 200 }),
   ]);
 
-  return [...shows.map(scrapedShowToListedShow), ...organizerEvents].sort(sortListedShows).slice(0, 200);
+  return [...(await toListedShows(shows)), ...organizerEvents].sort(sortListedShows).slice(0, 200);
 }
 
 export const getUpcomingShows = cachedListing('upcoming-shows', loadUpcomingShows, {
@@ -420,7 +432,8 @@ async function loadAllUpcomingShows() {
       select: {
         id: true,
         title: true,
-        description: true,
+        // Stands in for the description, see showDescriptions.ts.
+        updatedAt: true,
         startsAt: true,
         endsAt: true,
         venue: true,
@@ -448,7 +461,7 @@ async function loadAllUpcomingShows() {
     getPublishedOrganizerEvents({ startsAtGte: now, take: 200 }),
   ]);
 
-  return [...shows.map(scrapedShowToListedShow), ...organizerEvents].sort(byNextDate(now));
+  return [...(await toListedShows(shows)), ...organizerEvents].sort(byNextDate(now));
 }
 
 // The host keeps entries from one deploy to the next, so the key says which
@@ -484,7 +497,8 @@ async function loadCalendarShows(category?: EventCategory) {
       select: {
         id: true,
         title: true,
-        description: true,
+        // Stands in for the description, see showDescriptions.ts.
+        updatedAt: true,
         startsAt: true,
         endsAt: true,
         venue: true,
@@ -512,7 +526,7 @@ async function loadCalendarShows(category?: EventCategory) {
     getPublishedOrganizerEvents({ startsAtGte: now, startsAtLt: horizon, category, take: 300 }),
   ]);
 
-  return filterListedShows([...shows.map(scrapedShowToListedShow), ...organizerEvents].sort(sortListedShows), category).slice(0, 300);
+  return filterListedShows([...(await toListedShows(shows)), ...organizerEvents].sort(sortListedShows), category).slice(0, 300);
 }
 
 export const getCalendarShows = cachedListing('calendar-shows', loadCalendarShows, {
@@ -537,7 +551,8 @@ async function loadWeekendShows(category?: EventCategory) {
       select: {
         id: true,
         title: true,
-        description: true,
+        // Stands in for the description, see showDescriptions.ts.
+        updatedAt: true,
         startsAt: true,
         endsAt: true,
         venue: true,
@@ -570,7 +585,7 @@ async function loadWeekendShows(category?: EventCategory) {
     }),
   ]);
 
-  return filterListedShows([...shows.map(scrapedShowToListedShow), ...organizerEvents].sort(sortListedShows), category).slice(0, 120);
+  return filterListedShows([...(await toListedShows(shows)), ...organizerEvents].sort(sortListedShows), category).slice(0, 120);
 }
 
 export const getWeekendShows = cachedListing('weekend-shows', loadWeekendShows, {
@@ -588,7 +603,8 @@ async function loadShowsForDate(dateKey: string, category?: EventCategory) {
       select: {
         id: true,
         title: true,
-        description: true,
+        // Stands in for the description, see showDescriptions.ts.
+        updatedAt: true,
         startsAt: true,
         // Only used to tell a one-off from a run that spans this day.
         endsAt: true,
@@ -623,7 +639,7 @@ async function loadShowsForDate(dateKey: string, category?: EventCategory) {
   ]);
 
   const rankById = new Map(shows.map((show) => [show.id, dayMosaicRank(show, range)]));
-  const listed = [...shows.map(scrapedShowToListedShow), ...organizerEvents];
+  const listed = [...(await toListedShows(shows)), ...organizerEvents];
 
   return filterListedShows(
     listed.sort((a, b) => {
@@ -714,7 +730,8 @@ async function loadListedShows(params: ShowSearchParams): Promise<ListedShow[]> 
       select: {
         id: true,
         title: true,
-        description: true,
+        // Stands in for the description, see showDescriptions.ts.
+        updatedAt: true,
         startsAt: true,
         endsAt: true,
         venue: true,
@@ -750,7 +767,7 @@ async function loadListedShows(params: ShowSearchParams): Promise<ListedShow[]> 
   ]);
 
   return filterListedShows(
-    [...shows.map(scrapedShowToListedShow), ...organizerEvents].sort(sortListedShows),
+    [...(await toListedShows(shows)), ...organizerEvents].sort(sortListedShows),
     params.category
   ).slice(0, SEARCH_RESULT_LIMIT);
 }

@@ -42,6 +42,7 @@ function row(id: string, title: string, description: string, categories: string[
     id,
     title,
     description,
+    updatedAt: new Date('2026-12-29T06:00:00Z'),
     startsAt: new Date('2027-03-01T23:00:00Z'),
     endsAt: null,
     venue: 'Santiago',

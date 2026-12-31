@@ -262,6 +262,7 @@ function store(shows: Awaited<ReturnType<typeof scrape>>) {
     priceCents: null,
     currency: 'CLP',
     imageUrl: null,
+    updatedAt: new Date('2026-12-25T06:00:00Z'),
     isActive: true,
     theaterId: 'ticketplus',
     theater: {
