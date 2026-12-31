@@ -85,17 +85,22 @@ export const NEW_YEAR_EVENTS: NewYearEvent[] = [
 
   // --- Parties and clubs ----------------------------------------------------
   {
+    // Announced for Rooftop A19, then joined with Kiss & Shoot at Teatro Alicia.
+    // The slug keeps the first name because it is the row's identity. The hours
+    // are the organisers' own (instagram.com/sublime_stgo, 30 December):
+    // Passline still prints 22:30, and Prisma Ticket 01:00.
     slug: 'sublime-kinki-rooftop-a19',
-    title: 'SUBLIME x KINKI: Año Nuevo en Rooftop A19',
-    venue: 'Rooftop A19, Las Condes',
-    start: '2026-12-31T22:30',
-    price: 13000,
+    title: 'SUBLIME x KINKI y Kiss & Shoot: Año Nuevo en Teatro Alicia',
+    venue: 'Teatro Alicia, Lo Barnechea',
+    start: '2027-01-01T00:30',
+    end: '2027-01-01T07:00',
+    price: 15500,
     categories: ['fiesta-y-vida-nocturna'],
     source: PASSLINE,
     sourceUrl: 'https://www.passline.com/eventos/sublime-ano-nuevo',
     imageUrl: 'https://www.passline.com/imagenes/eventos/-846784-rec.jpg',
     description:
-      'Sublime, Kinki y Kiss and Shoot reciben el año en la azotea de Av. Apoquindo 5421. Entrada general $13.000 y VIP con cover $25.000; las entradas con open bar están agotadas. Mayores de 18 años.',
+      'Sublime, Kinki y Kiss and Shoot reciben el año juntos en Teatro Alicia, con tres escenarios y fiesta hasta las 07:00. Entrada general $15.500 y VIP $25.000; las entradas con open bar están agotadas. Mayores de 18 años. Av. Raúl Labbé 14998.',
   },
   {
     slug: 'the-project-centro-parque',
@@ -582,19 +587,6 @@ export const NEW_YEAR_EVENTS: NewYearEvent[] = [
       'Cena de tres tiempos, DJ, cotillón y dos horas de barra libre en el barrio Bellavista. Niños: $89.000.',
   },
   {
-    slug: 'hotel-debaines',
-    title: 'Cena de Año Nuevo en Hotel Debaines',
-    venue: 'Hotel Debaines, Santiago Centro',
-    start: '2026-12-31T20:00',
-    price: 85000,
-    categories: ['gastronomia'],
-    source: SELECTED,
-    sourceUrl: EL_MOSTRADOR_HOTELS,
-    imageUrl: hosted('hotel-debaines'),
-    description:
-      'Cinco tiempos de cocina chilena junto al Teatro Municipal y brindis de medianoche en la terraza panorámica del décimo piso. Maridaje opcional: $24.000. Agustinas 720.',
-  },
-  {
     slug: 'mandarin-oriental-senso',
     title: 'Cena de Año Nuevo en Senso, Mandarin Oriental',
     venue: 'Senso, Mandarin Oriental',
@@ -646,21 +638,6 @@ export const NEW_YEAR_EVENTS: NewYearEvent[] = [
     imageUrl: hosted('intercontinental'),
     description:
       'Cóctel, cena buffet, orquesta, DJ, brindis de medianoche, barra abierta y trasnoche. El precio se consulta al reservar.',
-  },
-  {
-    slug: 'club-providencia',
-    title: 'Cena de Año Nuevo en Club Providencia',
-    venue: 'Club Providencia, Pocuro 2878',
-    start: '2026-12-31T20:00',
-    end: '2027-01-01T01:00',
-    price: 95990,
-    categories: ['gastronomia'],
-    source: SELECTED,
-    sourceUrl:
-      'https://panoramas.clubprovidencia.cl/evento/cena-ano-nuevo-31-de-diciembre-2026/',
-    imageUrl: hosted('club-providencia'),
-    description:
-      'Menú de cuatro tiempos con espumante de bienvenida, vino y brindis de Año Nuevo. Socios y Tarjeta Vecino: $76.990. Niños: $26.990.',
   },
   {
     slug: 'les-dix-vins-mut',
@@ -771,9 +748,11 @@ export const NEW_YEAR_EVENTS: NewYearEvent[] = [
 //   Kitsch (Blondie), Carloto, ALTITUD      nothing left on sale online
 //   Kitsch (Club de la Unión), Club Dominga  the listing was taken down
 //   Misa Santiago                           the listing was taken down
-//   Kiss & Shoot vs Sublime, Teatro Alicia  the organisers' page puts it at Rooftop A19
+//   Kiss & Shoot vs Sublime (Prisma Ticket)  the same party as sublime-kinki-rooftop-a19
 //   PROYECTO X, Borro Cassette              the address is given only to buyers
 //   AC Hotel dinner                         reservations sold out (Luna Bar is not)
+//   Hotel Debaines dinner                   sold out, by the hotel's own poster
+//   Club Providencia dinner                 page taken down, only for those already booked
 //   La Bolsa vs OUT (Cora)                  same rooms and night as ALTITUD 2027
 //   Monticello                              an hour out of Santiago
 //   DoubleTree, Bardot, others              no page of their own to link to
