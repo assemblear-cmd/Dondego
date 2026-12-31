@@ -51,6 +51,18 @@ describe('createInstagramApi', () => {
     await expect(createInstagramApi(config, net).accountId()).rejects.toThrow('@otra_cuenta');
   });
 
+  it('reads the newest posts with the hour each went up', async () => {
+    const net = network([
+      200,
+      { data: [{ caption: 'Hola', timestamp: '2026-12-29T14:52:00+0000' }, { timestamp: '2026-12-28T10:00:00+0000' }] },
+    ]);
+    expect(await createInstagramApi(config, net).recentPosts('17')).toEqual([
+      { caption: 'Hola', postedAt: new Date('2026-12-29T14:52:00Z') },
+      { caption: '', postedAt: new Date('2026-12-28T10:00:00Z') },
+    ]);
+    expect(net.calls[0].params.get('fields')).toBe('caption,timestamp');
+  });
+
   it('says what to do about an expired token', async () => {
     const net = network([400, { error: { code: 190, message: 'Error validating access token' } }]);
     await expect(createInstagramApi(config, net).accountId()).rejects.toThrow(
