@@ -24,5 +24,6 @@ export function newYearRow(event: NewYearEvent) {
     priceText: event.price == null ? null : `${event.price} CLP`,
     currency: 'CLP',
     sourceUrl: event.sourceUrl,
+    imageUrl: event.imageUrl ?? null,
   };
 }

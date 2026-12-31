@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { NEW_YEAR_EVENTS, SELECTION } from '../../prisma/newYearEvents';
 import { newYearRow } from '../../prisma/newYearRow';
+import { renderableCoverImage } from '@/lib/cover-image';
 import { hasDirectLink } from '@/lib/data/showQuery';
 import {
   distinctNewYearEvents,
@@ -179,4 +180,22 @@ describe('the hand-checked list', () => {
       expect(['passline-chile', SELECTION.slug]).toContain(event.source);
     }
   );
+
+  const posters = NEW_YEAR_EVENTS.flatMap(({ slug, imageUrl }) =>
+    imageUrl ? [[slug, imageUrl] as const] : []
+  );
+
+  it.each(posters)('%s has a poster a browser can load', (_slug, imageUrl) => {
+    expect(renderableCoverImage(imageUrl)).toBe(imageUrl);
+    const { origin, protocol, pathname } = new URL(imageUrl);
+    expect(protocol).toBe('https:');
+    if (origin === 'https://dondego.cl') {
+      expect(existsSync(join(process.cwd(), 'public', pathname)), pathname).toBe(true);
+    }
+  });
+
+  it('leaves the stand-in drawing only to the two that published no picture', () => {
+    const bare = NEW_YEAR_EVENTS.filter((event) => !newYearRow(event).imageUrl);
+    expect(bare.map((event) => event.slug)).toEqual(['pulperia-santa-elvira', 'rubaiyat']);
+  });
 });
