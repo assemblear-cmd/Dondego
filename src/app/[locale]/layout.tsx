@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { Inter, PT_Serif } from 'next/font/google';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
+import { assetGuardInit } from '@/lib/asset-guard';
 import { siteUrl } from '@/lib/seo';
 import { defaultLocale, getDictionary, isLocale, locales, type Locale } from '@/i18n/config';
 
@@ -125,6 +126,7 @@ export default async function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: googleTagManagerInit }} />
         {/* End Google Tag Manager */}
         <script dangerouslySetInnerHTML={{ __html: themeInit }} />
+        <script dangerouslySetInnerHTML={{ __html: assetGuardInit }} />
       </head>
       <body className="min-h-screen flex flex-col">
         {/* Google Tag Manager (noscript) */}

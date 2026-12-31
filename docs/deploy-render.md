@@ -109,6 +109,13 @@ it suspends the service until the first of the next month.
   runner, and why nothing heavy should move back into a request.
 - **Ephemeral disk.** Nothing may be written to disk and expected to survive.
   That is what the object store is for.
+- **A deploy can hand out an empty file.** While one version replaced another on
+  2026-12-31, a stylesheet was answered with a 200, no body and a year of
+  caching, and that browser showed the site unstyled from then on; neither a
+  reload nor a new deploy of the same code replaces such a file. Next.js did not
+  produce it in a local test of starting and stopping under load, so the likely
+  source is Render's routing. `src/lib/asset-guard.ts` makes the page repair
+  itself.
 - **Bandwidth and build minutes** are workspace-wide. Exhaust them with no card
   on file and Render suspends free services for the rest of the month rather
   than billing — the same shape of outage as the one this move is fixing, so it
