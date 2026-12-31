@@ -23,6 +23,7 @@
     "db:fix-clp-prices": "tsx prisma/fix-clp-prices.ts",
     "db:sources-health": "tsx prisma/sources-health.ts",
     "db:import-listed-events": "tsx prisma/import-listed-events.ts",
+    "db:import-new-year": "tsx prisma/import-new-year-events.ts",
     "db:recategorize": "tsx prisma/recategorize-shows.ts",
     "db:canonicalize-show-ids": "tsx prisma/canonicalize-show-ids.ts",
     "db:audit-weekend": "tsx prisma/audit-weekend.ts",

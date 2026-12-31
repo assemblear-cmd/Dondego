@@ -19,7 +19,7 @@ import { artistOf, artistPath, performerOf } from '@/lib/artists';
 import { isShowOver } from '@/lib/data/showQuery';
 import { placePath } from '@/lib/places';
 import { EVENT_CATEGORY_EMOJI } from '@/lib/event-categories';
-import { showDetailHref, sourceSiteName } from '@/lib/event-href';
+import { isEditorialPick, showDetailHref, sourceSiteName } from '@/lib/event-href';
 import { showMetaDescription, showMetaTitle } from '@/lib/show-meta';
 import { showIdFromSegment } from '@/lib/show-slug';
 import { formatDate, formatShowDateTime } from '@/lib/format';
@@ -143,6 +143,8 @@ export default async function ShowPage(props: ShowPageProps) {
   const t = getDictionary(locale).showDetail;
   const categories = show.categories.filter(isEventCategory);
   const site = sourceSiteName(show.sourceUrl);
+  // Announced there, not sold there: the button must not promise tickets.
+  const announced = isEditorialPick(show);
   const priceLabel =
     formatPriceLabel(show.priceCents, show.currency, {
       freeLabel: t.free,
@@ -150,7 +152,7 @@ export default async function ShowPage(props: ShowPageProps) {
     }) || t.priceUnknown;
   // The hall, the house and the city, minus the repetitions the sources leave
   // behind (a venue field that is just the theater name again).
-  const location = [show.venue, show.theater.name, show.city]
+  const location = [show.venue, announced ? null : show.theater.name, show.city]
     .map((part) => part?.trim())
     .filter((part, index, parts): part is string => !!part && parts.indexOf(part) === index)
     .join(' · ');
@@ -327,13 +329,15 @@ export default async function ShowPage(props: ShowPageProps) {
                       'mt-4 w-full rounded-full no-underline'
                     )}
                   >
-                    {site ? fill(t.sourceCta, { site }) : t.sourceCtaGeneric}
+                    {site
+                      ? fill(announced ? t.announcedCta : t.sourceCta, { site })
+                      : t.sourceCtaGeneric}
                   </a>
                 )}
 
                 {site && (
                   <p className="mt-3 text-xs leading-relaxed text-muted">
-                    {fill(t.sourceNote, { site })}
+                    {fill(announced ? t.announcedNote : t.sourceNote, { site })}
                   </p>
                 )}
               </Card>

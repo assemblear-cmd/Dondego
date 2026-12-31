@@ -40,3 +40,14 @@ export function sourceSiteName(sourceUrl: string | null | undefined): string | n
     return null;
   }
 }
+
+/**
+ * The Theater row that holds events we found in the press or on a venue's own
+ * page, with no source of their own in the catalogue. Not a place, and its
+ * links do not sell tickets: they are where the plan was announced.
+ */
+export const EDITORIAL_SOURCE_SLUG = 'seleccion-dondego';
+
+export function isEditorialPick(show: { theater: { slug?: string | null } }): boolean {
+  return show.theater.slug === EDITORIAL_SOURCE_SLUG;
+}

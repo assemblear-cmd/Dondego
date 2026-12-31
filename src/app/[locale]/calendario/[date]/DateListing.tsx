@@ -15,6 +15,8 @@ import {
   rankCategoryCounts,
 } from '@/lib/data/categoryCounts';
 import { getShowsForDate } from '@/lib/data/shows';
+import { newYearNight, withNewYearCovers } from '@/lib/new-year';
+import { santiagoMidnight } from '@/lib/weekend';
 import type { EventCategory } from '@/lib/taxonomy';
 import { addDaysToKey } from '@/lib/weekend';
 
@@ -161,7 +163,7 @@ export async function DateListing({
             activeCategory={activeCategory}
             freeLabel={t.free}
             locale={locale}
-            shows={shows}
+            shows={withNewYearCovers(shows, newYearNight(santiagoMidnight(date)))}
           />
         )}
       </Container>

@@ -22,7 +22,8 @@ import {
   normalizeEventCategories,
   type EventCategory,
 } from '@/lib/taxonomy';
-import { dateKeyRange, isDateKey, weekendDateRange } from '@/lib/weekend';
+import { distinctNewYearEvents, isNewYearEvent, newYearNight } from '@/lib/new-year';
+import { dateKeyRange, isDateKey, santiagoMidnight, weekendDateRange } from '@/lib/weekend';
 import { eventOrganizer } from '@/lib/event-organizer';
 import { renderableCoverImage } from '@/lib/cover-image';
 import { sourcePriceIsFree } from '@/lib/money';
@@ -641,6 +642,60 @@ async function loadShowsForDate(dateKey: string, category?: EventCategory) {
 export const getShowsForDate = cachedListing('shows-for-date-2', loadShowsForDate);
 
 export type DateShow = ListedShow;
+
+// New Year's Eve: the evening of the 31st and the small hours of the 1st, which
+// the calendar keeps on two pages. What belongs to the night, and which of two
+// rows about one event is shown, is decided in lib/new-year.ts.
+async function loadNewYearShows(eveKey: string): Promise<ListedShow[]> {
+  const eve = santiagoMidnight(eveKey);
+  const night = newYearNight(eve);
+
+  const [shows, organizerEvents] = await Promise.all([
+    prisma.show.findMany({
+      where: { ...listableShowWhere(), startsAt: { gte: eve, lt: night.end } },
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        startsAt: true,
+        endsAt: true,
+        venue: true,
+        category: true,
+        categories: true,
+        priceText: true,
+        priceCents: true,
+        currency: true,
+        sourceUrl: true,
+        imageUrl: true,
+        theater: {
+          select: {
+            name: true,
+            slug: true,
+            website: true,
+            // Tells a ticketing platform apart from a venue that runs its own
+            // programme — see lib/event-organizer.ts.
+            categories: true,
+          },
+        },
+      },
+      // The row its source confirmed last comes first: of two about the same
+      // event, that is the one whose link still opens.
+      orderBy: [{ lastSeenAt: 'desc' }, { title: 'asc' }],
+      take: 300,
+    }),
+    getPublishedOrganizerEvents({ startsAtGte: eve, startsAtLt: night.end, take: 100 }),
+  ]);
+
+  return distinctNewYearEvents(
+    [...organizerEvents, ...shows.map(scrapedShowToListedShow)].filter(
+      (show) => hasDirectLink(show) && isNewYearEvent(show, night)
+    )
+  ).sort(sortListedShows);
+}
+
+export const getNewYearShows = cachedListing('new-year-shows', loadNewYearShows, {
+  revalidate: NOW_REVALIDATE_SECONDS,
+});
 
 // --- Search -----------------------------------------------------------------
 

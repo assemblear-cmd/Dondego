@@ -1,7 +1,7 @@
 import { getDictionary, type Locale } from '@/i18n/config';
 import { fill } from '@/i18n/fill';
 import { isRunUnderWay } from '@/lib/data/showQuery';
-import { sourceSiteName } from '@/lib/event-href';
+import { isEditorialPick, sourceSiteName } from '@/lib/event-href';
 import { formatShowTime } from '@/lib/format';
 import { formatPriceLabel } from '@/lib/money';
 import { splitVenue } from '@/lib/places';
@@ -41,7 +41,7 @@ export type ShowMetaInput = {
   isFree?: boolean;
   currency: string;
   sourceUrl: string | null;
-  theater: { name: string };
+  theater: { name: string; slug?: string | null };
 };
 
 export type ShowMetaContext = {
@@ -108,7 +108,14 @@ export function showMetaTitle(show: ShowMetaInput, ctx: ShowMetaContext): string
   const when = whenText(show, ctx, 'short');
   const venue = venueName(show, ctx);
   const where = venue && !folded.includes(fold(venue)) ? venue : null;
-  const status = ctx.over ? t.finished : show.isFree ? t.free : t.tickets;
+  const status = ctx.over
+    ? t.finished
+    : show.isFree
+      ? t.free
+      : // Announced in the press: the page has no tickets to lead to.
+        isEditorialPick(show)
+        ? undefined
+        : t.tickets;
 
   const compose = (head: string, details: (string | null)[], tail?: string) => {
     const known = details.filter(Boolean).join(', ');
@@ -156,7 +163,10 @@ export function showMetaDescription(show: ShowMetaInput, ctx: ShowMetaContext): 
     `${date ? `${where}: ${date}` : where}.`,
     ...(ctx.over
       ? [t.over]
-      : [price ? `${price}.` : null, site && !show.isFree ? fill(t.ticketsAt, { site }) : null]),
+      : [
+          price ? `${price}.` : null,
+          site && !show.isFree && !isEditorialPick(show) ? fill(t.ticketsAt, { site }) : null,
+        ]),
   ]
     .filter(Boolean)
     .join(' ');

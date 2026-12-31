@@ -124,3 +124,17 @@ describe('the description in a search result', () => {
     expect(text).toContain('ya pasó');
   });
 });
+
+describe('a plan found in the press', () => {
+  const pick = show({
+    title: 'Año Nuevo en Luna Bar',
+    description: null,
+    sourceUrl: 'https://www.latercera.com/finde/noticia/panoramas/',
+    theater: { name: 'Selección DondeGO', slug: 'seleccion-dondego' },
+  });
+
+  it('is never said to have tickets on the page that announced it', () => {
+    expect(showMetaTitle(pick, es)).not.toContain('Entradas');
+    expect(showMetaDescription(pick, es)).not.toContain('Entradas');
+  });
+});

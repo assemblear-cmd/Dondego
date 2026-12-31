@@ -71,6 +71,13 @@ describe('buildSitemap', () => {
     }
   });
 
+  it('lists the New Year page only while there is a New Year ahead', () => {
+    const page = `${SITE}/ano-nuevo`;
+    expect(urls).not.toContain(page);
+    const december = buildSitemap({ now: new Date('2026-12-20T15:00:00.000Z'), events: [] });
+    expect(december.map((e) => e.url)).toContain(page);
+  });
+
   it('never exposes a signed-in or checkout page', () => {
     for (const url of urls) {
       expect(url).not.toMatch(/\/(admin|organizer|dashboard|account|orders|checkout|login|register)/);

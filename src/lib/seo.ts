@@ -1,6 +1,7 @@
 import type { Metadata, MetadataRoute } from 'next';
 import { defaultLocale, locales, type Locale } from '@/i18n/config';
 import { landingPath, sitemapLandingPaths } from '@/lib/landings';
+import { isNewYearSeason, NEW_YEAR_PATH } from '@/lib/new-year';
 import { artistPath } from '@/lib/artists';
 import { placePath } from '@/lib/places';
 import { showDetailHref } from '@/lib/show-slug';
@@ -180,6 +181,8 @@ export function sitemapSections(
   // then asks not to be indexed.
   const landingPaths = [
     ...sitemapLandingPaths(),
+    // Only while there is a New Year's Eve ahead to fill it.
+    ...(isNewYearSeason(now) ? [NEW_YEAR_PATH] : []),
     ...comunas.map((slug) => landingPath({ filter: slug })),
   ];
   const landingEntries: MetadataRoute.Sitemap = landingPaths.map((path) => ({

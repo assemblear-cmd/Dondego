@@ -1,8 +1,10 @@
 import { TopCategoryNav } from '@/components/home/TopCategoryNav';
 import { WhereToGo } from '@/components/home/WhereToGo';
+import { NewYearPoster } from '@/components/home/NewYearPoster';
 import { Mosaic, MOSAIC_SLOTS } from '@/components/home/Mosaic';
 import { WeekendFeature } from '@/components/home/WeekendFeature';
 import { getUpcomingShows } from '@/lib/data/shows';
+import { newYearNight, withNewYearCovers } from '@/lib/new-year';
 import { selectMosaicEvents } from '@/lib/mosaic';
 import { getActivePromotedTiles } from '@/lib/promotion/homepage';
 import { prioritizeListedShows, type UserPreferences } from '@/lib/personalization';
@@ -21,7 +23,9 @@ export async function HomeFeed({
   /** null for the public edition: no reader, so nothing to order by. */
   prefs: UserPreferences | null;
 }) {
-  const shows = await getUpcomingShows();
+  // On the last days of December most of what is next is New Year's Eve, and
+  // half of that comes without a poster: it gets the drawings of its own page.
+  const shows = withNewYearCovers(await getUpcomingShows(), newYearNight(new Date()));
   // Followed venues lead, then followed categories, date order inside each
   // group. A no-op when the reader has saved no preferences.
   const ordered = prioritizeListedShows(shows, prefs);
@@ -38,6 +42,7 @@ export async function HomeFeed({
     <main>
       <TopCategoryNav locale={locale} />
       <WhereToGo locale={locale} />
+      <NewYearPoster locale={locale} />
       <Mosaic items={mosaicEvents} locale={locale} promoted={promoted} />
       {/* The weekend tiles pick up where the mosaic left off: a reader who sees
           one poster in the mosaic and the same poster again beside the weekend
