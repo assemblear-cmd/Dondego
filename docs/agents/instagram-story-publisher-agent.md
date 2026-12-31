@@ -13,7 +13,7 @@ Primary goal: publish one event poster to Instagram Stories with event/date info
 - Do not publish the final Story without fresh user approval, unless the current user request explicitly says to publish or to complete the full posting flow.
 - Use the physical Android phone over ADB, not Instagram web, for Stories.
 - Follow the rules in [The story](../instagram-poster.md#the-story): the poster whole and untouched, the event's short address `dondego.cl/ig/<code>` below it, and the event's name and kind below it when the poster does not name the event.
-- Posting by hand also allows what the API does not: add Instagram's Link sticker with the event's address, over the printed one.
+- Posting by hand also allows what the API does not: add Instagram's Link sticker over the printed address. It links straight to the event's own page at the seller (`tickets:` in the poster's output), never to its DondeGO page.
 - Do not add `DondeGO`, `Agenda Santiago`, or any top branding unless the user explicitly asks.
 - Never put text over the poster. Words go on the blurred backdrop below it.
 - Verify the Story in the Instagram editor before publishing and verify the published Story after publishing.

@@ -52,6 +52,7 @@ async function main(): Promise<void> {
     const { label } = result;
     console.log(`story says: ${label ? `${label.title}, ${label.kind}` : 'nothing, the poster names the event'}`);
   }
+  if (result.sticker) console.log(`story link: ${result.sticker}`);
   if (result.posted?.length) console.log(`posted:     ${result.posted.join(', ')}`);
   for (const warning of result.warnings) console.log(`warning:    ${warning}`);
   if (result.caption) console.log(`\n--- caption ---\n${result.caption}\n---------------`);

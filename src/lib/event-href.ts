@@ -8,7 +8,8 @@ import { showDetailHref } from '@/lib/show-slug';
 // page here — poster, description, price, and the link out to the source — so
 // a reader who clicks a tile lands somewhere that tells them what the evening
 // is before deciding to leave for the ticketing site. Native events keep
-// their existing /events/<id> page.
+// their existing /events/<id> page. Readers who come from Instagram are the
+// exception, and go straight to the source: src/lib/data/instagramPosts.ts.
 
 // The scraped show's address carries its title; how it is built and read back
 // lives in src/lib/show-slug.ts.

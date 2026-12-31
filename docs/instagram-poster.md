@@ -10,7 +10,7 @@ Instagram API.
   poster run, plus a 22:40 UTC catch-up
 - Log table: `InstagramPost`
 - What a story shows: [The story](#the-story)
-- The way back to the site: `/ig`, see [From Instagram to the site](#from-instagram-to-the-site)
+- The way from Instagram to the event: `/ig`, see [From Instagram to the event](#from-instagram-to-the-event)
 
 ---
 
@@ -45,14 +45,49 @@ chat, an issue or a commit.
 `INSTAGRAM_SESSION_STATE`, from the browser poster this replaced, is no longer
 read and can be deleted.
 
-### 3. Renewing the token
+### 3. A story link that can be tapped
+
+Instagram's API publishes no link stickers, so without this step a story carries
+the event's address in the picture and nothing in it can be tapped.
+[Storrito](https://storrito.com) adds the sticker: it runs the Instagram app
+itself, signed in to the account.
+
+1. Create an account at <https://storrito.com> and connect `dondego_santiago`
+   with the *Storrito Connection*. The *Basic Connection* draws stickers that
+   cannot be tapped.
+2. Under *API Credentials* create a credential. The token is shown once; the base
+   URL is on the same screen.
+3. Add two repository secrets:
+
+| Secret | Value |
+|---|---|
+| `STORRITO_API_URL` | the base URL, `https://….storrito.com` |
+| `STORRITO_API_TOKEN` | the token |
+
+4. Run the workflow with the mode `rehearse`. It leaves a draft in the folder
+   *DondeGO* of Storrito's gallery, with the sticker on it, and posts nothing. A
+   rehearsal needs a channel post that is not on Instagram yet.
+
+What it costs and risks, as of December 2026:
+
+- about $0.60 a day: $0.50 for the connection and $0.10 for storage;
+- Storrito holds the account's password. Use one that opens nothing else, with
+  two-factor authentication on. Changing it cuts Storrito off;
+- automating the app is not something Instagram's terms allow. Storrito reports
+  no permanent bans, but does report security challenges;
+- the connection lapses every 3 to 6 months. The story then goes out with the
+  printed address, and the run fails so that GitHub mails the owner.
+
+Removing the two secrets turns it off. The feed post never goes through Storrito.
+
+### 4. Renewing the token
 
 **A token lasts 60 days.** When it runs out the workflow fails with
 `Instagram refused the access token`, and GitHub mails the owner. Generate a new
 one as in step 1 and update `INSTAGRAM_ACCESS_TOKEN`. Nothing else changes, and
 channel posts from the last 30 hours are still picked up.
 
-### 4. Trying it without posting
+### 5. Trying it without posting
 
 From the Actions tab, *Run workflow* with a mode:
 
@@ -85,7 +120,8 @@ Locally the same modes are `npm run instagram:post -- --rehearse` and
    [The story](#the-story).
 6. Commits the two JPEGs to the `instagram-media` branch, because the API takes
    a public URL rather than an upload.
-7. Publishes the feed post, then the story.
+7. Publishes the feed post, then the story: through Storrito with a link sticker
+   when that is set up, through the Instagram API otherwise.
 8. Writes one `InstagramPost` row naming the surfaces that landed.
 
 **Selection lives in the Telegram poster, not here.** That pipeline already
@@ -102,9 +138,14 @@ poster in a 1080×1920 story.
 pile up in the history. Its `vercel.json` turns deployments off for the branch.
 The repository has to be public for this to work.
 
-**A story carries no caption and no link sticker.** Meta's reference is explicit:
-"Publishing stickers (i.e., link, poll, location) is not supported". What a
-reader needs is therefore written in the picture.
+**The Instagram API takes no caption and no link sticker for a story.** Meta's
+reference is explicit: "Publishing stickers (i.e., link, poll, location) is not
+supported". What a reader needs is therefore written in the picture, unless
+[Storrito](#3-a-story-link-that-can-be-tapped) publishes it.
+
+**A story is never sent twice.** When Storrito says it did not post, the plain
+story goes out instead. When it does not answer, nobody knows, and nothing more
+is sent until someone has looked at the account.
 
 ---
 
@@ -114,8 +155,10 @@ Every story follows the same three rules, whoever or whatever makes it:
 
 1. **The poster is shown whole and untouched.** Words go on the blurred backdrop
    below it, never on it.
-2. **The event's address is always there**: `dondego.cl/ig/<code>`, under
-   "Entradas e info: link en la bio". The address opens the event's page.
+2. **The event's link is always there, and leads straight to its own page at the
+   seller**, not to its page on DondeGO. With Storrito, or by hand, it is
+   Instagram's link sticker. Otherwise it is the address `dondego.cl/ig/<code>`,
+   written under "Entradas e info: link en la bio".
 3. **A poster that does not name its event gets the name and the kind of event
    below it**: "El Cascanueces / Ballet".
 
@@ -146,17 +189,20 @@ the same on any machine.
 
 ---
 
-## From Instagram to the site
+## From Instagram to the event
+
+**Every link opens the event's own page at the seller**, never its page on
+DondeGO. Only an event that is sold on DondeGO itself opens here.
 
 Instagram makes no link in a caption clickable, so the way to an event is the one
 link in the profile:
 
 - **`/ig`** lists what the account posted in the last 30 days, in the account's
   own order, with events that are over below the rest. Each poster opens the
-  event's page on the site.
-- **`/ig/<code>`** is the short address a caption prints, for whoever types it.
-  The code is the last six characters of the event's id. One that names nothing
-  leads to `/ig`.
+  event at its seller.
+- **`/ig/<code>`** is the short address a caption prints, for whoever types it,
+  and goes to the same place. The code is the last six characters of the event's
+  id. One that names nothing leads to `/ig`.
 
 The profile's link is set once, by hand, in the app: *Edit profile → Links → Add
 external link*:
@@ -165,8 +211,8 @@ external link*:
 https://dondego.cl/ig?utm_source=instagram&utm_medium=social&utm_campaign=bio
 ```
 
-The tags are how Google Analytics tells these visits apart. A visit by a short
-address carries the same ones with `utm_campaign=post`.
+The tags are how Google Analytics tells these visits apart. A short address goes
+past the site without loading a page, so Analytics does not see those visits.
 
 ## When it breaks
 
@@ -181,5 +227,7 @@ The run log names the event, the surface and Instagram's own explanation. The
 | `The hosted picture is not publicly readable` | the repository was made private | host the pictures somewhere public (`src/lib/instagram/hosting.ts`) |
 | `feed failed: …` | Instagram refused the post; nothing was recorded | the next run tries the same event again |
 | `story failed: …` | the feed post is up, the story is not | run the workflow by hand with surface `story` |
+| `story has no link sticker: …` | Storrito could not post it, usually because Instagram signed it out; the plain story went out | connect the account again in Storrito |
+| `story may be up all the same` | Storrito did not answer | look at the account; if the story is missing, run the workflow with surface `story` |
 | `The poster could not be read` | `tools/poster-ocr` is not installed or crashed | the story went out with the name on it; see the *Install the poster reader* step |
 | `… was passed over` | the event's poster could not be downloaded | nothing, unless it happens to every event |
