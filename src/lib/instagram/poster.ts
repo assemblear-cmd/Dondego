@@ -12,6 +12,7 @@ import {
   type InstagramSurface,
 } from '@/lib/instagram/graph';
 import { hostImages, readHostingConfig } from '@/lib/instagram/hosting';
+import { postAddress } from '@/lib/instagram/link';
 import { downloadPoster } from '@/lib/instagram/media';
 import {
   MIRROR_WINDOW_HOURS,
@@ -21,7 +22,9 @@ import {
   type AccountPost,
   type MirrorRow,
 } from '@/lib/instagram/mirror';
-import { cleanDescription } from '@/lib/poster/event';
+import { readPosterText, saysWhatItIs } from '@/lib/instagram/poster-text';
+import { storyLabel, type StoryLabel } from '@/lib/instagram/story-label';
+import { cleanDescription, type PosterEvent } from '@/lib/poster/event';
 import { loadPosterEvent } from '@/lib/poster/source';
 
 // The Instagram half of the poster agent.
@@ -60,6 +63,8 @@ export type InstagramRunResult = {
     channelPostedAt: string;
   };
   caption?: string;
+  /** What the story says below a poster that does not name its event. */
+  label?: StoryLabel | null;
   /** Surfaces that actually landed. */
   posted?: InstagramSurface[];
   warnings: string[];
@@ -77,6 +82,7 @@ export type InstagramRunOptions = {
   config?: InstagramConfig;
   api?: InstagramApi;
   download?: (url: string) => Promise<Buffer>;
+  readText?: (poster: Buffer) => Promise<string[]>;
   host?: (files: { name: string; bytes: Buffer }[]) => Promise<string[]>;
 };
 
@@ -151,6 +157,26 @@ async function recordPostsOnAccount(
 }
 
 /**
+ * What the story has to say for the poster, or null when the poster says it.
+ *
+ * A poster that could not be read is taken for a silent one: a name written
+ * twice is a blemish, and a photograph nobody can place is a wasted story.
+ */
+async function labelFor(
+  event: PosterEvent,
+  poster: Buffer,
+  readText: (poster: Buffer) => Promise<string[]>,
+  warnings: string[]
+): Promise<StoryLabel | null> {
+  try {
+    if (saysWhatItIs(await readText(poster), event.title)) return null;
+  } catch (error) {
+    warnings.push(`The poster could not be read, so the story names the event: ${messageOf(error)}`);
+  }
+  return storyLabel(event);
+}
+
+/**
  * Publishes one event to Instagram, mirroring the Telegram channel.
  *
  * The feed post goes first and the first failure stops the run. If it was the
@@ -164,6 +190,7 @@ export async function runInstagramPoster(
   const mode = options.mode ?? 'publish';
   const surfaces = options.surfaces ?? ALL_SURFACES;
   const download = options.download ?? downloadPoster;
+  const readText = options.readText ?? readPosterText;
   const warnings: string[] = [];
 
   // The account comes first, so a dead token is reported on the next run
@@ -208,13 +235,17 @@ export async function runInstagramPoster(
     if (!event) continue;
 
     let files: { name: string; bytes: Buffer }[];
+    let label: StoryLabel | null = null;
     try {
       if (!event.imageUrl) throw new Error('the event has no poster');
       const poster = await download(event.imageUrl);
+      if (surfaces.includes('story')) label = await labelFor(event, poster, readText, warnings);
       files = await Promise.all(
         surfaces.map(async (surface) => ({
           name: `${surface}.jpg`,
-          bytes: await (surface === 'feed' ? feedImage(poster) : storyImage(poster)),
+          bytes: await (surface === 'feed'
+            ? feedImage(poster)
+            : storyImage(poster, { address: postAddress(event.id), label })),
         }))
       );
     } catch (error) {
@@ -238,6 +269,7 @@ export async function runInstagramPoster(
         channelPostedAt: target.postedAt.toISOString(),
       },
       caption,
+      label,
       warnings,
     };
     if (!account) return { status: 'dry-run', ...picked, failed: false };

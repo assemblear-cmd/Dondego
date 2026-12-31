@@ -9,6 +9,7 @@ Instagram API.
 - Trigger: `.github/workflows/instagram-poster.yml` — after every Telegram
   poster run, plus a 22:40 UTC catch-up
 - Log table: `InstagramPost`
+- What a story shows: [The story](#the-story)
 - The way back to the site: `/ig`, see [From Instagram to the site](#from-instagram-to-the-site)
 
 ---
@@ -79,8 +80,9 @@ Locally the same modes are `npm run instagram:post -- --rehearse` and
 4. Picks the newest channel post that has not been mirrored and has not already
    started. Nothing to carry over is a normal outcome and exits cleanly.
 5. Downloads the event's own poster and fits it, whole and with nothing drawn on
-   it, into the shapes Instagram accepts. The story gets the line "Entradas:
-   link en la bio" on the backdrop below the poster.
+   it, into the shapes Instagram accepts. The story also gets the event's
+   address and, when the poster does not say it, its name: see
+   [The story](#the-story).
 6. Commits the two JPEGs to the `instagram-media` branch, because the API takes
    a public URL rather than an upload.
 7. Publishes the feed post, then the story.
@@ -100,8 +102,47 @@ poster in a 1080×1920 story.
 pile up in the history. Its `vercel.json` turns deployments off for the branch.
 The repository has to be public for this to work.
 
-**A story carries no caption and no link.** The API offers neither; the text,
-the event's address and the hashtags are in the feed post.
+**A story carries no caption and no link sticker.** Meta's reference is explicit:
+"Publishing stickers (i.e., link, poll, location) is not supported". What a
+reader needs is therefore written in the picture.
+
+---
+
+## The story
+
+Every story follows the same three rules, whoever or whatever makes it:
+
+1. **The poster is shown whole and untouched.** Words go on the blurred backdrop
+   below it, never on it.
+2. **The event's address is always there**: `dondego.cl/ig/<code>`, under
+   "Entradas e info: link en la bio". The address opens the event's page.
+3. **A poster that does not name its event gets the name and the kind of event
+   below it**: "El Cascanueces / Ballet".
+
+Whether a poster names its event is decided by reading it
+(`src/lib/instagram/poster-text.ts`). Having some text is not enough: Teatro a
+Mil prints "Enero 2027" and its own name on the photograph of every play. A
+poster passes when most of the title's own words are on it, or when it carries so
+much text that it was plainly designed to be read. On 123 posters from the site
+this missed none of the 42 that needed a name and wrote 3 names that were
+already there or nearly so. A poster that cannot be read gets the name: twice is
+better than never.
+
+The kind is the source's own genre when it is a stage form ("Ópera", "Ballet",
+"Danza", "Musical", "Circo"…) and the site's category otherwise
+(`src/lib/instagram/story-label.ts`). An event filed wrongly on the site is
+therefore called wrongly in its story too.
+
+The reader is PaddleOCR on the ONNX runtime. It lives in `tools/poster-ocr` with
+its own lockfile, because it weighs 300 MB and only this workflow uses it. To
+have it locally:
+
+```bash
+npm ci --ignore-scripts --prefix tools/poster-ocr
+```
+
+The words are set in PT Serif Bold from `src/lib/instagram/fonts`, so they look
+the same on any machine.
 
 ---
 
@@ -127,10 +168,6 @@ https://dondego.cl/ig?utm_source=instagram&utm_medium=social&utm_campaign=bio
 The tags are how Google Analytics tells these visits apart. A visit by a short
 address carries the same ones with `utm_campaign=post`.
 
-The words of the story's line are outlines, not text
-(`src/lib/instagram/story-line.ts`), so changing them means converting the new
-line to paths.
-
 ## When it breaks
 
 The run log names the event, the surface and Instagram's own explanation. The
@@ -144,4 +181,5 @@ The run log names the event, the surface and Instagram's own explanation. The
 | `The hosted picture is not publicly readable` | the repository was made private | host the pictures somewhere public (`src/lib/instagram/hosting.ts`) |
 | `feed failed: …` | Instagram refused the post; nothing was recorded | the next run tries the same event again |
 | `story failed: …` | the feed post is up, the story is not | run the workflow by hand with surface `story` |
+| `The poster could not be read` | `tools/poster-ocr` is not installed or crashed | the story went out with the name on it; see the *Install the poster reader* step |
 | `… was passed over` | the event's poster could not be downloaded | nothing, unless it happens to every event |

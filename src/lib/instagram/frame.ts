@@ -1,14 +1,18 @@
-import sharp from 'sharp';
+import { join } from 'node:path';
 
-import { STORY_LINE_BOX, STORY_LINE_PATH } from '@/lib/instagram/story-line';
+import sharp, { type OverlayOptions } from 'sharp';
+
+import type { StoryLabel } from '@/lib/instagram/story-label';
+import { truncate } from '@/lib/poster/event';
 
 // Fitting an event's own poster into the shapes Instagram accepts.
 //
 // The poster is what gets posted: whole, with nothing drawn on it. A story also
-// says where the tickets are, on the backdrop below the poster. Instagram
-// only takes JPEG, and a feed picture only between 4:5 and 1.91:1, so a poster
-// outside that range sits on a blurred copy of itself instead of being cropped
-// — a poster is mostly type, and cropping cuts the name off the event.
+// gives the event's address, and its name when the poster does not, on the
+// backdrop below the poster. Instagram only takes JPEG, and a feed picture only
+// between 4:5 and 1.91:1, so a poster outside that range sits on a blurred copy
+// of itself instead of being cropped — a poster is mostly type, and cropping
+// cuts the name off the event.
 
 const FEED_MIN_RATIO = 4 / 5;
 const FEED_MAX_RATIO = 1.91;
@@ -19,12 +23,16 @@ const FEED_MAX_HEIGHT = 1800;
 
 const STORY = { width: 1080, height: 1920 };
 /**
- * The tallest a poster may stand in a story: a 4:5 one keeps the full width,
- * and what is left holds the line clear of the bars Instagram lays over the
- * top and the bottom of the screen.
+ * The part of a story's screen that Instagram leaves alone. Above it are the
+ * progress bar and the account's name; below it, on a long phone, the reply
+ * field.
  */
-const STORY_ART_MAX_HEIGHT = 1400;
-const STORY_LINE = { width: 760, height: 120, gap: 40, textWidth: 620 };
+const STORY_SAFE = { top: 160, bottom: 1740 };
+const STORY_GAP = 44;
+/** The widest a line of text may run. */
+const STORY_TEXT_WIDTH = 920;
+const STORY_TITLE = { sizes: [84, 72, 62, 54], maxHeight: 250, maxChars: 110 };
+const STORY_KIND_SIZE = 46;
 
 type Size = { width: number; height: number };
 
@@ -70,39 +78,111 @@ export async function feedImage(poster: Buffer): Promise<Buffer> {
   );
 }
 
-/** The line on a dark pill, so that it reads on a pale poster's backdrop too. */
-function storyLine(): Buffer {
-  const { width, height, textWidth } = STORY_LINE;
-  const scale = textWidth / STORY_LINE_BOX.width;
-  const x = (width - textWidth) / 2 - STORY_LINE_BOX.x * scale;
-  const y = (height - STORY_LINE_BOX.height * scale) / 2 - STORY_LINE_BOX.y * scale;
-  return Buffer.from(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">` +
-      `<rect width="${width}" height="${height}" rx="${height / 2}" fill="#000" fill-opacity="0.6"/>` +
-      `<path transform="translate(${x} ${y}) scale(${scale})" fill="#fff" d="${STORY_LINE_PATH}"/>` +
-      '</svg>'
-  );
+type Picture = { data: Buffer; width: number; height: number };
+
+/**
+ * Set in the site's own title face, from the file beside this one: the story is
+ * drawn on a GitHub runner, where the fonts are whatever is installed.
+ */
+const FONT_FILE = join(process.cwd(), 'src/lib/instagram/fonts/PTSerif-Bold.ttf');
+
+async function setText(text: string, size: number, opacity = 1): Promise<Picture> {
+  // The text goes into markup, and a title comes from somebody else's page.
+  const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const { data, info } = await sharp({
+    text: {
+      text: `<span foreground="white" alpha="${Math.round(opacity * 100)}%">${escaped}</span>`,
+      font: `PT Serif Bold ${size}`,
+      fontfile: FONT_FILE,
+      width: STORY_TEXT_WIDTH,
+      align: 'centre',
+      // One point is one pixel.
+      dpi: 72,
+      rgba: true,
+    },
+  })
+    .png()
+    .toBuffer({ resolveWithObject: true });
+  return { data, width: info.width, height: info.height };
 }
 
-export async function storyImage(poster: Buffer): Promise<Buffer> {
+/** The title as large as it goes without taking the screen from the poster. */
+async function setTitle(title: string): Promise<Picture> {
+  const text = truncate(title, STORY_TITLE.maxChars);
+  let set: Picture | null = null;
+  for (const size of STORY_TITLE.sizes) {
+    set = await setText(text, size);
+    if (set.height <= STORY_TITLE.maxHeight) break;
+  }
+  return set as Picture;
+}
+
+/** The address on a dark pill, so that it reads on a pale poster's backdrop too. */
+async function addressPill(address: string): Promise<Picture> {
+  const [lead, line] = await Promise.all([
+    setText('Entradas e info: link en la bio', 34, 0.85),
+    setText(address, 56),
+  ]);
+  const width = Math.max(lead.width, line.width) + 120;
+  const height = 150;
+  const pill = Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">` +
+      `<rect width="${width}" height="${height}" rx="44" fill="#000" fill-opacity="0.6"/></svg>`
+  );
+  const data = await sharp(pill)
+    .composite([
+      { input: lead.data, left: Math.round((width - lead.width) / 2), top: 26 },
+      { input: line.data, left: Math.round((width - line.width) / 2), top: 76 },
+    ])
+    .png()
+    .toBuffer();
+  return { data, width, height };
+}
+
+export type StoryText = {
+  /** The event's short address, "dondego.cl/ig/7kdo0w". */
+  address: string;
+  /** Set when the poster does not name its event. */
+  label?: StoryLabel | null;
+};
+
+export async function storyImage(poster: Buffer, { address, label }: StoryText): Promise<Buffer> {
   const { data } = await decode(poster);
+
+  // Everything below the poster, each with the space above it.
+  const below: [number, Picture][] = [];
+  if (label) {
+    below.push([STORY_GAP, await setTitle(label.title)]);
+    below.push([32, await setText(label.kind, STORY_KIND_SIZE, 0.85)]);
+  }
+  below.push([STORY_GAP, await addressPill(address)]);
+  const belowHeight = below.reduce((sum, [gap, { height }]) => sum + gap + height, 0);
+
+  // The poster takes what is left, and gives up size rather than an edge.
   const { data: art, info } = await sharp(data)
-    .resize({ width: STORY.width, height: STORY_ART_MAX_HEIGHT, fit: 'inside' })
+    .resize({
+      width: STORY.width,
+      height: STORY_SAFE.bottom - STORY_SAFE.top - belowHeight,
+      fit: 'inside',
+    })
     .toBuffer({ resolveWithObject: true });
-  // The poster and the line are centred together, as one block.
-  const top = Math.round((STORY.height - info.height - STORY_LINE.gap - STORY_LINE.height) / 2);
+
+  // The poster and its words are centred together, as one block.
+  const blockHeight = info.height + belowHeight;
+  let top = Math.round((STORY_SAFE.top + STORY_SAFE.bottom - blockHeight) / 2);
+  const centred = (picture: { width: number }) => Math.round((STORY.width - picture.width) / 2);
+  const layers: OverlayOptions[] = [{ input: art, left: centred(info), top }];
+  top += info.height;
+  for (const [gap, picture] of below) {
+    layers.push({ input: picture.data, left: centred(picture), top: top + gap });
+    top += gap + picture.height;
+  }
+
   return sharp(data)
     .resize({ ...STORY, fit: 'cover' })
     .blur(40)
-    .modulate({ brightness: 0.55 })
-    .composite([
-      { input: art, left: Math.round((STORY.width - info.width) / 2), top },
-      {
-        input: storyLine(),
-        left: (STORY.width - STORY_LINE.width) / 2,
-        top: top + info.height + STORY_LINE.gap,
-      },
-    ])
+    .modulate({ brightness: 0.45 })
+    .composite(layers)
     .jpeg({ quality: 92, chromaSubsampling: '4:4:4' })
     .toBuffer();
 }

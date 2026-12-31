@@ -1,6 +1,6 @@
 # Instagram Story Publisher Agent
 
-Last updated: 2026-07-09
+Last updated: 2026-12-31
 
 ## Mission
 
@@ -12,9 +12,10 @@ Primary goal: publish one event poster to Instagram Stories with event/date info
 
 - Do not publish the final Story without fresh user approval, unless the current user request explicitly says to publish or to complete the full posting flow.
 - Use the physical Android phone over ADB, not Instagram web, for Stories.
-- Keep the event URL out of the image itself. The link belongs only in the Instagram Link sticker.
+- Follow the rules in [The story](../instagram-poster.md#the-story): the poster whole and untouched, the event's short address `dondego.cl/ig/<code>` below it, and the event's name and kind below it when the poster does not name the event.
+- Posting by hand also allows what the API does not: add Instagram's Link sticker with the event's address, over the printed one.
 - Do not add `DondeGO`, `Agenda Santiago`, or any top branding unless the user explicitly asks.
-- Put event/date/venue text directly over the poster. Avoid boxed UI, visible link blocks, or framed cards.
+- Never put text over the poster. Words go on the blurred backdrop below it.
 - Verify the Story in the Instagram editor before publishing and verify the published Story after publishing.
 - Keep screenshots in `/tmp/` for quick inspection during the run.
 
@@ -88,54 +89,12 @@ Output:
 /tmp/dondego-story-<event-slug>.jpg
 ```
 
-Design rules from the successful 2026-07-09 run:
+Do not compose the picture by hand. The poster draws the same one for every
+story, and a dry run leaves it in a folder without publishing anything:
 
-- full-bleed poster background;
-- no top `DondeGO` or `Agenda Santiago`;
-- no visible `link de evento` block;
-- no visible URL text on the image;
-- event info is text over the poster, without a card/frame;
-- text can use shadow/outline for readability;
-- keep important event title/date away from Instagram bottom controls.
-
-Recommended content:
-
-```text
-<LOCAL DATE> · <LOCAL TIME>
-<EVENT TITLE>
-<short category/description if useful>
-<venue>
-```
-
-Successful example:
-
-```text
-16 JUL · 19:00
-PATA DE CABRA
-Festival internacional de magia
-Teatro Municipal de Las Condes
-```
-
-## Build Story Image
-
-Use Pillow to compose the image. Prefer a full-bleed crop that keeps the important poster text visible. Apply only subtle top/bottom fades if needed for readability; avoid card-like blocks.
-
-Successful output from last run:
-
-```text
-/tmp/dondego-story-pata-de-cabra.jpg
-```
-
-Successful source image:
-
-```text
-https://www.tmlascondes.cl/wp-content/uploads/2026/06/WEB_PATA-DE-CABRA_DEST-1.jpg
-```
-
-Successful event URL:
-
-```text
-https://sertex.stonline.cl/tmlc/tmlcFrontOffice/Venta/Funciones?vprId=30782
+```bash
+npm ci --ignore-scripts --prefix tools/poster-ocr
+npm run instagram:post -- --dry-run --story-only --out=/tmp/dondego-story
 ```
 
 ## Push Image To Phone

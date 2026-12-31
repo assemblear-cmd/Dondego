@@ -68,6 +68,7 @@ beforeEach(async () => {
     config: { username: 'dondego_santiago', accessToken: 'TOKEN_EXAMPLE' },
     api: api as unknown as InstagramApi,
     download: vi.fn(async () => poster),
+    readText: vi.fn(async () => []),
     host: vi.fn(async (files: { name: string }[]) => files.map(({ name }) => `https://host.test/${name}`)),
   };
 });
@@ -178,6 +179,30 @@ describe('runInstagramPoster', () => {
     expect(api.prepare).toHaveBeenCalledTimes(2);
     expect(api.publish).not.toHaveBeenCalled();
     expect(db.instagramPost.create).not.toHaveBeenCalled();
+  });
+
+  it('has the story name an event its poster does not, and leaves the others alone', async () => {
+    expect((await runInstagramPoster(options)).label).toEqual({
+      title: 'Evento new',
+      kind: 'Concierto',
+    });
+
+    options.readText = async () => ['EVENTO', 'NEW', 'viernes 21 · 21:15'];
+    expect((await runInstagramPoster(options)).label).toBeNull();
+  });
+
+  it('names the event when the poster cannot be read, and still publishes', async () => {
+    options.readText = async () => {
+      throw new Error('not installed');
+    };
+    const result = await runInstagramPoster(options);
+    expect(result).toMatchObject({ status: 'posted', failed: false, label: { title: 'Evento new' } });
+    expect(result.warnings[0]).toContain('not installed');
+  });
+
+  it('does not read the poster when there is no story to make', async () => {
+    await runInstagramPoster({ ...options, surfaces: ['feed'] });
+    expect(options.readText).not.toHaveBeenCalled();
   });
 
   it('touches neither the account nor the hosting on a dry run', async () => {
