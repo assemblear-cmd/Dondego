@@ -91,7 +91,10 @@ async function setText(text: string, size: number, opacity = 1): Promise<Picture
   const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const { data, info } = await sharp({
     text: {
-      text: `<span foreground="white" alpha="${Math.round(opacity * 100)}%">${escaped}</span>`,
+      // No ligatures: the address is copied by eye, and "fi" has to be two letters.
+      text:
+        `<span foreground="white" alpha="${Math.round(opacity * 100)}%" font_features="liga=0">` +
+        `${escaped}</span>`,
       font: `PT Serif Bold ${size}`,
       fontfile: FONT_FILE,
       width: STORY_TEXT_WIDTH,
