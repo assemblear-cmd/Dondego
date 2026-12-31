@@ -1,11 +1,15 @@
 import { prisma } from '@/lib/prisma';
-import { isShowOver } from '@/lib/data/showQuery';
+import { hasDirectLink, isShowOver } from '@/lib/data/showQuery';
 import { eventDetailHref, showDetailHref } from '@/lib/event-href';
 import { isPubliclyVisible } from '@/lib/mobile/events';
 import { renderableCoverImage } from '@/lib/cover-image';
 
-// What the Instagram account has posted, as pages of this site: the list behind
-// /ig, and the event behind each short address a caption carries.
+// What the Instagram account has posted, and where each event is to be had: the
+// list behind /ig, and the event behind each short address a caption carries.
+//
+// These lead straight to the seller, unlike every other listing on the site
+// (src/lib/event-href.ts). The reader has already seen the poster and what the
+// evening is, on Instagram; a page here would only say it again.
 //
 // Neither read is cached. The visitor who matters most is the one who saw a
 // post a minute ago, and a cached list is served stale to exactly that person,
@@ -17,6 +21,7 @@ const LIST_LIMIT = 60;
 
 export type PostedEvent = {
   id: string;
+  /** The event's own page at the seller, or here when that is where it sells. */
   href: string;
   /** As the post spelled it, which is what the reader is looking for. */
   title: string;
@@ -31,9 +36,16 @@ type PostRef = { source: string; sourceId: string };
 
 const keyOf = ({ source, sourceId }: PostRef) => `${source}:${sourceId}`;
 
+/** The seller's page for a listing, or its page here when there is no such link. */
+function listingHref(show: { id: string; title: string; sourceUrl: string | null }): string {
+  const url = show.sourceUrl?.trim() ?? '';
+  // Written out by URL, because it goes into a header, which takes only ASCII.
+  return hasDirectLink(show) && /^https?:/i.test(url) ? new URL(url).href : showDetailHref(show);
+}
+
 /**
- * The pages those events have here, by `keyOf`. An event is missing when it has
- * no page to open: its row is gone, or it was withdrawn before it took place.
+ * Those events, by `keyOf`. One is missing when it leads nowhere: its row is
+ * gone, or it was withdrawn before it took place.
  */
 async function loadPages(refs: PostRef[], now: Date): Promise<Map<string, PostedEvent>> {
   const idsFrom = (source: string) =>
@@ -41,7 +53,15 @@ async function loadPages(refs: PostRef[], now: Date): Promise<Map<string, Posted
   const [shows, events] = await Promise.all([
     prisma.show.findMany({
       where: { id: { in: idsFrom('show') } },
-      select: { id: true, title: true, imageUrl: true, startsAt: true, endsAt: true, isActive: true },
+      select: {
+        id: true,
+        title: true,
+        imageUrl: true,
+        sourceUrl: true,
+        startsAt: true,
+        endsAt: true,
+        isActive: true,
+      },
     }),
     prisma.event.findMany({
       where: { id: { in: idsFrom('event') } },
@@ -58,12 +78,12 @@ async function loadPages(refs: PostRef[], now: Date): Promise<Map<string, Posted
   ]);
 
   const pages = new Map<string, PostedEvent>();
-  for (const { isActive, ...show } of shows) {
+  for (const { isActive, sourceUrl, ...show } of shows) {
     const over = isShowOver(show, now);
     if (!isActive && !over) continue;
     pages.set(`show:${show.id}`, {
       ...show,
-      href: showDetailHref(show),
+      href: listingHref({ ...show, sourceUrl }),
       imageUrl: renderableCoverImage(show.imageUrl),
       over,
     });
@@ -105,7 +125,7 @@ export async function getInstagramPosts(now: Date = new Date()): Promise<PostedE
 }
 
 /**
- * The page a short address leads to, or null when it leads nowhere.
+ * Where a short address leads, or null when it leads nowhere.
  *
  * Looked up among the channel's posts and not the account's: every event goes
  * out on the channel first, so the address already works in the moments between

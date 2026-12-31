@@ -10,7 +10,7 @@ Instagram API.
   poster run, plus a 22:40 UTC catch-up
 - Log table: `InstagramPost`
 - What a story shows: [The story](#the-story)
-- The way back to the site: `/ig`, see [From Instagram to the site](#from-instagram-to-the-site)
+- The way from Instagram to the event: `/ig`, see [From Instagram to the event](#from-instagram-to-the-event)
 
 ---
 
@@ -115,7 +115,8 @@ Every story follows the same three rules, whoever or whatever makes it:
 1. **The poster is shown whole and untouched.** Words go on the blurred backdrop
    below it, never on it.
 2. **The event's address is always there**: `dondego.cl/ig/<code>`, under
-   "Entradas e info: link en la bio". The address opens the event's page.
+   "Entradas e info: link en la bio". The address opens the event's own page at
+   the seller, not its page on DondeGO.
 3. **A poster that does not name its event gets the name and the kind of event
    below it**: "El Cascanueces / Ballet".
 
@@ -146,17 +147,20 @@ the same on any machine.
 
 ---
 
-## From Instagram to the site
+## From Instagram to the event
+
+**Every link opens the event's own page at the seller**, never its page on
+DondeGO. Only an event that is sold on DondeGO itself opens here.
 
 Instagram makes no link in a caption clickable, so the way to an event is the one
 link in the profile:
 
 - **`/ig`** lists what the account posted in the last 30 days, in the account's
   own order, with events that are over below the rest. Each poster opens the
-  event's page on the site.
-- **`/ig/<code>`** is the short address a caption prints, for whoever types it.
-  The code is the last six characters of the event's id. One that names nothing
-  leads to `/ig`.
+  event at its seller.
+- **`/ig/<code>`** is the short address a caption prints, for whoever types it,
+  and goes to the same place. The code is the last six characters of the event's
+  id. One that names nothing leads to `/ig`.
 
 The profile's link is set once, by hand, in the app: *Edit profile → Links → Add
 external link*:
@@ -165,8 +169,8 @@ external link*:
 https://dondego.cl/ig?utm_source=instagram&utm_medium=social&utm_campaign=bio
 ```
 
-The tags are how Google Analytics tells these visits apart. A visit by a short
-address carries the same ones with `utm_campaign=post`.
+The tags are how Google Analytics tells these visits apart. A short address goes
+past the site without loading a page, so Analytics does not see those visits.
 
 ## When it breaks
 

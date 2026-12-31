@@ -11,7 +11,7 @@ import { getInstagramPosts, type PostedEvent } from '@/lib/data/instagramPosts';
 // Instagram allows no link under a post, so a reader who wants the event goes
 // to the profile and taps the one link there is. This page has to answer them
 // at a glance: the posters they have just seen, in the order the account has
-// them, each opening that event's page. What is over drops below the rest.
+// them, each opening that event at its seller. What is over drops below the rest.
 
 // Never kept: see src/lib/data/instagramPosts.ts.
 export const dynamic = 'force-dynamic';
@@ -35,6 +35,7 @@ function PosterGrid({ posts, locale, now }: { posts: PostedEvent[]; locale: Loca
         <Tile
           key={post.id}
           href={post.href}
+          external={!post.href.startsWith('/')}
           title={post.title}
           imageUrl={post.imageUrl}
           seed={post.id}

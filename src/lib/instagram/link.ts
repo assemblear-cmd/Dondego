@@ -1,11 +1,12 @@
 import { siteUrl } from '@/lib/seo';
 
-// The way from Instagram to an event's page on the site.
+// The way from Instagram to an event.
 //
 // Instagram makes no link in a caption clickable, and its API offers no link
 // sticker for a story. What it does give is one link in the profile. So that
 // link leads to /ig, which lists what the account has posted, and every caption
 // also carries the event's own short address for whoever would rather type it.
+// Both open the event at its seller; the site only passes the reader on.
 //
 // Kept free of Prisma: the caption is built from here as well as the pages.
 
@@ -13,8 +14,9 @@ import { siteUrl } from '@/lib/seo';
 export const INSTAGRAM_PATH = '/ig';
 
 /**
- * How a visit by a short address is counted. The profile's link carries the
- * same tags with `utm_campaign=bio`; see docs/instagram-poster.md.
+ * How a visit by a short address is counted when it ends on this site. The
+ * profile's link carries the same tags with `utm_campaign=bio`; see
+ * docs/instagram-poster.md.
  */
 export const CAPTION_CAMPAIGN = 'utm_source=instagram&utm_medium=social&utm_campaign=post';
 
