@@ -2,14 +2,15 @@ import { join } from 'node:path';
 
 import sharp, { type OverlayOptions } from 'sharp';
 
+import { STICKER_HEIGHT } from '@/lib/instagram/storrito';
 import type { StoryLabel } from '@/lib/instagram/story-label';
 import { truncate } from '@/lib/poster/event';
 
 // Fitting an event's own poster into the shapes Instagram accepts.
 //
 // The poster is what gets posted: whole, with nothing drawn on it. A story also
-// gives the event's address, and its name when the poster does not, on the
-// backdrop below the poster. Instagram only takes JPEG, and a feed picture only
+// gives the event's address or leaves room for a link sticker, and names the
+// event when the poster does not, on the backdrop below the poster. Instagram only takes JPEG, and a feed picture only
 // between 4:5 and 1.91:1, so a poster outside that range sits on a blurred copy
 // of itself instead of being cropped — a poster is mostly type, and cropping
 // cuts the name off the event.
@@ -28,6 +29,8 @@ const STORY = { width: 1080, height: 1920 };
  * field.
  */
 const STORY_SAFE = { top: 160, bottom: 1740 };
+/** Higher for a link sticker, which has to be tapped and not only read. */
+const STICKER_BOTTOM = 1620;
 const STORY_GAP = 44;
 /** The widest a line of text may run. */
 const STORY_TEXT_WIDTH = 920;
@@ -143,14 +146,27 @@ async function addressPill(address: string): Promise<Picture> {
 }
 
 export type StoryText = {
-  /** The event's short address, "dondego.cl/ig/7kdo0w". */
-  address: string;
+  /**
+   * The event's short address, "dondego.cl/ig/7kdo0w", or null to leave its
+   * place empty for a link sticker.
+   */
+  address: string | null;
   /** Set when the poster does not name its event. */
   label?: StoryLabel | null;
 };
 
-export async function storyImage(poster: Buffer, { address, label }: StoryText): Promise<Buffer> {
+export type StoryPicture = {
+  image: Buffer;
+  /** Where the address stands or the sticker goes, in pixels from the top. */
+  linkTop: number;
+};
+
+export async function storyImage(
+  poster: Buffer,
+  { address, label }: StoryText
+): Promise<StoryPicture> {
   const { data } = await decode(poster);
+  const bottom = address ? STORY_SAFE.bottom : STICKER_BOTTOM;
 
   // Everything below the poster, each with the space above it.
   const below: [number, Picture][] = [];
@@ -158,21 +174,25 @@ export async function storyImage(poster: Buffer, { address, label }: StoryText):
     below.push([STORY_GAP, await setTitle(label.title)]);
     below.push([32, await setText(label.kind, STORY_KIND_SIZE, 0.85)]);
   }
-  below.push([STORY_GAP, await addressPill(address)]);
-  const belowHeight = below.reduce((sum, [gap, { height }]) => sum + gap + height, 0);
+  if (address) below.push([STORY_GAP, await addressPill(address)]);
+  const belowHeight = below.reduce(
+    (sum, [gap, { height }]) => sum + gap + height,
+    address ? 0 : STORY_GAP + STICKER_HEIGHT
+  );
 
   // The poster takes what is left, and gives up size rather than an edge.
   const { data: art, info } = await sharp(data)
     .resize({
       width: STORY.width,
-      height: STORY_SAFE.bottom - STORY_SAFE.top - belowHeight,
+      height: bottom - STORY_SAFE.top - belowHeight,
       fit: 'inside',
     })
     .toBuffer({ resolveWithObject: true });
 
   // The poster and its words are centred together, as one block.
   const blockHeight = info.height + belowHeight;
-  let top = Math.round((STORY_SAFE.top + STORY_SAFE.bottom - blockHeight) / 2);
+  let top = Math.round((STORY_SAFE.top + bottom - blockHeight) / 2);
+  const linkTop = top + blockHeight - (address ? below[below.length - 1][1].height : STICKER_HEIGHT);
   const centred = (picture: { width: number }) => Math.round((STORY.width - picture.width) / 2);
   const layers: OverlayOptions[] = [{ input: art, left: centred(info), top }];
   top += info.height;
@@ -181,11 +201,12 @@ export async function storyImage(poster: Buffer, { address, label }: StoryText):
     top += gap + picture.height;
   }
 
-  return sharp(data)
+  const image = await sharp(data)
     .resize({ ...STORY, fit: 'cover' })
     .blur(40)
     .modulate({ brightness: 0.45 })
     .composite(layers)
     .jpeg({ quality: 92, chromaSubsampling: '4:4:4' })
     .toBuffer();
+  return { image, linkTop };
 }

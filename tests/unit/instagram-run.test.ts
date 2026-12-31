@@ -13,6 +13,7 @@ vi.mock('@/lib/prisma', () => ({ prisma: db }));
 vi.mock('@/lib/poster/source', () => ({ loadPosterEvent }));
 
 import { runInstagramPoster, type InstagramRunOptions } from '@/lib/instagram/poster';
+import { StorritoError } from '@/lib/instagram/storrito';
 
 const NOW = new Date('2026-08-20T16:00:00Z');
 
@@ -203,6 +204,71 @@ describe('runInstagramPoster', () => {
   it('does not read the poster when there is no story to make', async () => {
     await runInstagramPoster({ ...options, surfaces: ['feed'] });
     expect(options.readText).not.toHaveBeenCalled();
+  });
+
+  describe('with Storrito set up', () => {
+    const publish = vi.fn();
+    const draft = vi.fn();
+    beforeEach(() => {
+      publish.mockResolvedValue([]);
+      draft.mockResolvedValue([]);
+      options.storrito = { publish, draft };
+    });
+
+    it('sends the story there, linked straight to the seller', async () => {
+      const result = await runInstagramPoster(options);
+      expect(result).toMatchObject({
+        status: 'posted',
+        posted: ['feed', 'story'],
+        sticker: 'https://example.test/events/new',
+        failed: false,
+      });
+      expect(publish).toHaveBeenCalledWith('dondego_santiago', {
+        imageUrl: 'https://host.test/story-link.jpg',
+        link: { url: 'https://example.test/events/new', text: 'Entradas e información' },
+        linkTop: expect.any(Number),
+      });
+      expect(api.publish.mock.calls).toEqual([['17', 'container-feed']]);
+      expect(db.instagramPost.create.mock.calls[0][0].data.surfaces).toEqual(['feed', 'story']);
+    });
+
+    it('sends the plain story when Storrito did not post, and says the run failed', async () => {
+      publish.mockRejectedValue(new StorritoError('signed out'));
+      const result = await runInstagramPoster(options);
+      expect(result).toMatchObject({ posted: ['feed', 'story'], sticker: null, failed: true });
+      expect(result.warnings[0]).toContain('signed out');
+      expect(api.prepare).toHaveBeenLastCalledWith(
+        '17',
+        'story',
+        expect.objectContaining({ imageUrl: 'https://host.test/story.jpg' })
+      );
+    });
+
+    it('does not send it twice when nobody knows whether it went up', async () => {
+      publish.mockRejectedValue(new StorritoError('no answer', true));
+      const result = await runInstagramPoster(options);
+      expect(result).toMatchObject({ posted: ['feed'], failed: true });
+      expect(result.warnings.join()).toContain('check the account');
+      expect(api.publish.mock.calls).toEqual([['17', 'container-feed']]);
+    });
+
+    it('only leaves a draft on a rehearsal', async () => {
+      const result = await runInstagramPoster({ ...options, mode: 'rehearse' });
+      expect(result).toMatchObject({ status: 'rehearsed', failed: false });
+      expect(draft).toHaveBeenCalledTimes(1);
+      expect(publish).not.toHaveBeenCalled();
+    });
+
+    it('sends the plain story when the event has no link', async () => {
+      loadPosterEvent.mockImplementation(async (_source: string, id: string) =>
+        event(id, { ticketUrl: '' })
+      );
+      expect(await runInstagramPoster(options)).toMatchObject({
+        posted: ['feed', 'story'],
+        failed: false,
+      });
+      expect(publish).not.toHaveBeenCalled();
+    });
   });
 
   it('touches neither the account nor the hosting on a dry run', async () => {

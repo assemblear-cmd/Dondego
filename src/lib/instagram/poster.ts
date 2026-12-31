@@ -23,8 +23,15 @@ import {
   type MirrorRow,
 } from '@/lib/instagram/mirror';
 import { readPosterText, saysWhatItIs } from '@/lib/instagram/poster-text';
+import {
+  StorritoError,
+  createStorrito,
+  readStorritoConfig,
+  type LinkedStory,
+  type Storrito,
+} from '@/lib/instagram/storrito';
 import { storyLabel, type StoryLabel } from '@/lib/instagram/story-label';
-import { cleanDescription, type PosterEvent } from '@/lib/poster/event';
+import { cleanDescription, ticketLabel, type PosterEvent } from '@/lib/poster/event';
 import { loadPosterEvent } from '@/lib/poster/source';
 
 // The Instagram half of the poster agent.
@@ -65,6 +72,8 @@ export type InstagramRunResult = {
   caption?: string;
   /** What the story says below a poster that does not name its event. */
   label?: StoryLabel | null;
+  /** Where the story's link sticker leads, when the story has one. */
+  sticker?: string | null;
   /** Surfaces that actually landed. */
   posted?: InstagramSurface[];
   warnings: string[];
@@ -84,6 +93,7 @@ export type InstagramRunOptions = {
   download?: (url: string) => Promise<Buffer>;
   readText?: (poster: Buffer) => Promise<string[]>;
   host?: (files: { name: string; bytes: Buffer }[]) => Promise<string[]>;
+  storrito?: Storrito;
 };
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -176,6 +186,18 @@ async function labelFor(
   return storyLabel(event);
 }
 
+/** Storrito when it is set up; without it a story has no sticker. */
+function storritoFromEnv(): Storrito | null {
+  const config = readStorritoConfig();
+  return config && createStorrito(config);
+}
+
+/** The event's own page at the seller, as a link sticker takes it. */
+function stickerLink(event: PosterEvent): LinkedStory['link'] | null {
+  if (!/^https?:/i.test(event.ticketUrl) || !URL.canParse(event.ticketUrl)) return null;
+  return { url: new URL(event.ticketUrl).href, text: ticketLabel(event) };
+}
+
 /**
  * Publishes one event to Instagram, mirroring the Telegram channel.
  *
@@ -191,6 +213,7 @@ export async function runInstagramPoster(
   const surfaces = options.surfaces ?? ALL_SURFACES;
   const download = options.download ?? downloadPoster;
   const readText = options.readText ?? readPosterText;
+  const storrito = surfaces.includes('story') ? (options.storrito ?? storritoFromEnv()) : null;
   const warnings: string[] = [];
 
   // The account comes first, so a dead token is reported on the next run
@@ -236,6 +259,8 @@ export async function runInstagramPoster(
 
     let files: { name: string; bytes: Buffer }[];
     let label: StoryLabel | null = null;
+    const link = storrito && stickerLink(event);
+    let linkTop = 0;
     try {
       if (!event.imageUrl) throw new Error('the event has no poster');
       const poster = await download(event.imageUrl);
@@ -245,9 +270,17 @@ export async function runInstagramPoster(
           name: `${surface}.jpg`,
           bytes: await (surface === 'feed'
             ? feedImage(poster)
-            : storyImage(poster, { address: postAddress(event.id), label })),
+            : storyImage(poster, { address: postAddress(event.id), label }).then(
+                ({ image }) => image
+              )),
         }))
       );
+      // Beside the plain story, which is what goes out if the sticker cannot.
+      if (link) {
+        const linked = await storyImage(poster, { address: null, label });
+        files.push({ name: 'story-link.jpg', bytes: linked.image });
+        linkTop = linked.linkTop;
+      }
     } catch (error) {
       warnings.push(`"${event.title}" was passed over: ${messageOf(error)}`);
       continue;
@@ -279,8 +312,31 @@ export async function runInstagramPoster(
     const urls = await host(files);
 
     const posted: InstagramSurface[] = [];
+    let sticker: string | null = null;
     let failed = false;
     for (const [index, surface] of surfaces.entries()) {
+      if (surface === 'story' && storrito && link) {
+        const story = { imageUrl: urls[surfaces.length], link, linkTop };
+        try {
+          if (mode === 'rehearse') {
+            warnings.push(...(await storrito.draft(event.title, story)));
+          } else {
+            warnings.push(...(await storrito.publish(account.username, story)));
+            posted.push('story');
+          }
+          sticker = link.url;
+          continue;
+        } catch (error) {
+          // The run fails even though the plain story follows: the usual cause
+          // is that Storrito has to be signed in to the account again.
+          failed = true;
+          warnings.push(`story has no link sticker: ${messageOf(error)}`);
+          if (!(error instanceof StorritoError) || error.mayHavePosted) {
+            warnings.push('story may be up all the same, so it was not sent again: check the account.');
+            break;
+          }
+        }
+      }
       try {
         const container = await api.prepare(accountId, surface, {
           imageUrl: urls[index],
@@ -298,7 +354,7 @@ export async function runInstagramPoster(
       }
     }
 
-    if (mode === 'rehearse') return { status: 'rehearsed', ...picked, failed };
+    if (mode === 'rehearse') return { status: 'rehearsed', ...picked, sticker, failed };
     if (posted.length === 0) {
       return { status: 'skipped', reason: 'Nothing was published.', ...picked, failed };
     }
@@ -315,6 +371,6 @@ export async function runInstagramPoster(
         startsAt: event.startsAt,
       },
     });
-    return { status: 'posted', ...picked, posted, failed };
+    return { status: 'posted', ...picked, sticker, posted, failed };
   }
 }
