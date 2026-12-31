@@ -9,6 +9,8 @@ Instagram API.
 - Trigger: `.github/workflows/instagram-poster.yml` — after every Telegram
   poster run, plus a 22:40 UTC catch-up
 - Log table: `InstagramPost`
+- What a story shows: [The story](#the-story)
+- The way back to the site: `/ig`, see [From Instagram to the site](#from-instagram-to-the-site)
 
 ---
 
@@ -68,19 +70,23 @@ Locally the same modes are `npm run instagram:post -- --rehearse` and
 ## What a run does
 
 1. Checks that the token works and belongs to `INSTAGRAM_USERNAME`, and reads
-   the captions of the account's last 25 posts.
+   the account's last 25 posts.
 2. Reads the `TelegramPost` rows from the last 30 hours and the `InstagramPost`
    rows from the last 30 days.
-3. Picks the newest channel post that has not been mirrored and has not already
-   started. An event whose ticket link is already in one of the account's
-   captions is passed over too, so a post put up by hand is not repeated.
-   Nothing to carry over is a normal outcome and exits cleanly.
-4. Downloads the event's own poster and fits it, whole and with nothing drawn on
-   it, into the shapes Instagram accepts.
-5. Commits the two JPEGs to the `instagram-media` branch, because the API takes
+3. Records in `InstagramPost` any of those events the account already carries
+   without the log knowing: a caption with the event's short address or its
+   ticket link says so. A post put up by hand is therefore not repeated, and is
+   listed on `/ig` like the rest.
+4. Picks the newest channel post that has not been mirrored and has not already
+   started. Nothing to carry over is a normal outcome and exits cleanly.
+5. Downloads the event's own poster and fits it, whole and with nothing drawn on
+   it, into the shapes Instagram accepts. The story also gets the event's
+   address and, when the poster does not say it, its name: see
+   [The story](#the-story).
+6. Commits the two JPEGs to the `instagram-media` branch, because the API takes
    a public URL rather than an upload.
-6. Publishes the feed post, then the story.
-7. Writes one `InstagramPost` row naming the surfaces that landed.
+7. Publishes the feed post, then the story.
+8. Writes one `InstagramPost` row naming the surfaces that landed.
 
 **Selection lives in the Telegram poster, not here.** That pipeline already
 encodes what "the next poster" means — this weekend first, then by how soon,
@@ -96,8 +102,71 @@ poster in a 1080×1920 story.
 pile up in the history. Its `vercel.json` turns deployments off for the branch.
 The repository has to be public for this to work.
 
-**A story carries no caption and no link.** The API offers neither; the text,
-the ticket link and the hashtags are in the feed post.
+**A story carries no caption and no link sticker.** Meta's reference is explicit:
+"Publishing stickers (i.e., link, poll, location) is not supported". What a
+reader needs is therefore written in the picture.
+
+---
+
+## The story
+
+Every story follows the same three rules, whoever or whatever makes it:
+
+1. **The poster is shown whole and untouched.** Words go on the blurred backdrop
+   below it, never on it.
+2. **The event's address is always there**: `dondego.cl/ig/<code>`, under
+   "Entradas e info: link en la bio". The address opens the event's page.
+3. **A poster that does not name its event gets the name and the kind of event
+   below it**: "El Cascanueces / Ballet".
+
+Whether a poster names its event is decided by reading it
+(`src/lib/instagram/poster-text.ts`). Having some text is not enough: Teatro a
+Mil prints "Enero 2027" and its own name on the photograph of every play. A
+poster passes when most of the title's own words are on it, or when it carries so
+much text that it was plainly designed to be read. On 123 posters from the site
+this missed none of the 42 that needed a name and wrote 3 names that were
+already there or nearly so. A poster that cannot be read gets the name: twice is
+better than never.
+
+The kind is the source's own genre when it is a stage form ("Ópera", "Ballet",
+"Danza", "Musical", "Circo"…) and the site's category otherwise
+(`src/lib/instagram/story-label.ts`). An event filed wrongly on the site is
+therefore called wrongly in its story too.
+
+The reader is PaddleOCR on the ONNX runtime. It lives in `tools/poster-ocr` with
+its own lockfile, because it weighs 300 MB and only this workflow uses it. To
+have it locally:
+
+```bash
+npm ci --ignore-scripts --prefix tools/poster-ocr
+```
+
+The words are set in PT Serif Bold from `src/lib/instagram/fonts`, so they look
+the same on any machine.
+
+---
+
+## From Instagram to the site
+
+Instagram makes no link in a caption clickable, so the way to an event is the one
+link in the profile:
+
+- **`/ig`** lists what the account posted in the last 30 days, in the account's
+  own order, with events that are over below the rest. Each poster opens the
+  event's page on the site.
+- **`/ig/<code>`** is the short address a caption prints, for whoever types it.
+  The code is the last six characters of the event's id. One that names nothing
+  leads to `/ig`.
+
+The profile's link is set once, by hand, in the app: *Edit profile → Links → Add
+external link*:
+
+```
+https://dondego.cl/ig?utm_source=instagram&utm_medium=social&utm_campaign=bio
+```
+
+The tags are how Google Analytics tells these visits apart. A visit by a short
+address carries the same ones with `utm_campaign=post`.
 
 ## When it breaks
 
@@ -112,4 +181,5 @@ The run log names the event, the surface and Instagram's own explanation. The
 | `The hosted picture is not publicly readable` | the repository was made private | host the pictures somewhere public (`src/lib/instagram/hosting.ts`) |
 | `feed failed: …` | Instagram refused the post; nothing was recorded | the next run tries the same event again |
 | `story failed: …` | the feed post is up, the story is not | run the workflow by hand with surface `story` |
+| `The poster could not be read` | `tools/poster-ocr` is not installed or crashed | the story went out with the name on it; see the *Install the poster reader* step |
 | `… was passed over` | the event's poster could not be downloaded | nothing, unless it happens to every event |

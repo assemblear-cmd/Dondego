@@ -28,6 +28,8 @@ export type PosterEvent = {
   ticketUrl: string;
   priceText: string | null;
   categories: string[];
+  /** The source's own word for it ("Ópera"), finer than any category here. */
+  genre?: string | null;
 };
 
 // Aggregator taxonomy (EVENT_CATEGORIES in src/lib/taxonomy.ts), not the

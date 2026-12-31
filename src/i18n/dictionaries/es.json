@@ -200,6 +200,13 @@
     "blockFood": "Gastronomía",
     "blockFilms": "Cine"
   },
+  "instagram": {
+    "title": "Lo que viste en Instagram",
+    "subtitle": "Toca el afiche para ver la fecha, el precio y las entradas.",
+    "empty": "Ahora no hay publicaciones con eventos próximos.",
+    "over": "Ya pasaron",
+    "allEvents": "Todos los eventos en Santiago"
+  },
   "teatros": {
     "metaTitle": "Teatro en Santiago",
     "title": "Teatro en Santiago",

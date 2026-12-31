@@ -19,6 +19,7 @@ export const SHOW_POSTER_SELECT = {
   imageUrl: true,
   sourceUrl: true,
   priceText: true,
+  category: true,
   categories: true,
   theater: { select: { name: true, city: true } },
 };
@@ -44,6 +45,7 @@ export type ShowPosterRow = {
   imageUrl: string | null;
   sourceUrl: string | null;
   priceText: string | null;
+  category?: string | null;
   categories: string[];
   theater: { name: string; city: string };
 };
@@ -89,6 +91,7 @@ export function showToPosterEvent(row: ShowPosterRow): PosterEvent {
     ticketUrl: row.sourceUrl ?? '',
     priceText: row.priceText,
     categories: row.categories,
+    genre: row.category,
   };
 }
 

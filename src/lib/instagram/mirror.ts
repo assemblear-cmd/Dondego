@@ -1,3 +1,4 @@
+import { postAddress } from '@/lib/instagram/link';
 import type { PosterEvent } from '@/lib/poster/event';
 import { posterWeekendKeys } from '@/lib/telegram/poster';
 import { santiagoDateKey } from '@/lib/weekend';
@@ -52,16 +53,29 @@ export function pickMirrorTarget(
   return null;
 }
 
+/** A post as the account itself has it. */
+export type AccountPost = { caption: string; postedAt: Date };
+
 /**
- * Whether one of the account's own captions already sells this event.
+ * The account's own post about this event, or null when it has none.
  *
  * `InstagramPost` is the mirror's memory, but it only knows what the mirror
  * itself published. A post put up by hand, or one whose database write failed,
- * is on the account all the same, and the ticket link in its caption says so.
+ * is on the account all the same, and its caption says so: by the event's short
+ * address, or by the ticket link someone pasted in.
  */
-export function alreadyOnAccount(ticketUrl: string, captions: string[]): boolean {
-  // Whole words: ".../fiesta" is not ".../fiesta-2".
-  return captions.some((caption) => caption.split(/\s+/).includes(ticketUrl));
+export function postOnAccount(
+  event: Pick<PosterEvent, 'id' | 'ticketUrl'>,
+  posts: AccountPost[]
+): AccountPost | null {
+  const address = postAddress(event.id);
+  return (
+    posts.find(({ caption }) => {
+      // Whole words: ".../fiesta" is not ".../fiesta-2".
+      const words = caption.split(/\s+/);
+      return words.includes(address) || words.includes(event.ticketUrl);
+    }) ?? null
+  );
 }
 
 /** Whether the event falls in the Friday–Sunday block the channel banners. */

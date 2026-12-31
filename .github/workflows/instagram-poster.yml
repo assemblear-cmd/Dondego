@@ -71,6 +71,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # What reads the words on a poster, so that the story can name an event its
+      # poster does not. Kept out of the site's own dependencies for its size,
+      # and installed without the scripts that would fetch a GPU build.
+      - name: Install the poster reader
+        run: npm ci --ignore-scripts --prefix tools/poster-ocr
+
       # Nothing generates the Prisma client on install -- only `npm run build`
       # does, and this job never builds the site.
       - name: Generate the Prisma client
