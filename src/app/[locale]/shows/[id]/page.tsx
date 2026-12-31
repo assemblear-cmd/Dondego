@@ -13,7 +13,7 @@ import {
   type ShowDetail,
 } from '@/lib/data/shows';
 import { keepUntil } from '@/lib/data/cache';
-import { getPlaceRef } from '@/lib/data/places';
+import { getPlaceRef, getShowComuna } from '@/lib/data/places';
 import { getArtist } from '@/lib/data/artists';
 import { artistOf, artistPath, performerOf } from '@/lib/artists';
 import { isShowOver } from '@/lib/data/showQuery';
@@ -27,6 +27,8 @@ import { formatPriceLabel } from '@/lib/money';
 import { breadcrumbJsonLd, showJsonLd } from '@/lib/structured-data';
 import { listingBreadcrumbs } from '@/lib/landing-copy';
 import { JsonLd } from '@/components/seo/JsonLd';
+import { interestLabels } from '@/lib/analytics/interest';
+import { EventViewed, TicketLink } from '@/components/analytics/EventInterest';
 
 // The DondeGO page for a listing we aggregate.
 //
@@ -155,6 +157,7 @@ export default async function ShowPage(props: ShowPageProps) {
     .filter((part, index, parts): part is string => !!part && parts.indexOf(part) === index)
     .join(' · ');
   const structuredData = showJsonLd({ ...show, performer: performerOf(show) });
+  const interest = interestLabels(show, await getShowComuna(show));
 
   return (
     <main className="min-h-screen bg-surface pb-16">
@@ -164,6 +167,7 @@ export default async function ShowPage(props: ShowPageProps) {
           listingBreadcrumbs(locale, show.categories, { name: show.title, path: href })
         )}
       />
+      <EventViewed key={show.id} labels={interest} />
       {/* Poster banner — the artwork is the reason a reader stopped here. */}
       <div className="relative aspect-[16/9] w-full overflow-hidden bg-neutral-900 sm:aspect-[21/9]">
         {show.imageUrl ? (
@@ -317,7 +321,8 @@ export default async function ShowPage(props: ShowPageProps) {
                 <p className="mt-1 text-2xl font-extrabold text-ink">{priceLabel}</p>
 
                 {show.sourceUrl && (
-                  <a
+                  <TicketLink
+                    labels={interest}
                     href={show.sourceUrl}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -328,7 +333,7 @@ export default async function ShowPage(props: ShowPageProps) {
                     )}
                   >
                     {site ? fill(t.sourceCta, { site }) : t.sourceCtaGeneric}
-                  </a>
+                  </TicketLink>
                 )}
 
                 {site && (

@@ -71,6 +71,14 @@ export async function getPlaceShowsForDate(slug: string, dateKey: string): Promi
   });
 }
 
+/** With no place to speak of, the venue may be the comuna itself: "Providencia",
+ *  or "Por confirmar - Ñuñoa". */
+function comunaOfVenue(venue: string | null): string | null {
+  if (!venue) return null;
+  const { name, comuna } = splitVenue(venue);
+  return comunaFromText(comuna) ?? comunaFromText(name);
+}
+
 /**
  * A way to ask which comuna a listing is in (its slug, or null when nothing
  * says). Built once from the two cached reads and then asked per listing, so
@@ -90,13 +98,7 @@ export async function getComunaResolver(): Promise<
 
   return (show) => {
     const ref = placeOf(show);
-    if (!ref) {
-      // No place to speak of, but the venue may be the comuna itself:
-      // "Providencia", or "Por confirmar - Ñuñoa".
-      if (!show.venue) return null;
-      const { name, comuna } = splitVenue(show.venue);
-      return comunaFromText(comuna) ?? comunaFromText(name);
-    }
+    if (!ref) return comunaOfVenue(show.venue);
     const slug = canonicalPlaceSlug(ref.slug, directory);
     return (
       comunaFromText(ref.comuna) ??
@@ -117,4 +119,18 @@ export async function getPlaceRef(
   const directory = placeDirectory(await getVenueDirectory());
   const slug = canonicalPlaceSlug(ref.slug, directory);
   return { ...ref, slug, name: directory.venues.get(slug)?.name ?? ref.name };
+}
+
+/**
+ * The comuna of one listing, for its own page. `getComunaResolver` without the
+ * catalogue: that one also learns a venue's comuna from its other listings, and
+ * reads all of them to do it, which is too much for each of a thousand pages.
+ * What this one gives up is that lesson: such a venue has no comuna here.
+ */
+export async function getShowComuna(
+  show: Pick<ListedShow, 'venue' | 'theater'>
+): Promise<string | null> {
+  const ref = await getPlaceRef(show);
+  if (!ref) return comunaOfVenue(show.venue);
+  return comunaFromText(ref.comuna) ?? placeComuna(ref);
 }

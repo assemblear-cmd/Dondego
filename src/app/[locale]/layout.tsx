@@ -84,6 +84,7 @@ const themeInit = `(function(){try{var t=localStorage.getItem('theme');var d=t?t
 // GA4 tag for the property and fires it on every page, so Analytics is measured
 // through here and nowhere else — a gtag.js snippet next to it would count each
 // page view twice. New tags belong in the container, not in this file.
+// What an event page adds to that is in components/analytics/EventInterest.tsx.
 //
 // The snippet ships as a plain inline script, the way Google hands it out.
 // next/script's beforeInteractive does not put it in the document: it queues the
