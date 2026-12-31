@@ -71,6 +71,13 @@ describe('isNewYearEvent', () => {
     expect(isNewYearEvent({ ...pass, title: 'Corrida de Año Nuevo' }, night)).toBe(true);
   });
 
+  it('leaves out a party with nothing left on sale', () => {
+    const soldOut = show({ title: 'ALTITUD 2027' });
+    expect(isNewYearEvent(soldOut, night)).toBe(true);
+    const sourceUrl = 'https://ticketplus.cl/events/ALTITUD-2027';
+    expect(isNewYearEvent({ ...soldOut, sourceUrl }, night)).toBe(false);
+  });
+
   it('leaves out a run of weeks, and keeps a party with a day too many', () => {
     expect(isNewYearEvent(show({ endsAt: at('2027-01-20T23:00') }), night)).toBe(false);
     expect(isNewYearEvent(show({ endsAt: at('2027-01-02T04:00') }), night)).toBe(true);

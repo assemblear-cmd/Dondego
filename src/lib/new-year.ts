@@ -61,6 +61,7 @@ export function isNewYearSeason(now: Date): boolean {
 
 type NightShow = {
   title: string;
+  sourceUrl?: string | null;
   startsAt: Date | null;
   endsAt?: Date | null;
   venue?: string | null;
@@ -75,6 +76,12 @@ const NIGHT_OUT: readonly string[] = [
   'gastronomia',
   'comedia',
 ];
+
+/**
+ * Real parties with nothing left to buy (checked 31 December 2026). They keep
+ * their listing; a page answering "where can we still go" is not for them.
+ */
+const SOLD_OUT: readonly string[] = ['https://ticketplus.cl/events/ALTITUD-2027'];
 
 /** Longer than this it is a season, an exhibition or a pass, not a night. */
 const LONGEST_NIGHT_MS = 36 * HOUR_MS;
@@ -105,6 +112,7 @@ function namesNewYear(title: string): boolean {
 export function isNewYearEvent(show: NightShow, night: NewYearNight): boolean {
   const { startsAt, endsAt } = show;
   if (!startsAt || startsAt >= night.end) return false;
+  if (show.sourceUrl && SOLD_OUT.includes(show.sourceUrl)) return false;
   if (endsAt && endsAt.getTime() - startsAt.getTime() > LONGEST_NIGHT_MS) return false;
 
   const named = namesNewYear(show.title);

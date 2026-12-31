@@ -23,6 +23,11 @@ function parsePrice(offers: any): { priceCents: number | null; priceText: string
   const currency = offer.priceCurrency ?? 'CLP';
   if (raw == null) return { priceCents: null, priceText: null, currency };
   const num = typeof raw === 'number' ? raw : parseFloat(String(raw).replace(/[^\d.]/g, ''));
+  // Ticketplus writes 0 for an event with nothing left on sale. That is not a
+  // free event, and "Gratis" would send people to a door they cannot pass.
+  if (num === 0 && /(?:outofstock|soldout)$/i.test(String(offer.availability ?? ''))) {
+    return { priceCents: null, priceText: null, currency };
+  }
   if (!isFinite(num)) return { priceCents: null, priceText: String(raw), currency };
   // Stored in the currency's minor units — whole pesos for CLP, cents for USD.
   return { priceCents: amountToMinorUnits(num, currency), priceText: `${num} ${currency}`, currency };

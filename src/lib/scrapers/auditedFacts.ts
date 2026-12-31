@@ -20,15 +20,19 @@ const santiago = (local: string) => new Date(`${local}:00-03:00`);
 const AUDITED: Record<string, AuditedFacts> = {
   // New Year's Eve, checked on 2026-12-31.
   //
-  // PuntoTicket's landings for these two print no hour, so the adapter assumed
-  // 19:00. Independent agendas (Panoramatch, Suitip, Red Bull) give 20:00 and 23:59.
+  // The landing gives no end, and without one the event reads as over a minute
+  // after its doors open. Red Bull's guide gives it, and the price is the
+  // general ticket on the landing's own table.
   'https://puntoticket.com/anyma-2026': {
-    startsAt: santiago('2026-12-31T20:00'),
     endsAt: santiago('2027-01-01T07:00'),
+    priceCents: 81550,
+    priceText: '81550 CLP',
   },
-  'https://puntoticket.com/los-mirlos-ano-nuevo': { startsAt: santiago('2026-12-31T23:59') },
-  // Ticketplus answers 0 for an event with nothing on sale. It is not free.
-  'https://ticketplus.cl/events/ALTITUD-2027': { priceCents: null, priceText: null },
+  // "GENERAL desde $17.250", on the page and in no markup the adapter reads.
+  'https://puntoticket.com/evento/ano-nuevo-vive-2027': {
+    priceCents: 17250,
+    priceText: '17250 CLP',
+  },
   // The clubs' own sites give the day alone; La Tercera (29 Dec) and Duplos
   // both give the doors, after midnight.
   'https://amanda.cl/evento/wishes-ano-nuevo-en-amanda': {
@@ -45,8 +49,23 @@ const AUDITED: Record<string, AuditedFacts> = {
   },
 };
 
+// Cancelled, and still in its source's catalogue: the page stays up to carry
+// the notice, so nothing about the scan can tell. Not stored, and a row that is
+// already there is switched off by hand.
+const CANCELLED = new Set([
+  // "COMUNICADO OFICIAL – CANCELACIÓN", on PuntoTicket, 31 December 2026.
+  'https://puntoticket.com/evento/los-mirlos-teatro-coliseo-dic-2026',
+  'https://puntoticket.com/los-mirlos-ano-nuevo',
+]);
+
+const address = (show: ScrapedShow) => canonicalExternalId(show.sourceUrl ?? show.externalId);
+
+export function isKnownCancelled(show: ScrapedShow): boolean {
+  return CANCELLED.has(address(show));
+}
+
 /** The scraped listing with whatever has been checked by hand put right. */
 export function withAuditedFacts(show: ScrapedShow): ScrapedShow {
-  const facts = AUDITED[canonicalExternalId(show.sourceUrl ?? show.externalId)];
+  const facts = AUDITED[address(show)];
   return facts ? { ...show, ...facts } : show;
 }

@@ -71,41 +71,15 @@ export const NEW_YEAR_EVENTS: NewYearEvent[] = [
   // --- Parties and clubs ----------------------------------------------------
   {
     slug: 'sublime-kinki-rooftop-a19',
-    title: 'SUBLIME x KINKI: Año Nuevo Open Bar en Rooftop A19',
+    title: 'SUBLIME x KINKI: Año Nuevo en Rooftop A19',
     venue: 'Rooftop A19, Las Condes',
     start: '2026-12-31T22:30',
-    price: 35000,
+    price: 13000,
     categories: ['fiesta-y-vida-nocturna'],
     source: PASSLINE,
     sourceUrl: 'https://www.passline.com/eventos/sublime-ano-nuevo',
     description:
-      'Fiesta de Año Nuevo con barra abierta toda la noche en la azotea de Av. Apoquindo 5421, Las Condes. Mayores de 18 años.',
-  },
-  {
-    slug: 'kitsch-blondie',
-    title: 'Año Nuevo Kitsch: 4 pistas de baile en Blondie',
-    venue: 'Blondie, Alameda 2879',
-    start: '2026-12-31T23:30',
-    end: '2027-01-01T07:00',
-    price: 22000,
-    categories: ['fiesta-y-vida-nocturna'],
-    source: PASSLINE,
-    sourceUrl: 'https://www.passline.com/eventos/ano-nuevo-kitsch-4-pistas-de-baile',
-    description:
-      'La fiesta Kitsch recibe el año en Blondie, con cuatro pistas de baile y hits hasta las 07:00. Mayores de 18 años.',
-  },
-  {
-    slug: 'kitsch-club-de-la-union',
-    title: 'Año Nuevo Kitsch: Bailongo en el Palacio',
-    venue: 'Club de la Unión, Alameda 1091',
-    start: '2026-12-31T23:30',
-    end: '2027-01-01T06:00',
-    price: 22000,
-    categories: ['fiesta-y-vida-nocturna'],
-    source: PASSLINE,
-    sourceUrl: 'https://www.passline.com/eventos/ano-nuevo-kitsch-bailongo-en-el-palacio',
-    description:
-      'Baile en los salones del Club de la Unión con hits de los 60 a los 2000: onda disco, new wave, eurodance y rock latino. Terraza musical y anfitriones hasta las 06:00.',
+      'Sublime, Kinki y Kiss and Shoot reciben el año en la azotea de Av. Apoquindo 5421. Entrada general $13.000 y VIP con cover $25.000; las entradas con open bar están agotadas. Mayores de 18 años.',
   },
   {
     slug: 'the-project-centro-parque',
@@ -130,7 +104,7 @@ export const NEW_YEAR_EVENTS: NewYearEvent[] = [
     source: PASSLINE,
     sourceUrl: 'https://www.passline.com/eventos/ano-nuevo-adrenalina-hola-2027-matucana-100_',
     description:
-      'Blondie se toma Matucana 100 con dos pistas: Adrenalina, con pop, eurobeat y dance de los 90, y Goes to the Disco, con indie, new wave y nu disco. Preventa $22.000, venta general $25.000 y día del evento $30.000. Mayores de 18 años.',
+      'Blondie se toma Matucana 100 con dos pistas: Adrenalina, con pop, eurobeat y dance de los 90, y Goes to the Disco, con indie, new wave y nu disco. Las preventas se agotaron: queda la entrada del día del evento. Mayores de 18 años.',
   },
   {
     slug: 'the-vibe-santa-martina',
@@ -164,13 +138,13 @@ export const NEW_YEAR_EVENTS: NewYearEvent[] = [
     slug: 'bal-le-duc',
     title: 'Año Nuevo Bal-le-Duc 2027: fiesta de larga duración',
     venue: 'Bal-le-Duc, Av. Matta 129',
-    start: '2026-12-31T23:30',
+    start: '2027-01-01T00:30',
     price: 20000,
     categories: ['fiesta-y-vida-nocturna'],
     source: PASSLINE,
     sourceUrl: 'https://www.passline.com/eventos/ano-nuevo-baleduc-2027-fiesta-larga-duracion',
     description:
-      'Fiesta de larga duración en Bal-le-Duc. Entrada general $20.000 y preventa $15.000 mientras queden cupos. Mayores de 18 años.',
+      'Tres pistas desde las 00:30: clásicos de los 70 a los 90, industrial y techno, y una terraza con pop, pachanga y electrónica. En vivo, dobles de Thalía y Tommy Rey. Mayores de 18 años.',
   },
   {
     slug: 'harvard-bellavista',
@@ -188,14 +162,15 @@ export const NEW_YEAR_EVENTS: NewYearEvent[] = [
     slug: 'california-cantina',
     title: 'Año Nuevo en California Cantina',
     venue: 'California Cantina, Providencia',
-    start: '2027-01-01T01:00',
+    // Opens at 00:00; see Let's Dance.
+    start: '2026-12-31T23:59',
     end: '2027-01-01T06:00',
-    price: 15000,
+    price: 25000,
     categories: ['fiesta-y-vida-nocturna'],
     source: PASSLINE,
     sourceUrl: 'https://www.passline.com/eventos/ano-nuevo-x-california-cantina',
     description:
-      'El bar de Las Urbinas 56 abre a la 01:00 con barra abierta hasta las 02:30 incluida en la entrada. Preventas desde $15.000. Mayores de 18 años.',
+      'El bar de Las Urbinas 56 abre a medianoche y sigue hasta las 06:00, con terraza, segundo y tercer piso. La entrada incluye barra abierta hasta las 02:30. En puerta cuesta más. Mayores de 18 años.',
   },
   {
     slug: 'after-office-rooftop',
@@ -263,18 +238,6 @@ export const NEW_YEAR_EVENTS: NewYearEvent[] = [
       'Fiesta de Año Nuevo en Ciudad Empresarial, Av. del Parque 4694. Desde $15.000 más cargo por servicio. Entradas en Evently.',
   },
   {
-    slug: 'kiss-and-shoot-teatro-alicia',
-    title: 'Kiss & Shoot vs Sublime: Año Nuevo en Teatro Alicia',
-    venue: 'Teatro Alicia, Lo Barnechea',
-    start: '2027-01-01T01:00',
-    end: '2027-01-01T07:00',
-    categories: ['fiesta-y-vida-nocturna'],
-    source: SELECTED,
-    sourceUrl: RED_BULL,
-    description:
-      'Reggaetón, pop y hits para salir a bailar después del brindis en casa. Entradas en Prisma Ticket.',
-  },
-  {
     slug: 'terrazielo-botanico',
     title: 'Terrazielo: Año Nuevo en Botánico',
     venue: 'Centro de Eventos Botánico, Peñalolén',
@@ -286,6 +249,111 @@ export const NEW_YEAR_EVENTS: NewYearEvent[] = [
     sourceUrl: RED_BULL,
     description:
       'Fiesta en Av. Diagonal Las Torres 2700, con código de vestimenta semiformal casual. Desde $15.000 más cargo por servicio, según etapa. Mayores de 21 años. Entradas en Ticket Club.',
+  },
+  {
+    slug: 'batuta',
+    title: 'Año Nuevo en Batuta',
+    venue: 'Batuta, Ñuñoa',
+    start: '2027-01-01',
+    price: 20000,
+    categories: ['fiesta-y-vida-nocturna'],
+    source: SELECTED,
+    sourceUrl: 'https://vamoh.cl/events/ano-nuevo-tzxb9/',
+    description:
+      'Fiesta de Año Nuevo en el clásico club de Plaza Ñuñoa, después de medianoche. Entradas desde $20.000.',
+  },
+  {
+    slug: 'footloose',
+    title: 'Fiesta de Año Nuevo 2027 en Club Footloose',
+    venue: 'Club Footloose',
+    start: '2027-01-01',
+    price: 20000,
+    categories: ['fiesta-y-vida-nocturna'],
+    source: SELECTED,
+    sourceUrl: 'https://vamoh.cl/events/fiesta-de-ano-nuevo-2027-el662/',
+    description: 'Fiesta de Año Nuevo después de medianoche. Entradas desde $20.000.',
+  },
+  {
+    slug: 'havana-salsa',
+    title: 'Año Nuevo 2027 en Havana Salsa',
+    venue: 'Havana Salsa',
+    start: '2027-01-01',
+    price: 10000,
+    categories: ['fiesta-y-vida-nocturna'],
+    source: SELECTED,
+    sourceUrl: 'https://vamoh.cl/events/ano-nuevo-2027-62mnr/',
+    description: 'Año Nuevo en la salsoteca, después de medianoche. Entradas desde $10.000.',
+  },
+  {
+    slug: 'chismoteka-sala-pandora',
+    title: 'La Chismoteka: Año Nuevo 2027',
+    venue: 'Sala Pandora',
+    start: '2027-01-01',
+    price: 10000,
+    categories: ['fiesta-y-vida-nocturna'],
+    source: SELECTED,
+    sourceUrl: 'https://vamoh.cl/events/la-chismoteka-ano-nuevo-2027-0baw8/',
+    description:
+      'La Chismoteka recibe el año en Sala Pandora, después de medianoche. Entradas desde $10.000.',
+  },
+  {
+    slug: 'eleven-illuminati',
+    title: 'Año Nuevo Eleven 2027 en Illuminati',
+    venue: 'Illuminati',
+    start: '2027-01-01',
+    price: 17000,
+    categories: ['fiesta-y-vida-nocturna'],
+    source: SELECTED,
+    sourceUrl:
+      'https://vamoh.cl/events/ano-nuevo-eleven-2027-en-illuminati-2-locales-unidos-vk25l/',
+    description:
+      'Dos locales unidos en una sola fiesta de Año Nuevo, después de medianoche. Entradas desde $17.000.',
+  },
+  {
+    slug: 'pina-club',
+    title: 'Año Nuevo en Piña Club',
+    venue: 'Piña Club',
+    start: '2026-12-31T22:30',
+    price: 10000,
+    categories: ['fiesta-y-vida-nocturna'],
+    source: SELECTED,
+    sourceUrl: 'https://vamoh.cl/events/ano-nuevo-en-pina-club-fwycg/',
+    description: 'Fiesta de Año Nuevo desde las 22:30. Entradas desde $10.000.',
+  },
+  {
+    slug: 'baco',
+    title: 'Feliz Año Nuevo 2027 en Baco',
+    venue: 'Club Baco',
+    start: '2026-12-31',
+    price: 10000,
+    categories: ['fiesta-y-vida-nocturna'],
+    source: SELECTED,
+    sourceUrl: 'https://vamoh.cl/events/feliz-ano-nuevo-2027-en-baco-5nugu/',
+    description: 'Fiesta de Año Nuevo en Club Baco. Entradas desde $10.000.',
+  },
+  {
+    slug: 'favela-clash',
+    title: 'Favela Clash: Año Nuevo 2K27',
+    venue: 'Arturo Prat 22, Santiago Centro',
+    start: '2026-12-31T23:00',
+    end: '2027-01-01T10:00',
+    price: 9000,
+    categories: ['fiesta-y-vida-nocturna'],
+    source: SELECTED,
+    sourceUrl:
+      'https://vamoh.cl/events/31-dic-favela-clash-ano-nuevo-2k26-2-stages-23-00-a-10-00-6171x/',
+    description: 'Once horas de fiesta en dos escenarios, de 23:00 a 10:00. Entradas desde $9.000.',
+  },
+  {
+    slug: 'otaku-dance-la-jaula',
+    title: 'Otaku Dance: Año Nuevo en La Jaula',
+    venue: 'La Jaula',
+    start: '2026-12-31',
+    price: 20000,
+    categories: ['fiesta-y-vida-nocturna'],
+    source: SELECTED,
+    sourceUrl: 'https://vamoh.cl/events/otaku-dance-ano-nuevo-31-diciembre-la-jaula-ehowk/',
+    description: 'La fiesta otaku recibe el año en La Jaula. Entradas desde $20.000.',
   },
 
   // --- Bars -----------------------------------------------------------------
@@ -627,11 +695,14 @@ export const NEW_YEAR_EVENTS: NewYearEvent[] = [
 ];
 
 // Left out on purpose:
+//   Los Mirlos (Teatro Coliseo)             cancelled, by PuntoTicket's own notice
 //   Open Candelaria (Huechuraba)            suspended by its organisers
+//   Kitsch (Blondie), Carloto, ALTITUD      nothing left on sale online
+//   Kitsch (Club de la Unión), Club Dominga  the listing was taken down
+//   Misa Santiago                           the listing was taken down
+//   Kiss & Shoot vs Sublime, Teatro Alicia  the organisers' page puts it at Rooftop A19
 //   PROYECTO X, Borro Cassette              the address is given only to buyers
-//   Carloto                                 online sale already closed
 //   AC Hotel dinner                         reservations sold out (Luna Bar is not)
-//   Club Dominga                            the page found sells a sold-out stage
 //   La Bolsa vs OUT (Cora)                  same rooms and night as ALTITUD 2027
 //   Monticello                              an hour out of Santiago
-//   DoubleTree, Piña Club, Bardot, others   no page of their own to link to
+//   DoubleTree, Bardot, others              no page of their own to link to

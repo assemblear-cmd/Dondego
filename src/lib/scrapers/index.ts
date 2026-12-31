@@ -2,7 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { hasDirectLink, isTestListing } from '@/lib/data/showQuery';
 import { scrapedCoverImage } from '@/lib/cover-image';
 import { amountToMinorUnits } from '@/lib/money';
-import { withAuditedFacts } from '@/lib/scrapers/auditedFacts';
+import { isKnownCancelled, withAuditedFacts } from '@/lib/scrapers/auditedFacts';
 import { canonicalExternalId, planExternalIdMigration } from '@/lib/scrapers/externalId';
 import {
   MONTHS_ES,
@@ -1375,7 +1375,7 @@ async function scrapeOne(
       const confirmed: ShowOccurrence[] = [];
       for (const scraped of shows) {
         const s = withAuditedFacts(scraped);
-        if (isTestListing(s)) continue;
+        if (isTestListing(s) || isKnownCancelled(s)) continue;
         const sourceUrl = directEventUrl(s);
         if (!sourceUrl) {
           skippedLinkless++;
