@@ -39,6 +39,11 @@ yarn-error.log*
 /apps/android/local.properties
 /apps/android/.idea
 /apps/android/captures
+/apps/story-phone/.gradle
+/apps/story-phone/**/build
+/apps/story-phone/local.properties
+/apps/story-phone/.idea
+/apps/story-phone/.kotlin
 
 # local user uploads
 /public/uploads

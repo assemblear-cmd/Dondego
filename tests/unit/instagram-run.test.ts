@@ -7,10 +7,17 @@ import type { PosterEvent } from '@/lib/poster/event';
 const db = vi.hoisted(() => ({
   telegramPost: { findMany: vi.fn() },
   instagramPost: { findMany: vi.fn(), create: vi.fn() },
+  storyDraft: { findMany: vi.fn() },
+}));
+const phone = vi.hoisted(() => ({
+  queueStoryDraft: vi.fn(),
+  settleStoryDrafts: vi.fn(),
+  storyPhoneState: vi.fn(),
 }));
 const loadPosterEvent = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/prisma', () => ({ prisma: db }));
 vi.mock('@/lib/poster/source', () => ({ loadPosterEvent }));
+vi.mock('@/lib/instagram/story-phone', () => phone);
 
 import { runInstagramPoster, type InstagramRunOptions } from '@/lib/instagram/poster';
 import { StorritoError } from '@/lib/instagram/storrito';
@@ -57,10 +64,14 @@ beforeEach(async () => {
 
   db.telegramPost.findMany.mockResolvedValue([channelPost('new', 1), channelPost('old', 7)]);
   db.instagramPost.findMany.mockResolvedValue([]);
+  db.storyDraft.findMany.mockResolvedValue([]);
+  phone.storyPhoneState.mockResolvedValue('none');
+  phone.settleStoryDrafts.mockResolvedValue({ settled: [], problems: [] });
   loadPosterEvent.mockImplementation(async (_source: string, id: string) => event(id));
   api = {
     accountId: vi.fn(async () => '17'),
     recentPosts: vi.fn(async () => []),
+    recentStories: vi.fn(async () => []),
     prepare: vi.fn(async (_account: string, surface: string) => `container-${surface}`),
     publish: vi.fn(async () => undefined),
   };
@@ -236,6 +247,7 @@ describe('runInstagramPoster', () => {
       publish.mockRejectedValue(new StorritoError('signed out'));
       const result = await runInstagramPoster(options);
       expect(result).toMatchObject({ posted: ['feed', 'story'], sticker: null, failed: true });
+      expect(phone.queueStoryDraft).not.toHaveBeenCalled();
       expect(result.warnings[0]).toContain('signed out');
       expect(api.prepare).toHaveBeenLastCalledWith(
         '17',
@@ -268,6 +280,119 @@ describe('runInstagramPoster', () => {
         failed: false,
       });
       expect(publish).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('with a phone connected', () => {
+    beforeEach(() => phone.storyPhoneState.mockResolvedValue('ready'));
+
+    it('leaves the story for the phone and publishes only the feed post itself', async () => {
+      const result = await runInstagramPoster(options);
+      expect(result).toMatchObject({
+        status: 'posted',
+        posted: ['feed'],
+        onPhone: true,
+        sticker: 'https://example.test/events/new',
+        failed: false,
+      });
+      expect(phone.queueStoryDraft.mock.calls).toEqual([
+        [
+          {
+            source: 'show',
+            sourceId: 'new',
+            account: 'dondego_santiago',
+            title: 'Evento new',
+            startsAt: new Date('2026-08-22T01:15:00Z'),
+            imageUrl: 'https://host.test/story-link.jpg',
+            plainImageUrl: 'https://host.test/story.jpg',
+            link: { url: 'https://example.test/events/new', text: 'Entradas e información' },
+            linkTop: expect.any(Number),
+            rehearsal: false,
+          },
+          NOW,
+        ],
+      ]);
+      expect(api.publish.mock.calls).toEqual([['17', 'container-feed']]);
+      expect(db.instagramPost.create.mock.calls[0][0].data.surfaces).toEqual(['feed']);
+    });
+
+    it('leaves nothing for the phone when the feed post fails', async () => {
+      api.publish.mockRejectedValueOnce(new Error('try later'));
+      await runInstagramPoster(options);
+      expect(phone.queueStoryDraft).not.toHaveBeenCalled();
+    });
+
+    it('counts a story on its own way as carried over', async () => {
+      const first = await runInstagramPoster({ ...options, surfaces: ['story'] });
+      expect(first).toMatchObject({ status: 'queued', onPhone: true, failed: false });
+      expect(db.instagramPost.create).not.toHaveBeenCalled();
+
+      db.storyDraft.findMany.mockResolvedValue([{ source: 'show', sourceId: 'new' }]);
+      const second = await runInstagramPoster({ ...options, surfaces: ['story'] });
+      expect(second.selected?.id).toBe('old');
+    });
+
+    it('rehearses on the phone even when everything is already on the account', async () => {
+      db.instagramPost.findMany.mockResolvedValue([
+        { source: 'show', sourceId: 'new' },
+        { source: 'show', sourceId: 'old' },
+      ]);
+      const result = await runInstagramPoster({ ...options, mode: 'rehearse' });
+      expect(result).toMatchObject({ status: 'rehearsed', onPhone: true });
+      expect(result.selected?.id).toBe('new');
+      expect(phone.queueStoryDraft.mock.calls[0][0]).toMatchObject({ rehearsal: true });
+      expect(phone.settleStoryDrafts).not.toHaveBeenCalled();
+      expect(api.publish).not.toHaveBeenCalled();
+    });
+
+    it('gives up on a rehearsal when no event can be drawn', async () => {
+      loadPosterEvent.mockResolvedValue(null);
+      const result = await runInstagramPoster({ ...options, mode: 'rehearse' });
+      expect(result.status).toBe('skipped');
+    });
+
+    it('sends the plain story when the event has no link', async () => {
+      loadPosterEvent.mockImplementation(async (_source: string, id: string) =>
+        event(id, { ticketUrl: '' })
+      );
+      expect(await runInstagramPoster(options)).toMatchObject({ posted: ['feed', 'story'] });
+      expect(phone.queueStoryDraft).not.toHaveBeenCalled();
+    });
+
+    it('sends nothing a second way when the draft could not be stored', async () => {
+      phone.queueStoryDraft.mockRejectedValue(new Error('no answer'));
+      const result = await runInstagramPoster(options);
+      expect(result).toMatchObject({ posted: ['feed'], onPhone: false, failed: true });
+      expect(api.publish).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('sends the plain story and says so when the phone has gone silent', async () => {
+    phone.storyPhoneState.mockResolvedValue('silent');
+    const result = await runInstagramPoster(options);
+    expect(result).toMatchObject({ posted: ['feed', 'story'], failed: true });
+    expect(result.warnings[0]).toContain('has not called');
+    expect(phone.queueStoryDraft).not.toHaveBeenCalled();
+  });
+
+  it('settles what the phone left behind, and fails the run when something went wrong', async () => {
+    phone.settleStoryDrafts.mockImplementation(async ({ recentStories, publishPlain }) => {
+      await recentStories();
+      await publishPlain({ title: 'Anterior', plainImageUrl: 'https://host.test/before.jpg' });
+      return { settled: ['one line'], problems: ['the phone got stuck'] };
+    });
+    const result = await runInstagramPoster(options);
+    expect(api.recentStories).toHaveBeenCalledWith('17');
+    expect(api.prepare).toHaveBeenNthCalledWith(1, '17', 'story', {
+      imageUrl: 'https://host.test/before.jpg',
+      caption: '',
+      altText: 'Afiche de Anterior',
+    });
+    expect(result).toMatchObject({
+      posted: ['feed', 'story'],
+      settled: ['one line'],
+      warnings: ['the phone got stuck'],
+      failed: true,
     });
   });
 

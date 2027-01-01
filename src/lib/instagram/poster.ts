@@ -31,6 +31,12 @@ import {
   type Storrito,
 } from '@/lib/instagram/storrito';
 import { storyLabel, type StoryLabel } from '@/lib/instagram/story-label';
+import {
+  queueStoryDraft,
+  settleStoryDrafts,
+  storyPhoneState,
+  type Settlement,
+} from '@/lib/instagram/story-phone';
 import { cleanDescription, ticketLabel, type PosterEvent } from '@/lib/poster/event';
 import { loadPosterEvent } from '@/lib/poster/source';
 
@@ -58,7 +64,7 @@ export const ALL_SURFACES: InstagramSurface[] = ['feed', 'story'];
 export type InstagramRunMode = 'publish' | 'rehearse' | 'dry-run';
 
 export type InstagramRunResult = {
-  status: 'posted' | 'rehearsed' | 'dry-run' | 'skipped';
+  status: 'posted' | 'rehearsed' | 'dry-run' | 'skipped' | 'queued';
   reason?: string;
   selected?: {
     source: string;
@@ -76,6 +82,10 @@ export type InstagramRunResult = {
   sticker?: string | null;
   /** Surfaces that actually landed. */
   posted?: InstagramSurface[];
+  /** The story is waiting for the phone to post it. */
+  onPhone?: boolean;
+  /** What became of the stories earlier runs left for the phone. */
+  settled: string[];
   warnings: string[];
   /** The run did not do all it set out to; the schedule has to notice. */
   failed: boolean;
@@ -106,7 +116,8 @@ async function loadMirrorState(
   mirrored: Set<string>;
 }> {
   const cutoff = new Date(now.getTime() - MIRROR_WINDOW_HOURS * 3_600_000);
-  const [channelPosts, instagramPosts] = await Promise.all([
+  const since = new Date(now.getTime() - 30 * 86_400_000);
+  const [channelPosts, instagramPosts, drafts] = await Promise.all([
     prisma.telegramPost.findMany({
       where: { postedAt: { gte: cutoff } },
       select: { source: true, sourceId: true, title: true, startsAt: true, postedAt: true },
@@ -117,15 +128,24 @@ async function loadMirrorState(
     // surfaces asked for count, so a story that failed can be sent on its own.
     prisma.instagramPost.findMany({
       where: {
-        postedAt: { gte: new Date(now.getTime() - 30 * 86_400_000) },
+        postedAt: { gte: since },
         surfaces: { hasSome: surfaces },
       },
       select: { source: true, sourceId: true },
     }),
+    // A story on its way through the phone is not on the account yet.
+    surfaces.includes('story')
+      ? prisma.storyDraft.findMany({
+          where: { createdAt: { gte: since }, rehearsal: false },
+          select: { source: true, sourceId: true },
+        })
+      : [],
   ]);
   return {
     channelPosts,
-    mirrored: new Set(instagramPosts.map((row) => `${row.source}:${row.sourceId}`)),
+    mirrored: new Set(
+      [...instagramPosts, ...drafts].map((row) => `${row.source}:${row.sourceId}`)
+    ),
   };
 }
 
@@ -215,6 +235,8 @@ export async function runInstagramPoster(
   const readText = options.readText ?? readPosterText;
   const storrito = surfaces.includes('story') ? (options.storrito ?? storritoFromEnv()) : null;
   const warnings: string[] = [];
+  let { settled, problems }: Settlement = { settled: [], problems: [] };
+  let phone: Awaited<ReturnType<typeof storyPhoneState>> = 'none';
 
   // The account comes first, so a dead token is reported on the next run
   // rather than on the next run that happens to have something to post.
@@ -225,6 +247,27 @@ export async function runInstagramPoster(
     const api = options.api ?? createInstagramApi(config);
     account = { api, id: await api.accountId(), username: config.username };
     accountPosts = await api.recentPosts(account.id);
+
+    if (surfaces.includes('story')) {
+      const { id } = account;
+      if (!storrito) phone = await storyPhoneState(now);
+      if (mode === 'publish') {
+        ({ settled, problems } = await settleStoryDrafts({
+          now,
+          recentStories: () => api.recentStories(id),
+          publishPlain: async ({ title, plainImageUrl }) =>
+            api.publish(
+              id,
+              await api.prepare(id, 'story', {
+                imageUrl: plainImageUrl,
+                caption: '',
+                altText: `Afiche de ${cleanDescription(title)}`,
+              })
+            ),
+        }));
+        warnings.push(...problems);
+      }
+    }
   }
 
   const { channelPosts, mirrored } = await loadMirrorState(now, surfaces);
@@ -237,9 +280,13 @@ export async function runInstagramPoster(
   }
 
   // The newest channel post wins, but one that cannot be carried over must not
-  // hold up the ones behind it.
+  // hold up the ones behind it. A rehearsal is public to nobody, so with nothing
+  // left to carry over it rehearses with an event that is already there.
+  const tried = new Set<string>();
   for (;;) {
-    const target = pickMirrorTarget(channelPosts, mirrored, now);
+    const target =
+      pickMirrorTarget(channelPosts, mirrored, now) ??
+      (mode === 'rehearse' ? pickMirrorTarget(channelPosts, tried, now) : null);
     if (!target) {
       return {
         status: 'skipped',
@@ -247,11 +294,13 @@ export async function runInstagramPoster(
           channelPosts.length === 0
             ? `The channel has published nothing in the last ${MIRROR_WINDOW_HOURS} hours.`
             : 'Nothing the channel published recently is left to mirror.',
+        settled,
         warnings,
         failed: warnings.length > 0,
       };
     }
     mirrored.add(`${target.source}:${target.sourceId}`);
+    tried.add(`${target.source}:${target.sourceId}`);
 
     // Null once the cleanup job has removed an event that is over.
     const event = await loadPosterEvent(target.source, target.sourceId);
@@ -259,7 +308,7 @@ export async function runInstagramPoster(
 
     let files: { name: string; bytes: Buffer }[];
     let label: StoryLabel | null = null;
-    const link = storrito && stickerLink(event);
+    const link = storrito || phone === 'ready' ? stickerLink(event) : null;
     let linkTop = 0;
     try {
       if (!event.imageUrl) throw new Error('the event has no poster');
@@ -303,6 +352,7 @@ export async function runInstagramPoster(
       },
       caption,
       label,
+      settled,
       warnings,
     };
     if (!account) return { status: 'dry-run', ...picked, failed: false };
@@ -313,7 +363,14 @@ export async function runInstagramPoster(
 
     const posted: InstagramSurface[] = [];
     let sticker: string | null = null;
-    let failed = false;
+    let onPhone = false;
+    let failed = problems.length > 0;
+    if (phone === 'silent') {
+      failed = true;
+      warnings.push(
+        'The phone has not called for a day, so the story has no link sticker. Is it on, and its app allowed?'
+      );
+    }
     for (const [index, surface] of surfaces.entries()) {
       if (surface === 'story' && storrito && link) {
         const story = { imageUrl: urls[surfaces.length], link, linkTop };
@@ -337,6 +394,32 @@ export async function runInstagramPoster(
           }
         }
       }
+      if (surface === 'story' && phone === 'ready' && link) {
+        try {
+          await queueStoryDraft(
+            {
+              source: event.source,
+              sourceId: event.id,
+              account: account.username,
+              title: event.title,
+              startsAt: event.startsAt,
+              imageUrl: urls[surfaces.length],
+              plainImageUrl: urls[index],
+              link,
+              linkTop,
+              rehearsal: mode === 'rehearse',
+            },
+            now
+          );
+          onPhone = true;
+          sticker = link.url;
+        } catch (error) {
+          // Not sent another way: the draft may have been stored all the same.
+          failed = true;
+          warnings.push(`story could not be left for the phone: ${messageOf(error)}`);
+        }
+        continue;
+      }
       try {
         const container = await api.prepare(accountId, surface, {
           imageUrl: urls[index],
@@ -354,8 +437,9 @@ export async function runInstagramPoster(
       }
     }
 
-    if (mode === 'rehearse') return { status: 'rehearsed', ...picked, sticker, failed };
+    if (mode === 'rehearse') return { status: 'rehearsed', ...picked, sticker, onPhone, failed };
     if (posted.length === 0) {
+      if (onPhone) return { status: 'queued', ...picked, sticker, onPhone, failed };
       return { status: 'skipped', reason: 'Nothing was published.', ...picked, failed };
     }
 
@@ -371,6 +455,6 @@ export async function runInstagramPoster(
         startsAt: event.startsAt,
       },
     });
-    return { status: 'posted', ...picked, sticker, posted, failed };
+    return { status: 'posted', ...picked, sticker, posted, onPhone, failed };
   }
 }

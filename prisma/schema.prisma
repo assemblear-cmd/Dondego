@@ -813,6 +813,58 @@ model InstagramPost {
   @@index([postedAt])
 }
 
+// A story waiting for the phone to put it up with a link sticker, which the
+// Instagram API cannot do. See src/lib/instagram/story-phone.ts.
+model StoryDraft {
+  id            String    @id @default(cuid())
+  // Same identity pair as InstagramPost, and no foreign key for the same reason.
+  source        String
+  sourceId      String
+  account       String
+  title         String
+  startsAt      DateTime?
+  // The picture with room for the sticker, and the one with the address written
+  // in it that goes out through the API when the phone does not come.
+  imageUrl      String
+  plainImageUrl String
+  linkUrl       String
+  linkText      String
+  // Where the sticker goes, in pixels from the top of the 1080x1920 picture.
+  linkTop       Int
+  // A rehearsal is carried out up to the last tap and never made public.
+  rehearsal     Boolean   @default(false)
+  // "waiting" -> "shared" (the phone is pressing the button) -> "posted", or
+  // "rehearsed", or "dropped" when the event began first.
+  status        String    @default("waiting")
+  // How often the phone has taken it, and until when it is the phone's alone.
+  attempts      Int       @default(0)
+  leaseUntil    DateTime?
+  // After this the phone has had its chance.
+  expiresAt     DateTime
+  sharedAt      DateTime?
+  // "phone" or "api", once it is up.
+  postedBy      String?
+  // What stopped the phone, and what its screen showed.
+  error         String?
+  screen        String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([status, expiresAt])
+  @@index([source, sourceId])
+  @@index([createdAt])
+}
+
+// The phone that publishes them. Connecting one disconnects the one before.
+model StoryPhone {
+  id         String    @id @default(cuid())
+  // SHA-256 of the token the phone holds; the token itself is shown once.
+  tokenHash  String    @unique
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime?
+  revokedAt  DateTime?
+}
+
 /// Shared rate-limit counters (src/lib/rate-limit.ts): one token bucket per
 /// scope and key, so every server instance draws on the same budget. The id is
 /// the scope plus a hash of the key, so no address or email is stored, and rows

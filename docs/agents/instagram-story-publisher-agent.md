@@ -1,12 +1,16 @@
 # Instagram Story Publisher Agent
 
-Last updated: 2026-12-31
+Last updated: 2027-01-01
 
 ## Mission
 
 This agent prepares and publishes DondeGO Instagram Stories from real event posters, using the connected Android phone over USB. It should preserve the successful posting workflow and improve it after each run.
 
 Primary goal: publish one event poster to Instagram Stories with event/date info on the creative and the event URL only through Instagram's native Link sticker.
+
+This is the guide for posting by hand or with an agent at the computer. The
+scheduled stories are published by an app on the phone itself:
+[`apps/story-phone`](../../apps/story-phone/README.md).
 
 ## Operating Rules
 

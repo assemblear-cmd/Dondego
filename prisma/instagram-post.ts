@@ -54,6 +54,8 @@ async function main(): Promise<void> {
   }
   if (result.sticker) console.log(`story link: ${result.sticker}`);
   if (result.posted?.length) console.log(`posted:     ${result.posted.join(', ')}`);
+  if (result.onPhone) console.log('story:      left for the phone to post');
+  for (const line of result.settled) console.log(`earlier:    ${line}`);
   for (const warning of result.warnings) console.log(`warning:    ${warning}`);
   if (result.caption) console.log(`\n--- caption ---\n${result.caption}\n---------------`);
 

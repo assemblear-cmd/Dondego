@@ -63,6 +63,14 @@ describe('createInstagramApi', () => {
     expect(net.calls[0].params.get('fields')).toBe('caption,timestamp');
   });
 
+  it('reads when each story on the account went up', async () => {
+    const net = network([200, { data: [{ id: '1', timestamp: '2026-12-31T23:15:45+0000' }] }]);
+    expect(await createInstagramApi(config, net).recentStories('17')).toEqual([
+      new Date('2026-12-31T23:15:45Z'),
+    ]);
+    expect(net.calls[0].url).toContain('/17/stories');
+  });
+
   it('says what to do about an expired token', async () => {
     const net = network([400, { error: { code: 190, message: 'Error validating access token' } }]);
     await expect(createInstagramApi(config, net).accountId()).rejects.toThrow(

@@ -16,6 +16,7 @@ const NAV = [
   { href: '/admin/organizations', label: 'Organizations' },
   { href: '/admin/sources', label: 'Sources' },
   { href: '/admin/promotions', label: 'Promotions' },
+  { href: '/admin/stories', label: 'Stories' },
   { href: '/admin/payouts', label: 'Payouts' },
   { href: '/admin/deletion-requests', label: 'Deletions' },
   { href: '/admin/finance', label: 'Finance' },

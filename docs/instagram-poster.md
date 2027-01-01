@@ -8,7 +8,7 @@ Instagram API.
 - Runner: `prisma/instagram-post.ts` (`npm run instagram:post`)
 - Trigger: `.github/workflows/instagram-poster.yml` — after every Telegram
   poster run, plus a 22:40 UTC catch-up
-- Log table: `InstagramPost`
+- Log table: `InstagramPost`; stories waiting for the phone: `StoryDraft`
 - What a story shows: [The story](#the-story)
 - The way from Instagram to the event: `/ig`, see [From Instagram to the event](#from-instagram-to-the-event)
 
@@ -48,9 +48,41 @@ read and can be deleted.
 ### 3. A story link that can be tapped
 
 Instagram's API publishes no link stickers, so without this step a story carries
-the event's address in the picture and nothing in it can be tapped.
-[Storrito](https://storrito.com) adds the sticker: it runs the Instagram app
-itself, signed in to the account.
+the event's address in the picture and nothing in it can be tapped. Only the
+Instagram app can add the sticker, and there are two ways to have it done. With
+both set up, Storrito does it.
+
+#### With the owner's phone
+
+Free, and the password stays on the phone. Nothing outside the app can leave a
+draft in it, so the draft is kept on the site instead:
+
+1. The run publishes the feed post and leaves the story, picture and link, in the
+   table `StoryDraft`.
+2. The app [DondeGO Stories](../apps/story-phone/README.md) on the phone takes it,
+   puts it into Instagram's story editor, adds the link sticker and shares it.
+3. The next run looks for the story on the account, through the API, and records
+   it.
+
+The phone has eight hours, so a story made at night waits until its owner unlocks
+it in the morning. One it does not take, or fails at twice, goes out at the next
+run as it does without a phone: with the address in the picture. If the phone got
+stuck, that run also fails, so that GitHub mails the owner. One whose event has
+begun by then is dropped.
+
+To set it up, install the app as its README says and connect it at
+`/admin/stories`. To try it, run the workflow with the mode `rehearse` and the
+surface `story`: the phone does everything but the last tap and leaves the story
+in the editor.
+
+`/admin/stories` shows what became of each story. When the phone gets stuck it
+also shows what was on its screen. If Instagram has renamed a button, add the new
+name to `src/lib/instagram/story-phone-ui.ts`.
+
+#### With Storrito
+
+[Storrito](https://storrito.com) runs the Instagram app itself, signed in to the
+account.
 
 1. Create an account at <https://storrito.com> and connect `dondego_santiago`
    with the *Storrito Connection*. The *Basic Connection* draws stickers that
@@ -65,8 +97,7 @@ itself, signed in to the account.
 | `STORRITO_API_TOKEN` | the token |
 
 4. Run the workflow with the mode `rehearse`. It leaves a draft in the folder
-   *DondeGO* of Storrito's gallery, with the sticker on it, and posts nothing. A
-   rehearsal needs a channel post that is not on Instagram yet.
+   *DondeGO* of Storrito's gallery, with the sticker on it, and posts nothing.
 
 What it costs and risks, as of December 2026:
 
@@ -97,6 +128,9 @@ From the Actions tab, *Run workflow* with a mode:
 | `rehearse` | everything except the call that makes the post public: the token, the hosting and Instagram's reading of the pictures are all exercised |
 | `dry-run` | picks the event, writes the caption and the pictures, contacts neither Instagram nor GitHub |
 
+A rehearsal with nothing new to carry over uses the newest channel post, even if
+it is on Instagram already.
+
 Locally the same modes are `npm run instagram:post -- --rehearse` and
 `-- --dry-run`, with `--out=DIR` to look at the pictures.
 
@@ -106,23 +140,25 @@ Locally the same modes are `npm run instagram:post -- --rehearse` and
 
 1. Checks that the token works and belongs to `INSTAGRAM_USERNAME`, and reads
    the account's last 25 posts.
-2. Reads the `TelegramPost` rows from the last 30 hours and the `InstagramPost`
+2. Closes the stories earlier runs left for the phone: see
+   [With the owner's phone](#with-the-owners-phone).
+3. Reads the `TelegramPost` rows from the last 30 hours and the `InstagramPost`
    rows from the last 30 days.
-3. Records in `InstagramPost` any of those events the account already carries
+4. Records in `InstagramPost` any of those events the account already carries
    without the log knowing: a caption with the event's short address or its
    ticket link says so. A post put up by hand is therefore not repeated, and is
    listed on `/ig` like the rest.
-4. Picks the newest channel post that has not been mirrored and has not already
+5. Picks the newest channel post that has not been mirrored and has not already
    started. Nothing to carry over is a normal outcome and exits cleanly.
-5. Downloads the event's own poster and fits it, whole and with nothing drawn on
+6. Downloads the event's own poster and fits it, whole and with nothing drawn on
    it, into the shapes Instagram accepts. The story also gets the event's
    address and, when the poster does not say it, its name: see
    [The story](#the-story).
-6. Commits the two JPEGs to the `instagram-media` branch, because the API takes
+7. Commits the JPEGs to the `instagram-media` branch, because the API takes
    a public URL rather than an upload.
-7. Publishes the feed post, then the story: through Storrito with a link sticker
-   when that is set up, through the Instagram API otherwise.
-8. Writes one `InstagramPost` row naming the surfaces that landed.
+8. Publishes the feed post, then the story: through Storrito or the phone with a
+   link sticker when one of them is set up, through the Instagram API otherwise.
+9. Writes one `InstagramPost` row naming the surfaces that landed.
 
 **Selection lives in the Telegram poster, not here.** That pipeline already
 encodes what "the next poster" means — this weekend first, then by how soon,
@@ -140,12 +176,14 @@ The repository has to be public for this to work.
 
 **The Instagram API takes no caption and no link sticker for a story.** Meta's
 reference is explicit: "Publishing stickers (i.e., link, poll, location) is not
-supported". What a reader needs is therefore written in the picture, unless
-[Storrito](#3-a-story-link-that-can-be-tapped) publishes it.
+supported". What a reader needs is therefore written in the picture, unless the
+phone or Storrito [publishes it](#3-a-story-link-that-can-be-tapped).
 
 **A story is never sent twice.** When Storrito says it did not post, the plain
 story goes out instead. When it does not answer, nobody knows, and nothing more
-is sent until someone has looked at the account.
+is sent until someone has looked at the account. The phone tells the site before it
+taps *Your story*, and from then on only the account itself says whether the story
+is up.
 
 ---
 
@@ -156,8 +194,8 @@ Every story follows the same three rules, whoever or whatever makes it:
 1. **The poster is shown whole and untouched.** Words go on the blurred backdrop
    below it, never on it.
 2. **The event's link is always there, and leads straight to its own page at the
-   seller**, not to its page on DondeGO. With Storrito, or by hand, it is
-   Instagram's link sticker. Otherwise it is the address `dondego.cl/ig/<code>`,
+   seller**, not to its page on DondeGO. With the phone or Storrito, or by hand, it
+   is Instagram's link sticker. Otherwise it is the address `dondego.cl/ig/<code>`,
    written under "Entradas e info: link en la bio".
 3. **A poster that does not name its event gets the name and the kind of event
    below it**: "El Cascanueces / Ballet".
@@ -228,6 +266,9 @@ The run log names the event, the surface and Instagram's own explanation. The
 | `feed failed: …` | Instagram refused the post; nothing was recorded | the next run tries the same event again |
 | `story failed: …` | the feed post is up, the story is not | run the workflow by hand with surface `story` |
 | `story has no link sticker: …` | Storrito could not post it, usually because Instagram signed it out; the plain story went out | connect the account again in Storrito |
+| `The phone could not post …` | the message says what it was waiting for; the plain story went out | look at `/admin/stories`; for a renamed button, `src/lib/instagram/story-phone-ui.ts` |
+| `The phone shared …, but it is not on the account` | Instagram did not finish the upload; the plain story went out | open Instagram on the phone and delete the unfinished story, if it shows one |
+| `The phone has not called for a day` | it is off, or Android has switched off the app's access | open the app on the phone; it says what is missing |
 | `story may be up all the same` | Storrito did not answer | look at the account; if the story is missing, run the workflow with surface `story` |
 | `The poster could not be read` | `tools/poster-ocr` is not installed or crashed | the story went out with the name on it; see the *Install the poster reader* step |
 | `… was passed over` | the event's poster could not be downloaded | nothing, unless it happens to every event |

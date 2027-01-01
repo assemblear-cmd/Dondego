@@ -49,6 +49,8 @@ export type InstagramApi = {
   accountId(): Promise<string>;
   /** The newest posts, to see what the account already carries. */
   recentPosts(accountId: string): Promise<AccountPost[]>;
+  /** When each story still on the account went up, whoever put it there. */
+  recentStories(accountId: string): Promise<Date[]>;
   /** Hands Meta a picture and waits until it is ready to publish. */
   prepare(
     accountId: string,
@@ -126,6 +128,13 @@ export function createInstagramApi(
         caption: post.caption ?? '',
         postedAt: new Date(post.timestamp),
       }));
+    },
+
+    async recentStories(accountId) {
+      const body = await call<{ data: { timestamp: string }[] }>('GET', `${accountId}/stories`, {
+        fields: 'timestamp',
+      });
+      return body.data.map((story) => new Date(story.timestamp));
     },
 
     async prepare(accountId, surface, { imageUrl, caption, altText }) {

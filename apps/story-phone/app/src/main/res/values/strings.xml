@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DondeGO Сторис</string>
+    <string name="service_name">DondeGO Сторис</string>
+    <string name="service_description">Публикует сторис DondeGO в Instagram: добавляет стикер со ссылкой на мероприятие и нажимает «Ваша история». Читает и нажимает только в Instagram и только пока публикует.</string>
+
+    <string name="key_title">1. Ключ</string>
+    <string name="key_missing">Телефон не подключён. Открой dondego.cl/admin/stories и нажми Connect a phone.</string>
+    <string name="key_saved">Ключ сохранён.</string>
+    <string name="key_hint">Ключ с сайта</string>
+    <string name="key_connect">Подключить</string>
+    <string name="key_wrong">Это не ключ: в нём 43 знака.</string>
+
+    <string name="access_title">2. Доступ к экрану</string>
+    <string name="access_on">Включён.</string>
+    <string name="access_off">Выключен. Без него приложение не может нажимать кнопки в Instagram.</string>
+    <string name="access_open">Открыть настройки</string>
+
+    <string name="work_title">3. Работа</string>
+    <string name="work_idle">Ещё ничего не было.</string>
+    <string name="work_check">Проверить сейчас</string>
+    <string name="instagram_missing">Instagram не установлен.</string>
+
+    <string name="banner_countdown">Сторис DondeGO через %1$d с</string>
+    <string name="banner_working">Публикую сторис…</string>
+    <string name="banner_rehearsing">Пробный прогон…</string>
+    <string name="banner_later">Позже</string>
+    <string name="banner_stop">Стоп</string>
+
+    <string name="log_checked">Проверил: новых сторис нет.</string>
+    <string name="log_locked">Ждёт сторис: %1$d. Опубликую, когда телефон разблокируют.</string>
+    <string name="log_postponed">Отложено на час.</string>
+    <string name="log_shared">Опубликовано: «%1$s».</string>
+    <string name="log_rehearsed">Пробный прогон прошёл: «%1$s». Сторис осталась в редакторе, её можно закрыть.</string>
+    <string name="log_taken_back">«%1$s» уже ушла без телефона.</string>
+    <string name="log_failed">«%1$s»: %2$s</string>
+    <string name="log_unreachable">Сайт не ответил: %1$s</string>
+</resources>
