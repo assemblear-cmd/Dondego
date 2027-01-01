@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS
 import android.view.View
 import android.widget.Button
@@ -14,6 +16,7 @@ import android.widget.Toast
 /** Connects the phone to the site, and shows what the service has been doing. */
 class MainActivity : Activity() {
     private val settings by lazy { Settings(this) }
+    private val clock = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -22,10 +25,7 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.open_settings).setOnClickListener {
             startActivity(Intent(ACTION_ACCESSIBILITY_SETTINGS))
         }
-        findViewById<Button>(R.id.check).setOnClickListener {
-            it.isEnabled = false
-            StoryService.running?.check(asked = true) { runOnUiThread(::refresh) }
-        }
+        findViewById<Button>(R.id.check).setOnClickListener { StoryService.running?.check(asked = true) }
         if (savedInstanceState == null) fillKey(intent)
     }
 
@@ -36,7 +36,18 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        keepFresh()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        clock.removeCallbacksAndMessages(null)
+    }
+
+    /** The service works on its own, and the system switches it on and off. */
+    private fun keepFresh() {
         refresh()
+        clock.postDelayed(::keepFresh, REFRESH_EVERY)
     }
 
     /** From the link on the site. Any page could make one, so it connects nothing by itself. */
@@ -54,8 +65,7 @@ class MainActivity : Activity() {
         }
         settings.key = key
         field.text.clear()
-        refresh()
-        StoryService.running?.check(asked = true) { runOnUiThread(::refresh) }
+        StoryService.running?.check(asked = true)
     }
 
     private fun refresh() {
@@ -76,5 +86,9 @@ class MainActivity : Activity() {
         true
     } catch (_: PackageManager.NameNotFoundException) {
         false
+    }
+
+    private companion object {
+        const val REFRESH_EVERY = 1_000L
     }
 }

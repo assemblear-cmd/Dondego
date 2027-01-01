@@ -32,7 +32,7 @@ class StoryService : AccessibilityService() {
     private val banner by lazy { Banner(this) }
 
     @Volatile
-    private var lastCheck = -PAUSE_BETWEEN_CHECKS
+    private var lastCheck = NEVER
 
     private val unlocked = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -42,6 +42,9 @@ class StoryService : AccessibilityService() {
 
     override fun onServiceConnected() {
         running = this
+        // Android would answer from a copy of the screen that it does not always
+        // renew, and the script would wait for what is already there.
+        isCacheEnabled = false
         ContextCompat.registerReceiver(
             this,
             unlocked,
@@ -89,6 +92,8 @@ class StoryService : AccessibilityService() {
         }
         if (getSystemService(KeyguardManager::class.java).isDeviceLocked) {
             settings.note(getString(R.string.log_locked, waiting))
+            // Unlocking is what it waits for now, however soon that comes.
+            lastCheck = NEVER
             return
         }
         if (!asked && System.currentTimeMillis() < settings.postponedUntil) return
@@ -155,6 +160,7 @@ class StoryService : AccessibilityService() {
 
         private const val HOUR = 3_600_000L
         private const val PAUSE_BETWEEN_CHECKS = 10 * 60_000L
+        private const val NEVER = -PAUSE_BETWEEN_CHECKS
         private const val NOTICE = 10
         private const val SHORT_NOTICE = 3
         private const val WAKING = 2_000L

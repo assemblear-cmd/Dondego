@@ -8,12 +8,12 @@ android {
 
     defaultConfig {
         applicationId = "cl.dondego.stories"
-        minSdk = 30
+        minSdk = 33
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
 
-        // Another server to try it against: -PstoriesApiBase=http://10.0.2.2:3000
+        // Another server to try a debug build against: -PstoriesApiBase=http://10.0.2.2:3000
         val apiBase = (project.findProperty("storiesApiBase") as String?) ?: "https://dondego.cl"
         buildConfigField("String", "API_BASE", "\"$apiBase\"")
     }

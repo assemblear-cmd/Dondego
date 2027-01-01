@@ -25,10 +25,10 @@ A phone locked with a code is left alone until it is unlocked.
 
 ## Building and installing
 
-Needs JDK 17 or later and the Android SDK.
+Needs JDK 17 or later and the Android SDK. The phone needs Android 13 or later.
 
 ```bash
-./gradlew :app:testReleaseUnitTest :app:assembleRelease
+./gradlew :app:testDebugUnitTest :app:assembleRelease
 ```
 
 Install it over USB:

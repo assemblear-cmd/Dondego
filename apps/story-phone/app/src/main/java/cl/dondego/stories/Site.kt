@@ -36,7 +36,8 @@ class Site(private val key: String, private val base: String = BuildConfig.API_B
 
     fun download(address: String, file: File) {
         val url = URL(address)
-        if (url.protocol != "https") throw IOException("Картинка не по https")
+        // Plain http only from a developer's own machine, as the site itself then is.
+        if (url.protocol != "https" && !base.startsWith("http:")) throw IOException("Картинка не по https")
         val connection = (url.openConnection() as HttpURLConnection).apply {
             connectTimeout = TIMEOUT
             readTimeout = TIMEOUT
