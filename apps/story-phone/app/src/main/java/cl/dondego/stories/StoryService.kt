@@ -75,6 +75,7 @@ class StoryService : AccessibilityService() {
             } catch (error: Exception) {
                 // Whatever it was, the next check must still come.
                 settings.note(getString(R.string.log_unreachable, error.message ?: error.javaClass.simpleName))
+                lastCheck = NEVER
             } finally {
                 banner.hide()
                 done()
@@ -92,7 +93,6 @@ class StoryService : AccessibilityService() {
         }
         if (getSystemService(KeyguardManager::class.java).isDeviceLocked) {
             settings.note(getString(R.string.log_locked, waiting))
-            // Unlocking is what it waits for now, however soon that comes.
             lastCheck = NEVER
             return
         }
@@ -160,7 +160,10 @@ class StoryService : AccessibilityService() {
 
         private const val HOUR = 3_600_000L
         private const val PAUSE_BETWEEN_CHECKS = 10 * 60_000L
+
+        /** The next unlock checks again, however soon it comes. */
         private const val NEVER = -PAUSE_BETWEEN_CHECKS
+
         private const val NOTICE = 10
         private const val SHORT_NOTICE = 3
         private const val WAKING = 2_000L
